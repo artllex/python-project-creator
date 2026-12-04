@@ -28,7 +28,7 @@ function renderReadme(options, resolvedPythonVersion) {
         : `${resolvedPythonVersion} (requested ${options.pythonVersion})`;
     const moduleList = options.modules.length
         ? options.modules.map((module) => `- ${module.label}`).join("\n")
-        : "- None";
+        : "No optional modules selected.";
     const optionalCommands = [];
     if ((0, moduleGraph_1.hasModule)(options.modules, "pytest")) {
         optionalCommands.push("poetry run pytest");
@@ -43,7 +43,7 @@ function renderReadme(options, resolvedPythonVersion) {
         optionalCommands.push("quarto render");
     }
     const commands = optionalCommands.length
-        ? `\nUseful commands:\n\n${optionalCommands.join("\n")}\n`
+        ? `\n## Useful commands:\n\n${optionalCommands.join("\n")}\n`
         : "";
     return `# ${options.projectName}
 
@@ -61,9 +61,13 @@ ${options.template.description}
 
 ${moduleList}
 
-Install or synchronise dependencies:
+## Setup
+
+Install or synchronise the project and its dependencies:
 
 poetry install
+
+# Documentation
 
 ## Project guides
 

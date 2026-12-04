@@ -22,7 +22,7 @@ export function renderReadme(
       : `${resolvedPythonVersion} (requested ${options.pythonVersion})`;
   const moduleList = options.modules.length
     ? options.modules.map((module) => `- ${module.label}`).join("\n")
-    : "- None";
+    : "No optional modules selected.";
   const optionalCommands: string[] = [];
 
   if (hasModule(options.modules, "pytest")) {
@@ -39,7 +39,7 @@ export function renderReadme(
   }
 
   const commands = optionalCommands.length
-    ? `\nUseful commands:\n\n${optionalCommands.join("\n")}\n`
+    ? `\n## Useful commands:\n\n${optionalCommands.join("\n")}\n`
     : "";
 
   return `# ${options.projectName}
@@ -58,9 +58,13 @@ ${options.template.description}
 
 ${moduleList}
 
-Install or synchronise dependencies:
+## Setup
+
+Install or synchronise the project and its dependencies:
 
 poetry install
+
+# Documentation
 
 ## Project guides
 

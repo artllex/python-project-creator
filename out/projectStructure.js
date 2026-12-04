@@ -86,12 +86,12 @@ async function renderProjectStructure(root, options) {
     const groups = new Map();
     const groupFor = (name) => {
         if (["src", "tests", "docs", "notebooks", "reports", "data", "models"].includes(name))
-            return "Kod i dokumentacja";
+            return "Code and documentation";
         if ([".venv", ".vscode"].includes(name))
-            return "Środowisko i edytor";
+            return "Environment and editor";
         if ([".git", ".gitignore"].includes(name))
-            return "Historia zmian";
-        return "Konfiguracja projektu";
+            return "Version control";
+        return "Project configuration";
     };
     for (const entry of candidates) {
         const uri = vscode.Uri.joinPath(root, entry.path);
@@ -102,18 +102,18 @@ async function renderProjectStructure(root, options) {
             (typeof info.isDirectory === "function" &&
                 info.isDirectory());
         const label = entry.path + (directory ? "/" : "");
-        const line = `${label}\n${wrapText(entry.purpose)}`;
+        const line = `[${label}](${label})\n— ${wrapText(entry.purpose).replace(". Tutaj", ".\nTutaj")}`;
         rows.push(line);
         const group = groupFor(entry.path);
         groups.set(group, [...(groups.get(group) ?? []), line]);
     }
-    const roles = ["pyproject.toml", "poetry.lock", "poetry.toml"].every(name => rows.some(row => row.startsWith(name + "\n")))
+    const roles = ["pyproject.toml", "poetry.lock", "poetry.toml"].every(name => rows.some(row => row.startsWith("[" + name + "]")))
         ? "\nTrzy różne role: pyproject.toml określa wymagania projektu; poetry.lock zapisuje\ndokładne wersje bibliotek; poetry.toml określa sposób pracy Poetry.\n" : "";
     const tools = options.modules.filter(module => ["ruff", "pytest", "mypy"].includes(module.id));
     const tooling = tools.length ? `\nKonfiguracja narzędzi ${tools.map(tool => tool.label).join(", ")} znajduje się w pyproject.toml;\nnie wymaga osobnego pliku konfiguracyjnego dla każdego narzędzia w root.\n` : "";
-    const sections = ["Kod i dokumentacja", "Środowisko i edytor", "Konfiguracja projektu", "Historia zmian"]
+    const sections = ["Code and documentation", "Environment and editor", "Project configuration", "Version control"]
         .filter(group => groups.has(group)).map(group => `### ${group}\n\n${groups.get(group).join("\n\n")}`);
-    return `## Struktura projektu\n\n${sections.join("\n\n")}\n${roles}${tooling}\n### Dlaczego te pliki są w katalogu głównym?\n\nNarzędzia rozpoznają projekt po plikach w standardowych lokalizacjach.\nDlatego konfiguracja zostaje tutaj, a kod i dokumentacja mają osobne katalogi.\nManifest .python-project-creator.json jest konwencją naszego kreatora;\njego przeniesienie wymagałoby dostosowania obsługi istniejących projektów.\n`;
+    return `## Project structure\n\n${sections.join("\n\n")}\n${roles}${tooling}\n### Why are these files in the project root?\n\nNarzędzia rozpoznają projekt po plikach w standardowych lokalizacjach.\nDlatego konfiguracja zostaje tutaj, a kod i dokumentacja mają osobne katalogi.\nManifest .python-project-creator.json jest konwencją naszego kreatora;\njego przeniesienie wymagałoby dostosowania obsługi istniejących projektów.\n`;
 }
 const close = "<!-- /ppc:structure -->";
 const digest = (body) => (0, node_crypto_1.createHash)("sha256").update(body).digest("hex");
@@ -137,7 +137,7 @@ function mergeStructureReadme(current, body, previous) {
             return current;
         return current.slice(0, start) + body + current.slice(start + old.length);
     }
-    if (current.includes("<!-- ppc:structure") || current.includes("## Struktura projektu"))
+    if (current.includes("<!-- ppc:structure") || current.includes("## Struktura projektu") || current.includes("## Project structure"))
         return current;
     return current.trimEnd() + "\n\n" + body;
 }

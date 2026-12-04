@@ -89,6 +89,6 @@ async function ensureReadmeGuideLink(rootUri) {
     await (0, workspaceFs_1.writeText)(readmeUri, `${current.trimEnd()}\n\n${renderGuideLinkSection()}`);
 }
 function renderGuideLinkSection() {
-    return `## Project guides\n\nSee [the generated quick-reference guides](${GUIDE_INDEX_LINK}).\n`;
+    return `# Documentation\n\n## Project guides\n\nPractical guides: ${GUIDE_INDEX_LINK}\n`;
 }
 //# sourceMappingURL=projectDocumentation.js.map

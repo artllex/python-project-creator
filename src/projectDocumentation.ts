@@ -87,5 +87,5 @@ async function ensureReadmeGuideLink(rootUri: vscode.Uri): Promise<void> {
 }
 
 function renderGuideLinkSection(): string {
-  return `## Project guides\n\nSee [the generated quick-reference guides](${GUIDE_INDEX_LINK}).\n`;
+  return `# Documentation\n\n## Project guides\n\nPractical guides: ${GUIDE_INDEX_LINK}\n`;
 }
