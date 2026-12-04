@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.runProjectWizard = runProjectWizard;
+exports.suggestProjectName = suggestProjectName;
 const vscode = __importStar(require("vscode"));
 const moduleGraph_1 = require("./moduleGraph");
 const naming_1 = require("./naming");
@@ -54,23 +55,13 @@ async function runProjectWizard(context, templates, modules) {
     if (!parentUri) {
         return undefined;
     }
-    const projectName = await vscode.window.showInputBox({
-        title: "Python Project Creator — Step 2: Project name",
-        prompt: "Enter the project name",
-        placeHolder: "customer-segmentation",
-        ignoreFocusOut: true,
-        validateInput: naming_1.validateProjectName,
-    });
-    if (projectName === undefined) {
-        return undefined;
-    }
     const template = await chooseTemplate(templates, last.templateId);
     if (!template) {
         return undefined;
     }
     const defaultPythonVersion = last.pythonVersion ?? configuredPythonVersion ?? template.recommendedPython;
     let pythonVersion = await vscode.window.showInputBox({
-        title: "Python Project Creator — Step 4: Python version",
+        title: "Python Project Creator — Step 3: Python version",
         prompt: `Python version request: use major.minor for the latest patch ` +
             `or major.minor.patch for an exact version ` +
             `(recommended for ${template.label}: ${template.recommendedPython})`,
@@ -93,6 +84,12 @@ async function runProjectWizard(context, templates, modules) {
             return undefined;
         }
     }
+    const manager = await vscode.window.showQuickPick([
+        { label: "uv", description: "Dependencies, local environment and uv.lock", id: "uv" },
+        { label: "Poetry", description: "Dependencies, local environment and poetry.lock", id: "poetry" },
+    ], { title: "Python Project Creator — Step 4: Project manager", ignoreFocusOut: true });
+    if (!manager)
+        return undefined;
     const initialActions = await chooseActions(last);
     if (!initialActions) {
         return undefined;
@@ -116,8 +113,15 @@ async function runProjectWizard(context, templates, modules) {
     if (!actions) {
         return undefined;
     }
+    const projectName = await vscode.window.showInputBox({
+        title: "Python Project Creator — Step 8: Project name", prompt: "Confirm or edit the suggested project name",
+        value: await suggestProjectName(parentUri, template.id), validateInput: naming_1.validateProjectName, ignoreFocusOut: true,
+    });
+    if (projectName === undefined)
+        return undefined;
     const normalizedProjectName = projectName.trim();
     const options = {
+        projectManager: manager.id,
         parentUri,
         projectName: normalizedProjectName,
         packageName: (0, naming_1.toPackageName)(normalizedProjectName),
@@ -170,7 +174,7 @@ async function chooseTemplate(templates, lastTemplateId) {
         return 0;
     });
     const selected = await vscode.window.showQuickPick(items, {
-        title: "Python Project Creator — Step 3: Project template",
+        title: "Python Project Creator — Step 2: Project template",
         placeHolder: "Select a project template",
         matchOnDescription: true,
         matchOnDetail: true,
@@ -188,7 +192,7 @@ async function chooseActions(last) {
         },
         {
             label: "$(cloud-download) Install packages now",
-            detail: "Run poetry install after creating the local .venv.",
+            detail: "Install project dependencies using the selected manager.",
             picked: last.installPackages ?? true,
             action: "installPackages",
         },
@@ -238,7 +242,7 @@ async function chooseProfile(lastProfile) {
         {
             profile: "standard",
             label: "Standard",
-            detail: "Ruff, pytest with coverage, and pre-commit. Recommended default.",
+            detail: "Ruff, pytest with coverage, and pre-commit.",
         },
         {
             profile: "quick",
@@ -248,7 +252,7 @@ async function chooseProfile(lastProfile) {
         {
             profile: "strict",
             label: "Strict",
-            detail: "Standard plus mypy static type checking.",
+            detail: "Ruff, pytest with coverage, pre-commit, and mypy static type checking.",
         },
         {
             profile: "custom",
@@ -260,9 +264,7 @@ async function chooseProfile(lastProfile) {
         label: definition.label,
         description: definition.profile === lastProfile
             ? "$(history) Last used"
-            : definition.profile === "standard"
-                ? "Recommended"
-                : undefined,
+            : undefined,
         detail: definition.detail,
         profile: definition.profile,
     }));
@@ -316,5 +318,19 @@ async function ensureModuleActionRequirements(actions, modules) {
 }
 function displayList(values) {
     return values.length > 0 ? values.join(", ") : "none";
+}
+async function suggestProjectName(parent, templateId) {
+    const prefix = "python-project-" + templateId + "-";
+    let max = 0;
+    for (const [name] of await vscode.workspace.fs.readDirectory(parent)) {
+        if (name.startsWith(prefix) && /^\d+$/.test(name.slice(prefix.length))) {
+            const number = Number(name.slice(prefix.length));
+            if (Number.isSafeInteger(number))
+                max = Math.max(max, number);
+        }
+    }
+    if (!Number.isSafeInteger(max + 1))
+        throw new Error("Project sequence limit reached.");
+    return prefix + String(max + 1).padStart(2, "0");
 }
 //# sourceMappingURL=wizard.js.map

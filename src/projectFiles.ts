@@ -159,7 +159,7 @@ async function writeProject(
     writes.push(
       writeText(
         vscode.Uri.joinPath(rootUri, ".pre-commit-config.yaml"),
-        renderPreCommitConfig(),
+        renderPreCommitConfig(options.projectManager ?? "poetry"),
       ),
     );
   }

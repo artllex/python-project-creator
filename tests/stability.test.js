@@ -222,17 +222,17 @@ test('README structure describes only existing files, expands with modules and p
     let text=await read();assert.match(text,/Project structure/);
     assert.match(text,/# Documentation\n\n## Project guides/);
     assert.match(text,/## Modules\n\nNo optional modules selected.\n\n## Setup/);
-    assert.match(text,/^\[pyproject.toml\]\(pyproject.toml\)$/m);assert.doesNotMatch(text,/^\[(?:poetry.lock|.venv\/|_quarto.yml|tests\/)\]/m);
+    assert.match(text,/^- \[pyproject.toml\]\(pyproject.toml\)$/m);assert.doesNotMatch(text,/^- \[(?:poetry.lock|.venv\/|_quarto.yml|tests\/)\]/m);
     await fs.mkdir(path.join(base,'.venv'));await fs.writeFile(path.join(base,'poetry.lock'),'# test');await fs.writeFile(path.join(base,'poetry.toml'),'[virtualenvs]\nin-project = true');
     await fs.writeFile(path.join(base,'README.md'),'My introduction\n'+text+'\nMy footer\n');
     await updateProjectStructure(target.projectUri,options);text=await read();
-    assert.match(text,/^\[poetry.lock\]\(poetry.lock\)$/m);assert.match(text,/^\[.venv\/\]\(.venv\/\)$/m);assert.match(text,/Trzy różne role/);
+    assert.match(text,/^- \[poetry.lock\]\(poetry.lock\)$/m);assert.match(text,/^- \[.venv\/\]\(.venv\/\)$/m);
     assert.ok(text.startsWith('My introduction'));assert.ok(text.endsWith('My footer\n'));
     await updateProjectStructure(target.projectUri,options);assert.equal(await read(),text);
     const manifest=parseManifest(await fs.readFile(path.join(base,'.python-project-creator.json'),'utf8'));
     const expanded={...options,modules:resolveModuleDependencies(['pytest','ruff','quarto'],modules)};
     await updateGeneratedProject(target,manifest,expanded,expanded.modules.map(m=>m.id),undefined,false);
-    text=await read();assert.match(text,/^\[tests\/\]\(tests\/\)$/m);assert.match(text,/^\[_quarto.yml\]\(_quarto.yml\)$/m);assert.match(text,/^\[notebooks\/\]\(notebooks\/\)$/m);
+    text=await read();assert.match(text,/^- \[tests\/\]\(tests\/\)$/m);assert.match(text,/^- \[_quarto.yml\]\(_quarto.yml\)$/m);assert.match(text,/^- \[notebooks\/\]\(notebooks\/\)$/m);
     const manual=text.replace('Kod źródłowy Twojej aplikacji','Mój ręcznie zmieniony opis aplikacji');
     await fs.writeFile(path.join(base,'README.md'),manual);await updateProjectStructure(target.projectUri,expanded);assert.equal(await read(),manual);
     const crlf=mergeStructureReadme('# Demo\n','## Structure\ntext\n').replace(/\n/g,'\r\n');
@@ -250,4 +250,33 @@ test('README migrates intact legacy blocks and preserves edited legacy content',
  assert.match(updated,/Plain description/);assert.ok(updated.endsWith('Footer\n'));
  const edited=legacy.replace('Old description','My manual description');
  assert.equal(mergeStructureReadme(edited,'replacement'),edited);
+});
+
+test('suggested project names use template prefix and the next highest sequence',async()=>{
+ const {suggestProjectName}=require('../out/wizard.js');
+ const previous=mockVscode.workspace.fs.readDirectory;
+ mockVscode.workspace.fs.readDirectory=async()=>[['python-project-minimal-01',2],['python-project-minimal-03',2],['python-project-data-science-99',2]];
+ try {
+  assert.equal(await suggestProjectName(Uri.file('/unused'),'minimal'),'python-project-minimal-04');
+  assert.equal(await suggestProjectName(Uri.file('/unused'),'package'),'python-project-package-01');
+ }finally{mockVscode.workspace.fs.readDirectory=previous;}
+});
+test('uv selection generates uv metadata, guide and hooks and survives module updates',async()=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'ppc-uv-'));
+ try {
+  const [modules,templates]=await Promise.all([loadModules(resourceRoot),loadTemplates(resourceRoot)]);
+  const options={parentUri:Uri.file(root),projectName:'uv-demo',packageName:'uv_demo',pythonVersion:'3.11',projectManager:'uv',template:templates.find(t=>t.id==='minimal'),profile:'custom',modules:[],actions:{initializeGit:false,installPackages:false,openInVscode:false}};
+  const target=await createProjectFiles(options,'3.11.15',undefined);const base=target.projectPath;
+  const read=name=>fs.readFile(path.join(base,name),'utf8');
+  let manifest=parseManifest(await read('.python-project-creator.json'));
+  assert.equal(manifest.projectManager,'uv');assert.match(await read('pyproject.toml'),/hatchling.build/);assert.doesNotMatch(await read('pyproject.toml'),/tool.poetry|poetry-core/);
+  assert.match(await read('docs/guides/uv.md'),/uv sync/);
+  await assert.rejects(fs.stat(path.join(base,'docs/guides/poetry.md')),{code:'ENOENT'});
+  const expanded={...options,modules:resolveModuleDependencies(['pre-commit','pytest'],modules)};
+  await updateGeneratedProject(target,manifest,expanded,expanded.modules.map(m=>m.id),undefined,false);
+  assert.match(await read('.pre-commit-config.yaml'),/entry: uv run ruff/);
+  assert.match(await read('docs/guides/pytest.md'),/uv run pytest/);
+  assert.equal(parseManifest(await read('.python-project-creator.json')).projectManager,'uv');
+  assert.throws(()=>parseManifest(JSON.stringify({...manifest,projectManager:'unknown'})),/invalid/);
+ }finally{await fs.rm(root,{recursive:true,force:true});}
 });

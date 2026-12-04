@@ -1,6 +1,7 @@
 import type { ModuleId, ProjectOptions } from "./models";
 
 export type GuideId =
+  | "uv-project"
   | "poetry"
   | "uv-python"
   | "vscode"
@@ -26,6 +27,7 @@ const MODULE_GUIDE_ORDER: ModuleId[] = [
 ];
 
 const GUIDE_DESCRIPTORS: Record<GuideId, GuideDescriptor> = {
+  "uv-project": {id:"uv-project",fileName:"uv.md",title:"uv",summary:"Manage project dependencies, lock and run with uv."},
   poetry: {
     id: "poetry",
     fileName: "poetry.md",
@@ -97,10 +99,11 @@ const GUIDE_DESCRIPTORS: Record<GuideId, GuideDescriptor> = {
 export function guideIdsForProject(
   moduleIds: readonly ModuleId[],
   includeGit: boolean,
+  manager: "uv" | "poetry" = "poetry",
 ): GuideId[] {
   const selected = new Set(moduleIds);
   return [
-    ...CORE_GUIDE_IDS,
+    ...CORE_GUIDE_IDS.map(id=>id === "poetry" && manager === "uv" ? "uv-project" as GuideId : id),
     ...(includeGit ? (["git"] as GuideId[]) : []),
     ...MODULE_GUIDE_ORDER.filter((id) => selected.has(id)),
   ];
@@ -134,8 +137,10 @@ and do not replace the full documentation of each tool.
 
 export function renderGuide(
   id: GuideId,
-  options: Pick<ProjectOptions, "projectName" | "packageName" | "pythonVersion">,
+  options: Pick<ProjectOptions, "projectName" | "packageName" | "pythonVersion"> & {projectManager?: "uv" | "poetry"},
 ): string {
+  if (id === "uv-project") return "# uv\n\nRun from the folder containing pyproject.toml.\n\n## Install dependencies\n\nuv sync\n\n## Add a package\n\nuv add httpx\n\n## Add a development tool\n\nuv add --dev ruff\n\n## Run\n\nuv run python\n\n## Lock\n\nuv lock\n\nCommit uv.lock and .python-version; do not commit .venv.\n";
+  if(options.projectManager === "uv") return renderGuide(id,{...options,projectManager:"poetry"}).replaceAll("poetry run","uv run").replaceAll("poetry add","uv add").replaceAll("poetry install","uv sync");
   switch (id) {
     case "poetry":
       return renderPoetryGuide(options);

@@ -42,8 +42,9 @@ function renderReadme(options, resolvedPythonVersion) {
     if ((0, moduleGraph_1.hasModule)(options.modules, "quarto")) {
         optionalCommands.push("quarto render");
     }
+    const manager = options.projectManager ?? "poetry";
     const commands = optionalCommands.length
-        ? `\n## Useful commands:\n\n${optionalCommands.join("\n")}\n`
+        ? `\n## Useful commands:\n\n${optionalCommands.map(command => manager === "uv" ? command.replaceAll("poetry run", "uv run") : command).join("\n")}\n`
         : "";
     return `# ${options.projectName}
 
@@ -53,7 +54,7 @@ ${options.template.description}
 
 - Python: ${requestNote}
 - Python runtime manager: uv
-- Dependency and environment manager: Poetry
+- Dependency and environment manager: ${manager}
 - Template: ${options.template.label}
 - Development profile: ${options.profile}
 
@@ -65,13 +66,14 @@ ${moduleList}
 
 Install or synchronise the project and its dependencies:
 
-poetry install
+${manager === "uv" ? "uv sync" : "poetry install"}
+
 
 # Documentation
 
 ## Project guides
 
-Guides for Poetry, uv, VS Code and selected modules:
+Guides for ${manager === "uv" ? "uv" : "Poetry and uv"}, VS Code and selected modules:
 docs/guides/README.md
 ${commands}`;
 }
@@ -114,7 +116,7 @@ function renderGitignore(options) {
 function renderPyproject(options) {
     const runtimeDependencies = renderTomlArray(effectiveRuntimeDependencies(options));
     const devDependencies = renderTomlArray(effectiveDevDependencies(options));
-    return `[project]
+    const rendered = `[project]
 name = "${options.projectName}"
 version = "0.1.0"
 description = "${escapeToml(options.template.description)}"
@@ -134,6 +136,9 @@ ${renderToolSections(options)}
 requires = ["poetry-core>=2.0,<3.0"]
 build-backend = "poetry.core.masonry.api"
 `;
+    return options.projectManager === "uv" ? rendered.replace(/\[tool\.poetry\][\s\S]*?\n\]/, '[tool.hatch.build.targets.wheel]\npackages = ["src/' + options.packageName + '"]')
+        .replace('requires = ["poetry-core>=2.0,<3.0"]', 'requires = ["hatchling"]')
+        .replace('build-backend = "poetry.core.masonry.api"', 'build-backend = "hatchling.build"') : rendered;
 }
 function renderToolSections(options) {
     const sections = ["ruff", "pytest", "mypy"]
@@ -185,6 +190,7 @@ function renderPythonVersion(resolvedPythonVersion) {
 function renderManifest(options, resolvedPythonVersion) {
     const manifest = {
         schemaVersion: 1,
+        projectManager: options.projectManager ?? "poetry",
         projectName: options.projectName,
         packageName: options.packageName,
         templateId: options.template.id,
@@ -281,18 +287,18 @@ def test_package_imports() -> None:
     assert package_name == "${options.packageName}"
 `;
 }
-function renderPreCommitConfig() {
+function renderPreCommitConfig(manager = "poetry") {
     return `repos:
   - repo: local
     hooks:
       - id: ruff-check
         name: Ruff check
-        entry: poetry run ruff check --fix
+        entry: ${manager} run ruff check --fix
         language: system
         types: [python]
       - id: ruff-format
         name: Ruff format
-        entry: poetry run ruff format
+        entry: ${manager} run ruff format
         language: system
         types: [python]
 `;

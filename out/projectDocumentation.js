@@ -42,12 +42,12 @@ const workspaceFs_1 = require("./workspaceFs");
 const projectStructure_1 = require("./projectStructure");
 const GUIDE_INDEX_LINK = "docs/guides/README.md";
 async function createProjectDocumentation(rootUri, options, includeGit) {
-    const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit);
+    const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit, options.projectManager ?? "poetry");
     await writeGuides(rootUri, options, ids, true);
     await (0, projectStructure_1.updateProjectStructure)(rootUri, options);
 }
 async function updateProjectDocumentation(rootUri, options, includeGit) {
-    const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit);
+    const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit, options.projectManager ?? "poetry");
     await writeGuides(rootUri, options, ids, false);
     await ensureReadmeGuideLink(rootUri);
     await (0, projectStructure_1.updateProjectStructure)(rootUri, options);
@@ -86,7 +86,7 @@ async function ensureReadmeGuideLink(rootUri) {
     if (current.includes(GUIDE_INDEX_LINK)) {
         return;
     }
-    await (0, workspaceFs_1.writeText)(readmeUri, `${current.trimEnd()}\n\n${renderGuideLinkSection()}`);
+    await (0, workspaceFs_1.writeText)(readmeUri, `${current.trimEnd()}\n\n\n${renderGuideLinkSection()}`);
 }
 function renderGuideLinkSection() {
     return `# Documentation\n\n## Project guides\n\nPractical guides: ${GUIDE_INDEX_LINK}\n`;

@@ -76,7 +76,12 @@ async function readOrAdoptManifest(rootUri, allModules) {
     if (!pythonVersion) {
         return undefined;
     }
+    const hasUvLock = await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(rootUri, "uv.lock"));
+    const hasPoetryLock = await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(rootUri, "poetry.lock"));
+    if (hasUvLock && hasPoetryLock)
+        throw new Error("Both uv.lock and poetry.lock exist. Resolve the project manager before adoption.");
     return {
+        projectManager: hasUvLock ? "uv" : "poetry",
         schemaVersion: 1,
         projectName,
         packageName,
@@ -144,6 +149,7 @@ function validVersion(value) {
 }
 function isProjectManifest(value, allModules) {
     if (!(0, workspaceFs_1.isRecord)(value) || value.schemaVersion !== 1 ||
+        (value.projectManager !== undefined && !["uv", "poetry"].includes(String(value.projectManager))) ||
         !isProjectName(value.projectName) || !isPackageName(value.packageName) ||
         typeof value.templateId !== "string" || !TEMPLATE_IDS.includes(value.templateId) ||
         typeof value.templateLabel !== "string" || !value.templateLabel.trim() ||

@@ -66,17 +66,6 @@ export async function runProjectWizard(
     return undefined;
   }
 
-  const projectName = await vscode.window.showInputBox({
-    title: "Python Project Creator — Step 2: Project name",
-    prompt: "Enter the project name",
-    placeHolder: "customer-segmentation",
-    ignoreFocusOut: true,
-    validateInput: validateProjectName,
-  });
-  if (projectName === undefined) {
-    return undefined;
-  }
-
   const template = await chooseTemplate(templates, last.templateId);
   if (!template) {
     return undefined;
@@ -85,7 +74,7 @@ export async function runProjectWizard(
   const defaultPythonVersion =
     last.pythonVersion ?? configuredPythonVersion ?? template.recommendedPython;
   let pythonVersion = await vscode.window.showInputBox({
-    title: "Python Project Creator — Step 4: Python version",
+    title: "Python Project Creator — Step 3: Python version",
     prompt:
       `Python version request: use major.minor for the latest patch ` +
       `or major.minor.patch for an exact version ` +
@@ -116,6 +105,12 @@ export async function runProjectWizard(
       return undefined;
     }
   }
+
+  const manager = await vscode.window.showQuickPick([
+    {label:"uv",description:"Dependencies, local environment and uv.lock",id:"uv" as const},
+    {label:"Poetry",description:"Dependencies, local environment and poetry.lock",id:"poetry" as const},
+  ],{title:"Python Project Creator — Step 4: Project manager",ignoreFocusOut:true});
+  if (!manager) return undefined;
 
   const initialActions = await chooseActions(last);
   if (!initialActions) {
@@ -159,8 +154,14 @@ export async function runProjectWizard(
     return undefined;
   }
 
+  const projectName = await vscode.window.showInputBox({
+    title:"Python Project Creator — Step 8: Project name",prompt:"Confirm or edit the suggested project name",
+    value:await suggestProjectName(parentUri,template.id),validateInput:validateProjectName,ignoreFocusOut:true,
+  });
+  if (projectName === undefined) return undefined;
   const normalizedProjectName = projectName.trim();
   const options: ProjectOptions = {
+    projectManager: manager.id,
     parentUri,
     projectName: normalizedProjectName,
     packageName: toPackageName(normalizedProjectName),
@@ -225,7 +226,7 @@ async function chooseTemplate(
   });
 
   const selected = await vscode.window.showQuickPick(items, {
-    title: "Python Project Creator — Step 3: Project template",
+    title: "Python Project Creator — Step 2: Project template",
     placeHolder: "Select a project template",
     matchOnDescription: true,
     matchOnDetail: true,
@@ -246,7 +247,7 @@ async function chooseActions(
     },
     {
       label: "$(cloud-download) Install packages now",
-      detail: "Run poetry install after creating the local .venv.",
+      detail: "Install project dependencies using the selected manager.",
       picked: last.installPackages ?? true,
       action: "installPackages",
     },
@@ -317,7 +318,7 @@ async function chooseProfile(
     {
       profile: "standard",
       label: "Standard",
-      detail: "Ruff, pytest with coverage, and pre-commit. Recommended default.",
+      detail: "Ruff, pytest with coverage, and pre-commit.",
     },
     {
       profile: "quick",
@@ -327,7 +328,7 @@ async function chooseProfile(
     {
       profile: "strict",
       label: "Strict",
-      detail: "Standard plus mypy static type checking.",
+      detail: "Ruff, pytest with coverage, pre-commit, and mypy static type checking.",
     },
     {
       profile: "custom",
@@ -341,9 +342,7 @@ async function chooseProfile(
     description:
       definition.profile === lastProfile
         ? "$(history) Last used"
-        : definition.profile === "standard"
-          ? "Recommended"
-          : undefined,
+        : undefined,
     detail: definition.detail,
     profile: definition.profile,
   }));
@@ -416,4 +415,17 @@ async function ensureModuleActionRequirements(
 
 function displayList(values: readonly string[]): string {
   return values.length > 0 ? values.join(", ") : "none";
+}
+
+export async function suggestProjectName(parent:vscode.Uri,templateId:string):Promise<string> {
+  const prefix="python-project-"+templateId+"-";
+  let max=0;
+  for (const [name] of await vscode.workspace.fs.readDirectory(parent)) {
+    if(name.startsWith(prefix) && /^\d+$/.test(name.slice(prefix.length))) {
+      const number=Number(name.slice(prefix.length));
+      if(Number.isSafeInteger(number)) max=Math.max(max,number);
+    }
+  }
+  if(!Number.isSafeInteger(max+1)) throw new Error("Project sequence limit reached.");
+  return prefix+String(max+1).padStart(2,"0");
 }

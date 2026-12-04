@@ -103,7 +103,7 @@ async function createModuleFiles(rootUri, options, addedModuleIds) {
     if (added.has("pre-commit")) {
         const uri = vscode.Uri.joinPath(rootUri, ".pre-commit-config.yaml");
         if (!(await (0, workspaceFs_1.uriExists)(uri))) {
-            await (0, workspaceFs_1.writeText)(uri, (0, render_1.renderPreCommitConfig)());
+            await (0, workspaceFs_1.writeText)(uri, (0, render_1.renderPreCommitConfig)(options.projectManager ?? "poetry"));
         }
     }
     if (added.has("quarto")) {

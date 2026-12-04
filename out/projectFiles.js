@@ -99,7 +99,7 @@ async function writeProject(rootUri, options, target, resolvedPythonVersion, qua
         writes.push((0, workspaceFs_1.writeText)(vscode.Uri.joinPath(testsUri, "test_smoke.py"), (0, render_1.renderPytestSmokeTest)(options)));
     }
     if ((0, moduleGraph_1.hasModule)(options.modules, "pre-commit")) {
-        writes.push((0, workspaceFs_1.writeText)(vscode.Uri.joinPath(rootUri, ".pre-commit-config.yaml"), (0, render_1.renderPreCommitConfig)()));
+        writes.push((0, workspaceFs_1.writeText)(vscode.Uri.joinPath(rootUri, ".pre-commit-config.yaml"), (0, render_1.renderPreCommitConfig)(options.projectManager ?? "poetry")));
     }
     if ((0, moduleGraph_1.hasModule)(options.modules, "quarto")) {
         const reportsUri = vscode.Uri.joinPath(rootUri, "reports");

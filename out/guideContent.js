@@ -15,6 +15,7 @@ const MODULE_GUIDE_ORDER = [
     "pre-commit",
 ];
 const GUIDE_DESCRIPTORS = {
+    "uv-project": { id: "uv-project", fileName: "uv.md", title: "uv", summary: "Manage project dependencies, lock and run with uv." },
     poetry: {
         id: "poetry",
         fileName: "poetry.md",
@@ -82,10 +83,10 @@ const GUIDE_DESCRIPTORS = {
         summary: "Install and run the generated Git hooks.",
     },
 };
-function guideIdsForProject(moduleIds, includeGit) {
+function guideIdsForProject(moduleIds, includeGit, manager = "poetry") {
     const selected = new Set(moduleIds);
     return [
-        ...CORE_GUIDE_IDS,
+        ...CORE_GUIDE_IDS.map(id => id === "poetry" && manager === "uv" ? "uv-project" : id),
         ...(includeGit ? ["git"] : []),
         ...MODULE_GUIDE_ORDER.filter((id) => selected.has(id)),
     ];
@@ -111,6 +112,10 @@ and do not replace the full documentation of each tool.
 `;
 }
 function renderGuide(id, options) {
+    if (id === "uv-project")
+        return "# uv\n\nRun from the folder containing pyproject.toml.\n\n## Install dependencies\n\nuv sync\n\n## Add a package\n\nuv add httpx\n\n## Add a development tool\n\nuv add --dev ruff\n\n## Run\n\nuv run python\n\n## Lock\n\nuv lock\n\nCommit uv.lock and .python-version; do not commit .venv.\n";
+    if (options.projectManager === "uv")
+        return renderGuide(id, { ...options, projectManager: "poetry" }).replaceAll("poetry run", "uv run").replaceAll("poetry add", "uv add").replaceAll("poetry install", "uv sync");
     switch (id) {
         case "poetry":
             return renderPoetryGuide(options);

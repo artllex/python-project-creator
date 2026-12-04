@@ -40,6 +40,7 @@ const moduleLifecycle_1 = require("./moduleLifecycle");
 const poetryEnvironment_1 = require("./poetryEnvironment");
 const quartoRuntime_1 = require("./quartoRuntime");
 const projectStructure_1 = require("./projectStructure");
+const uvProjectEnvironment_1 = require("./uvProjectEnvironment");
 const uvRuntime_1 = require("./uvRuntime");
 const provisioningPolicy_1 = require("./provisioningPolicy");
 const vscodeExtensions_1 = require("./vscodeExtensions");
@@ -51,7 +52,7 @@ async function provisionProject(request, progress, output, token) {
     report(progress, "Resolving Python with uv…", 15);
     const runtime = await (0, uvRuntime_1.preparePythonRuntime)(request.pythonVersion, request.target, output, token);
     report(progress, "Checking Poetry and optional system tools…", 15);
-    const poetryExecutable = await (0, poetryEnvironment_1.ensurePoetryAvailable)(request.target, runtime, output, token);
+    const poetryExecutable = request.options.projectManager === "uv" ? runtime.uvExecutable : await (0, poetryEnvironment_1.ensurePoetryAvailable)(request.target, runtime, output, token);
     const quarto = policy.configureQuarto
         ? await (0, quartoRuntime_1.ensureQuartoAvailable)(request.target, runtime, output, token)
         : undefined;
@@ -60,8 +61,12 @@ async function provisionProject(request, progress, output, token) {
         : undefined;
     report(progress, "Writing project files…", 20);
     const target = await request.writeFiles(runtime.resolvedVersion, quarto);
-    report(progress, "Synchronising Poetry environment…", 25);
-    await (0, poetryEnvironment_1.createPoetryEnvironment)(request.options, target, runtime, poetryExecutable, output, token);
+    report(progress, "Synchronising project environment…", 25);
+    if (request.options.projectManager === "uv") {
+        await (0, uvProjectEnvironment_1.createUvProjectEnvironment)(request.options, target, runtime, output, token);
+    }
+    else
+        await (0, poetryEnvironment_1.createPoetryEnvironment)(request.options, target, runtime, poetryExecutable, output, token);
     if (git && request.options.actions.initializeGit) {
         report(progress, "Initializing Git repository…", 5);
         await (0, gitRepository_1.initializeGit)(target, git, output, token);

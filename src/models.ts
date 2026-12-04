@@ -44,7 +44,10 @@ export interface ProjectActions {
   openInVscode: boolean;
 }
 
+export type ProjectManager = "uv" | "poetry";
+
 export interface ProjectOptions {
+  projectManager?: ProjectManager;
   parentUri: vscode.Uri;
   projectName: string;
   packageName: string;
@@ -109,6 +112,7 @@ export interface LastSelections {
 }
 
 export interface ProjectManifest {
+  projectManager?: ProjectManager;
   schemaVersion: 1;
   projectName: string;
   packageName: string;

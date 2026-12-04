@@ -40,6 +40,7 @@ const node_crypto_1 = require("node:crypto");
 const vscode = __importStar(require("vscode"));
 const workspaceFs_1 = require("./workspaceFs");
 const entries = [
+    { path: "uv.lock", purpose: "Dokładne wersje zależności wybrane przez uv. Pozwala odtworzyć środowisko; zapisuj w Git.", location: "Obok pyproject.toml." },
     { path: "src", purpose: "Kod źródłowy Twojej aplikacji lub biblioteki. Tutaj pracujesz na co dzień.", location: "Konwencja układu src; zmiana wymaga dostosowania konfiguracji pakietu." },
     { path: "tests", purpose: "Testy sprawdzające działanie kodu; pytest uruchamia je poleceniem poetry run pytest.", location: "Standardowa lokalizacja testów; można zmienić wraz z konfiguracją." },
     { path: "docs", purpose: "Dokumentacja i praktyczne przewodniki w docs/guides, dobrane do projektu i modułów.", location: "Dokumentacja jest zebrana w jednym katalogu, aby utrzymać porządek w root." },
@@ -82,7 +83,6 @@ async function renderProjectStructure(root, options) {
                 purpose: folderPurposes[folder] ?? "Katalog roboczy przewidziany przez wybrany szablon lub moduł.",
                 location: "Zebrane w osobnym katalogu, aby nie mieszać tych plików z kodem i konfiguracją." });
     }
-    const rows = [];
     const groups = new Map();
     const groupFor = (name) => {
         if (["src", "tests", "docs", "notebooks", "reports", "data", "models"].includes(name))
@@ -102,18 +102,15 @@ async function renderProjectStructure(root, options) {
             (typeof info.isDirectory === "function" &&
                 info.isDirectory());
         const label = entry.path + (directory ? "/" : "");
-        const line = `[${label}](${label})\n— ${wrapText(entry.purpose).replace(". Tutaj", ".\nTutaj")}`;
-        rows.push(line);
+        const line = `- [${label}](${label})\n— ${wrapText(entry.purpose)}`;
         const group = groupFor(entry.path);
         groups.set(group, [...(groups.get(group) ?? []), line]);
     }
-    const roles = ["pyproject.toml", "poetry.lock", "poetry.toml"].every(name => rows.some(row => row.startsWith("[" + name + "]")))
-        ? "\nTrzy różne role: pyproject.toml określa wymagania projektu; poetry.lock zapisuje\ndokładne wersje bibliotek; poetry.toml określa sposób pracy Poetry.\n" : "";
     const tools = options.modules.filter(module => ["ruff", "pytest", "mypy"].includes(module.id));
     const tooling = tools.length ? `\nKonfiguracja narzędzi ${tools.map(tool => tool.label).join(", ")} znajduje się w pyproject.toml;\nnie wymaga osobnego pliku konfiguracyjnego dla każdego narzędzia w root.\n` : "";
     const sections = ["Code and documentation", "Environment and editor", "Project configuration", "Version control"]
         .filter(group => groups.has(group)).map(group => `### ${group}\n\n${groups.get(group).join("\n\n")}`);
-    return `## Project structure\n\n${sections.join("\n\n")}\n${roles}${tooling}\n`;
+    return `## Project structure\n\n${sections.join("\n\n")}\n${tooling}\n`;
 }
 const close = "<!-- /ppc:structure -->";
 const digest = (body) => (0, node_crypto_1.createHash)("sha256").update(body).digest("hex");

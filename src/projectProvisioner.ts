@@ -19,6 +19,7 @@ import {
   verifyQuartoIntegration,
 } from "./quartoRuntime";
 import { updateProjectStructure } from "./projectStructure";
+import { createUvProjectEnvironment } from "./uvProjectEnvironment";
 import { preparePythonRuntime } from "./uvRuntime";
 import { buildProvisioningPolicy } from "./provisioningPolicy";
 import { offerRecommendedExtensionInstallation } from "./vscodeExtensions";
@@ -65,7 +66,7 @@ export async function provisionProject(
   );
 
   report(progress, "Checking Poetry and optional system tools…", 15);
-  const poetryExecutable = await ensurePoetryAvailable(
+  const poetryExecutable = request.options.projectManager === "uv" ? runtime.uvExecutable : await ensurePoetryAvailable(
     request.target,
     runtime,
     output,
@@ -81,8 +82,10 @@ export async function provisionProject(
   report(progress, "Writing project files…", 20);
   const target = await request.writeFiles(runtime.resolvedVersion, quarto);
 
-  report(progress, "Synchronising Poetry environment…", 25);
-  await createPoetryEnvironment(
+  report(progress, "Synchronising project environment…", 25);
+  if (request.options.projectManager === "uv") {
+    await createUvProjectEnvironment(request.options,target,runtime,output,token);
+  } else await createPoetryEnvironment(
     request.options,
     target,
     runtime,
