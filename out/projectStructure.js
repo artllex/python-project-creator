@@ -73,6 +73,16 @@ async function renderProjectStructure(root, options) {
                 location: "Zebrane w osobnym katalogu, aby nie mieszać tych plików z kodem i konfiguracją." });
     }
     const rows = [];
+    const groups = new Map();
+    const groupFor = (name) => {
+        if (["src", "tests", "docs", "notebooks", "reports", "data", "models"].includes(name))
+            return "Kod i dokumentacja";
+        if ([".venv", ".vscode"].includes(name))
+            return "Środowisko i edytor";
+        if ([".git", ".gitignore"].includes(name))
+            return "Historia zmian";
+        return "Konfiguracja projektu";
+    };
     for (const entry of candidates) {
         const uri = vscode.Uri.joinPath(root, entry.path);
         if (!(await (0, workspaceFs_1.uriExists)(uri)))
@@ -82,13 +92,18 @@ async function renderProjectStructure(root, options) {
             (typeof info.isDirectory === "function" &&
                 info.isDirectory());
         const label = entry.path + (directory ? "/" : "");
-        rows.push(`| [\`${label}\`](${entry.path}) | ${entry.purpose} | ${entry.location} |`);
+        const line = `- **[\`${label}\`](${entry.path})** — ${entry.purpose}`;
+        rows.push(line);
+        const group = groupFor(entry.path);
+        groups.set(group, [...(groups.get(group) ?? []), line]);
     }
-    const roles = ["pyproject.toml", "poetry.lock", "poetry.toml"].every(name => rows.some(row => row.startsWith(`| [\`${name}\`]`)))
+    const roles = ["pyproject.toml", "poetry.lock", "poetry.toml"].every(name => rows.some(row => row.includes(`[\`${name}\`]`)))
         ? "\n**Trzy różne role:** pyproject.toml określa wymagania projektu; poetry.lock zapisuje\ndokładne wersje bibliotek; poetry.toml określa sposób pracy Poetry.\n" : "";
     const tools = options.modules.filter(module => ["ruff", "pytest", "mypy"].includes(module.id));
     const tooling = tools.length ? `\nKonfiguracja narzędzi ${tools.map(tool => tool.label).join(", ")} znajduje się w pyproject.toml;\nnie wymaga osobnego pliku konfiguracyjnego dla każdego narzędzia w root.\n` : "";
-    return `## Struktura projektu\n\nPoniżej opisano istniejące elementy zarządzane przez kreator i narzędzia.\nNa co dzień piszesz kod w src, a zależności i konfigurację opisujesz w pyproject.toml.\n\n| Element | Co to jest i po co | Dlaczego tutaj? |\n| --- | --- | --- |\n${rows.join("\n")}\n${roles}${tooling}`;
+    const sections = ["Kod i dokumentacja", "Środowisko i edytor", "Konfiguracja projektu", "Historia zmian"]
+        .filter(group => groups.has(group)).map(group => `### ${group}\n\n${groups.get(group).join("\n\n")}`);
+    return `## Struktura projektu\n\n${sections.join("\n\n")}\n${roles}${tooling}\n### Dlaczego te pliki są w katalogu głównym?\n\nNarzędzia rozpoznają projekt po plikach w standardowych lokalizacjach.\nDlatego konfiguracja zostaje tutaj, a kod i dokumentacja mają osobne katalogi.\nManifest .python-project-creator.json jest konwencją naszego kreatora;\njego przeniesienie wymagałoby dostosowania obsługi istniejących projektów.\n`;
 }
 const close = "<!-- /ppc:structure -->";
 const digest = (body) => (0, node_crypto_1.createHash)("sha256").update(body).digest("hex");

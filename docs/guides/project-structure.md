@@ -1,14 +1,14 @@
 # Opis struktury projektu w README
 
 Po utworzeniu projektu otwórz README.md i sekcję „Struktura projektu”. W VS Code
-Ctrl+Shift+V otwiera podgląd Markdown. Tabela wyjaśnia przeznaczenie istniejących
+Ctrl+Shift+V otwiera podgląd Markdown. Opis w krótkich grupach wyjaśnia przeznaczenie istniejących
 elementów i powód ich lokalizacji. Nie powstaje dodatkowy plik w root.
 
 ## Kiedy opis się zmienia
 
 Kreator aktualizuje opis podczas tworzenia projektu, po przygotowaniu środowiska
 i przy dodawaniu modułów. Sprawdza faktyczną obecność rozpoznawanych elementów,
-np. .venv, poetry.lock, tests, notebooks i reports. Nie dodaje do tabeli
+np. .venv, poetry.lock, tests, notebooks i reports. Nie dodaje do opisu
 nieistniejących plików ani nie skanuje dowolnych plików użytkownika.
 
 Przykład: Minimal bez modułów nie opisuje tests ani _quarto.yml. Po dodaniu
@@ -19,7 +19,7 @@ notebooks, reports i _quarto.yml. SQLAlchemy nie wymaga osobnego pliku w root.
 
 Tekst poza sekcją pozostaje zachowany. Jeśli ręcznie zmienisz samą wygenerowaną
 sekcję, kreator zachowa ją w całości i nie będzie jej automatycznie zastępował.
-Ponowienie operacji bez zmian nie dopisuje kolejnej kopii tabeli.
+Ponowienie operacji bez zmian nie dopisuje kolejnej kopii opisu.
 
 ## Decyzja o root
 
