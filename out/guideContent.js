@@ -4,6 +4,7 @@ exports.guideIdsForProject = guideIdsForProject;
 exports.guideDescriptor = guideDescriptor;
 exports.renderGuideIndex = renderGuideIndex;
 exports.renderGuide = renderGuide;
+const managerGuideContent_1 = require("./managerGuideContent");
 const CORE_GUIDE_IDS = ["poetry", "uv-python", "vscode"];
 const MODULE_GUIDE_ORDER = [
     "jupyter",
@@ -15,6 +16,10 @@ const MODULE_GUIDE_ORDER = [
     "pre-commit",
 ];
 const GUIDE_DESCRIPTORS = {
+    pdm: { id: "pdm", fileName: "pdm.md", title: "PDM", summary: "Manage the project environment and pdm.lock." },
+    hatch: { id: "hatch", fileName: "hatch.md", title: "Hatch", summary: "Manage the Hatch environment and lock." },
+    conda: { id: "conda", fileName: "conda.md", title: "Conda", summary: "Manage Python, native packages and environment snapshots." },
+    python: { id: "python", fileName: "python.md", title: "Python", summary: "Inspect the selected Python provider and exact version." },
     "uv-project": { id: "uv-project", fileName: "uv.md", title: "uv", summary: "Manage project dependencies, lock and run with uv." },
     poetry: {
         id: "poetry",
@@ -83,10 +88,10 @@ const GUIDE_DESCRIPTORS = {
         summary: "Install and run the generated Git hooks.",
     },
 };
-function guideIdsForProject(moduleIds, includeGit, manager = "poetry") {
+function guideIdsForProject(moduleIds, includeGit, manager = "poetry", provider = "uv") {
     const selected = new Set(moduleIds);
     return [
-        ...CORE_GUIDE_IDS.map(id => id === "poetry" && manager === "uv" ? "uv-project" : id),
+        ...CORE_GUIDE_IDS.map(id => id === "poetry" ? (manager === "uv" ? "uv-project" : manager) : id === "uv-python" && provider !== "uv" ? "python" : id),
         ...(includeGit ? ["git"] : []),
         ...MODULE_GUIDE_ORDER.filter((id) => selected.has(id)),
     ];
@@ -113,14 +118,17 @@ and do not replace the full documentation of each tool.
 }
 function renderGuide(id, options) {
     if (id === "uv-project")
-        return "# uv\n\nRun from the folder containing pyproject.toml.\n\n## Install dependencies\n\nuv sync\n\n## Add a package\n\nuv add httpx\n\n## Add a development tool\n\nuv add --dev ruff\n\n## Run\n\nuv run python\n\n## Lock\n\nuv lock\n\nCommit uv.lock and .python-version; do not commit .venv.\n";
-    if (options.projectManager === "uv")
-        return renderGuide(id, { ...options, projectManager: "poetry" }).replaceAll("poetry run", "uv run").replaceAll("poetry add", "uv add").replaceAll("poetry install", "uv sync");
+        return (0, managerGuideContent_1.managerGuide)("uv");
+    if (id === "pdm" || id === "hatch" || id === "conda")
+        return (0, managerGuideContent_1.managerGuide)(id);
+    if (id === "python" || id === "uv-python")
+        return (0, managerGuideContent_1.pythonGuide)(options);
+    const selectedManager = options.projectManager ?? "poetry";
+    if (selectedManager !== "poetry")
+        return (0, managerGuideContent_1.adaptGuide)(renderGuide(id, { ...options, projectManager: "poetry" }), selectedManager);
     switch (id) {
         case "poetry":
             return renderPoetryGuide(options);
-        case "uv-python":
-            return renderUvGuide(options);
         case "vscode":
             return renderVscodeGuide();
         case "git":
@@ -185,7 +193,7 @@ poetry env list
 
 \`\`\`bash
 poetry run python --version
-poetry run python -c "import ${options.projectName.replaceAll("-", "_")}; print(${options.projectName.replaceAll("-", "_")}.__name__)"
+poetry run python -c "import ${options.packageName}; print(${options.packageName}.__name__)"
 poetry run <command>
 \`\`\`
 
@@ -493,7 +501,7 @@ libraries while still checking your own function bodies.
 function renderPreCommitGuide() {
     return `${heading("pre-commit")}
 Hook definitions are stored in \`.pre-commit-config.yaml\`. The generated hooks
-run Ruff checks and formatting before a commit is created.
+run Ruff checks and formatting before a commit is created. New hooks invoke\nthe project-local Python (or native Ruff in Conda), so the manager CLI need not be on Git's PATH.\nThe relative interpreter path matches the selected Windows or WSL environment.\nExisting hand-written hook configurations are preserved.
 
 ## Install the hook in an existing Git repository
 

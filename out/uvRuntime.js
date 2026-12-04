@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.preparePythonRuntime = preparePythonRuntime;
+exports.ensureUvAvailable = ensureUvAvailable;
 const node_fs_1 = require("node:fs");
 const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
@@ -62,6 +63,15 @@ async function preparePythonRuntime(requestedVersion, target, output, token) {
     };
 }
 async function ensureUvAvailable(target, output, token) {
+    const key = target.kind === "windows" ? "windows.uv" : `wsl.${target.distroName}.uv`;
+    const configured = vscode.workspace.getConfiguration?.("pythonProjectCreator").get("toolPaths", {})[key];
+    if (configured) {
+        if (target.kind === "windows")
+            await (0, processRunner_1.runProcess)(configured, ["--version"], { output, token });
+        else
+            await (0, wslRunner_1.runWslScript)(target, 'set -euo pipefail\nexec "$1" --version\n', [configured], output, token);
+        return configured;
+    }
     const existing = target.kind === "windows"
         ? await findWindowsUv(output, token)
         : await findWslUv(target, output, token);

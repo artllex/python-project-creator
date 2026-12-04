@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { versionMatchesRequest } from "./pythonRequest";
 
 import {
   ModuleId,
@@ -42,14 +43,18 @@ export async function updateGeneratedProject(
   quarto: QuartoRuntime | undefined,
   gitRepositoryExists: boolean,
 ): Promise<void> {
+  const pinUri=vscode.Uri.joinPath(target.projectUri,".python-version");
+  const previousPin=await uriExists(pinUri) ? (await readText(pinUri)).trim() : undefined;
+  if(previousPin && !versionMatchesRequest(previousManifest.pythonResolved,previousPin)) throw new Error("Python pin conflicts with the resolved interpreter. No configuration was updated.");
   const vscodeFiles = await planVscodeFiles(target, options, quarto);
   const pyproject = await planPyproject(target.projectUri, options, addedModuleIds);
   await writeText(pyproject.uri, pyproject.content);
-  await createModuleFiles(target.projectUri, options, addedModuleIds);
+  await createModuleFiles(target, options, addedModuleIds);
   await updateGitignore(target.projectUri, options);
   await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(target.projectUri, ".vscode"));
   for (const file of vscodeFiles) { if (file.changed) await writeText(file.uri, file.content); }
   await updateManifest(target.projectUri, previousManifest, options);
+  if(previousPin !== previousManifest.pythonResolved) await writeText(pinUri,previousManifest.pythonResolved+"\n");
   await updateProjectDocumentation(
     target.projectUri,
     options,
@@ -106,10 +111,11 @@ async function planPyproject(
 }
 
 async function createModuleFiles(
-  rootUri: vscode.Uri,
+  target: ProjectTarget,
   options: ProjectOptions,
   addedModuleIds: ModuleId[],
 ): Promise<void> {
+  const rootUri=target.projectUri;
   const added = new Set(addedModuleIds);
   for (const module of options.modules) {
     if (!added.has(module.id)) {
@@ -133,7 +139,7 @@ async function createModuleFiles(
   if (added.has("pre-commit")) {
     const uri = vscode.Uri.joinPath(rootUri, ".pre-commit-config.yaml");
     if (!(await uriExists(uri))) {
-      await writeText(uri, renderPreCommitConfig(options.projectManager ?? "poetry"));
+      await writeText(uri, renderPreCommitConfig(options.projectManager ?? "poetry",target));
     }
   }
 
@@ -204,6 +210,9 @@ async function updateManifest(
 ): Promise<void> {
   const updated: ProjectManifest = {
     ...previousManifest,
+    projectManager: options.projectManager ?? previousManifest.projectManager ?? "poetry",
+    pythonProvider: options.pythonProvider ?? previousManifest.pythonProvider ?? "uv",
+    pythonExecutable: options.pythonExecutable ?? previousManifest.pythonExecutable,
     profile: options.profile,
     modules: moduleIds(options.modules),
   };

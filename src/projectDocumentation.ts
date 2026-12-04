@@ -20,7 +20,7 @@ export async function createProjectDocumentation(
   options: ProjectOptions,
   includeGit: boolean,
 ): Promise<void> {
-  const ids = guideIdsForProject(moduleIds(options.modules), includeGit, options.projectManager ?? "poetry");
+  const ids = guideIdsForProject(moduleIds(options.modules), includeGit, options.projectManager ?? "poetry",options.pythonProvider ?? "uv");
   await writeGuides(rootUri, options, ids, true);
   await updateProjectStructure(rootUri, options);
 }
@@ -30,7 +30,7 @@ export async function updateProjectDocumentation(
   options: ProjectOptions,
   includeGit: boolean,
 ): Promise<void> {
-  const ids = guideIdsForProject(moduleIds(options.modules), includeGit, options.projectManager ?? "poetry");
+  const ids = guideIdsForProject(moduleIds(options.modules), includeGit, options.projectManager ?? "poetry",options.pythonProvider ?? "uv");
   await writeGuides(rootUri, options, ids, false);
   await ensureReadmeGuideLink(rootUri);
   await updateProjectStructure(rootUri, options);

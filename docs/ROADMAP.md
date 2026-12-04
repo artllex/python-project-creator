@@ -16,6 +16,14 @@ Funkcji przyszłych wersji nie wdrażamy przed zamknięciem stabilizacji.
 - Regresje, idempotencja, tworzenie i rozszerzanie istniejącego projektu.
 - Rzetelny raport; pełne E2E Windows/WSL i przegląd gałęzi przed uznaniem za stabilne.
 
+## MS-07 — Python and project managers
+
+Zlecona kolejność: etap Python manager; weryfikacja uv i Poetry; PDM jako
+dostawca Pythona oraz menedżer bibliotek; Hatch; Conda; testy i przewodniki.
+Obie role są osobnymi wyborami. Conda zarządza nimi łącznie.
+Bieżące wyniki i ograniczenia: [MANAGER_VALIDATION.md](MANAGER_VALIDATION.md).
+Nie oznacza to ukończenia przygotowania całego rozszerzenia do publikacji.
+
 ## v0.9 — nowe moduły, planowane
 
 Każdy moduł dostępny także przez Add Modules i z praktycznym przewodnikiem.
@@ -44,6 +52,8 @@ Każdy moduł dostępny także przez Add Modules i z praktycznym przewodnikiem.
 
 - Pełne E2E Windows/WSL, w tym rzeczywisty host rozszerzenia i kreatory VS Code.
 - Lokalny VSIX, kontrola zawartości i dokumentacja.
+- Krótki opis ENG w README.md i w pełni polski README.pl.md; aktualizacja
+  opisu przed wydaniem. Pełne tłumaczenie interfejsu PL/ENG pozostaje planowane.
 - Przygotowanie publikacji; publikacja dopiero za osobną zgodą użytkownika.
 
 ## Późniejsze rozważania

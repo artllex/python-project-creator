@@ -1,0 +1,676 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const os = require("node:os");
+const Module = require("node:module");
+const {
+  dependencyName,
+  readTomlStringArray,
+  readTomlStringFromSection,
+  mergeTomlStringArrayInSection,
+  hasTomlSection,
+  insertBeforeBuildSystem,
+} = require("../out/tomlDocument.js");
+const {
+  parseJsoncObject,
+  mergeJsoncDefaults,
+  mergeJsoncRecommendations,
+} = require("../out/jsoncDocument.js");
+
+// A filesystem-backed VS Code API substitute: exercises the real generated-file
+// pipeline without launching an extension host or executing system installers.
+class Uri {
+  constructor(scheme, authority, p) {
+    this.scheme = scheme;
+    this.authority = authority;
+    this.path = p;
+    this.fsPath = p;
+  }
+  static file(p) {
+    return new Uri("file", "", p);
+  }
+  static from({ scheme, authority = "", path: p }) {
+    return new Uri(scheme, authority, p);
+  }
+  static joinPath(uri, ...parts) {
+    return new Uri(
+      uri.scheme,
+      uri.authority,
+      path.posix.join(uri.path, ...parts),
+    );
+  }
+  toString() {
+    return `${this.scheme}://${this.authority}${this.path}`;
+  }
+}
+class FileSystemError extends Error {}
+const mockVscode = {
+  Uri,
+  FileSystemError,
+  workspace: {
+    isTrusted: true,
+    fs: {
+      readFile: (u) => fs.readFile(u.fsPath),
+      writeFile: (u, b) => fs.writeFile(u.fsPath, b),
+      stat: (u) => fs.stat(u.fsPath),
+      createDirectory: (u) => fs.mkdir(u.fsPath, { recursive: true }),
+      delete: (u, o) =>
+        fs.rm(u.fsPath, { recursive: o.recursive, force: true }),
+      rename: (a, b) => fs.rename(a.fsPath, b.fsPath),
+    },
+  },
+  window: { showErrorMessage: async () => undefined },
+};
+const originalLoad = Module._load;
+Module._load = function (request, ...args) {
+  return request === "vscode"
+    ? mockVscode
+    : originalLoad.call(this, request, ...args);
+};
+const {
+  createProjectTarget,
+  toVscodeWorkspaceUri,
+} = require("../out/platform.js");
+const {
+  parseManifest,
+  assertCompatiblePyproject,
+} = require("../out/projectAdoption.js");
+const { detectExistingModules } = require("../out/moduleDetection.js");
+const { createProjectFiles } = require("../out/projectFiles.js");
+const { updateGeneratedProject } = require("../out/projectUpdater.js");
+const { provisionProject } = require("../out/projectProvisioner.js");
+const { runProcess } = require("../out/processRunner.js");
+const { readOrAdoptManifest } = require("../out/projectAdoption.js");
+const { createProjectCommand } = require("../out/createProjectCommand.js");
+const { addModuleCommand } = require("../out/addModuleCommand.js");
+const { loadModules } = require("../out/moduleRepository.js");
+const { loadTemplates } = require("../out/templateRepository.js");
+const { resolveModuleDependencies } = require("../out/moduleGraph.js");
+const {
+  updateProjectStructure,
+  mergeStructureReadme,
+} = require("../out/projectStructure.js");
+Module._load = originalLoad;
+const resourceRoot = Uri.file(path.resolve(__dirname, ".."));
+const { managers, runPrefix } = require("../out/managerPolicy");
+const {
+  highestVersion,
+  compatibleManagers,
+  isInterpreterPath,
+  resolvePython,
+} = require("../out/pythonProviders");
+const tooling = require("../out/tooling");
+const { choosePythonProvider } = require("../out/pythonManagerWizard");
+const {
+  planCondaSpecification,
+  nativeRequirement,
+  condaRequirements,
+} = require("../out/condaEnvironment");
+const { renderGuide, guideIdsForProject } = require("../out/guideContent");
+const {
+  renderPyproject,
+  renderReadme,
+  renderVscodeSettings,
+  renderPreCommitConfig,
+} = require("../out/render");
+const { runProjectWizard } = require("../out/wizard");
+const token = {
+  isCancellationRequested: false,
+  onCancellationRequested: () => ({ dispose() {} }),
+};
+const output = { append() {}, appendLine() {} };
+const sample = {
+  schemaVersion: 1,
+  projectName: "demo",
+  packageName: "demo",
+  templateId: "minimal",
+  templateLabel: "Minimal",
+  profile: "custom",
+  modules: [],
+  pythonRequested: "3.11",
+  pythonResolved: "3.11.15",
+};
+
+test("provider catalogues select stable highest matching patch and fail closed for absent exact versions", () => {
+  assert.equal(
+    highestVersion(
+      ["3.11.9", "3.11.15", "3.12.1", "3.11.15rc1", "3.11.15.1"],
+      "3.11",
+    ),
+    "3.11.15",
+  );
+  assert.equal(highestVersion(["3.11.9", "3.11.15"], "3.11.9"), "3.11.9");
+  assert.throws(() => highestVersion(["3.11.15"], "3.11.14"));
+});
+
+test("Conda owns both roles; other providers combine with any virtualenv project manager", () => {
+  for (const manager of managers)
+    for (const provider of [...managers, "existing"])
+      assert.equal(
+        compatibleManagers(provider, manager),
+        (provider === "conda") === (manager === "conda"),
+      );
+});
+
+test("interpreter paths belong to their target environment", () => {
+  assert.equal(
+    isInterpreterPath("C:\\Python\\python.exe", { kind: "windows" }),
+    true,
+  );
+  assert.equal(isInterpreterPath("/usr/bin/python3", { kind: "wsl" }), true);
+  assert.equal(isInterpreterPath("python", { kind: "windows" }), false);
+  assert.equal(
+    isInterpreterPath("C:\\Python\\python.exe", { kind: "wsl" }),
+    false,
+  );
+  assert.equal(
+    tooling.environmentPython(
+      { kind: "windows", projectPath: "C:\\demo" },
+      "conda",
+    ),
+    "C:\\demo\\.conda\\python.exe",
+  );
+  assert.equal(
+    tooling.environmentPython({ kind: "wsl", linuxPath: "/tmp/demo" }, "conda"),
+    "/tmp/demo/.conda/bin/python",
+  );
+});
+
+test("manifest validates new managers, paths, provider selection and legacy defaults", () => {
+  assert.deepEqual(parseManifest(JSON.stringify(sample)), sample);
+  for (const manager of managers) {
+    const valid = {
+      ...sample,
+      projectManager: manager,
+      pythonProvider: manager,
+      pythonExecutable:
+        manager === "conda"
+          ? "/tmp/demo/.conda/bin/python"
+          : "C:\\Python\\python.exe",
+    };
+    assert.equal(parseManifest(JSON.stringify(valid)).projectManager, manager);
+    assert.throws(() =>
+      parseManifest(JSON.stringify({ ...valid, pythonExecutable: "python" })),
+    );
+  }
+  assert.throws(() =>
+    parseManifest(JSON.stringify({ ...sample, pythonProvider: "unknown" })),
+  );
+  assert.throws(() =>
+    parseManifest(
+      JSON.stringify({
+        ...sample,
+        pythonProvider: "conda",
+        projectManager: "uv",
+      }),
+    ),
+  );
+  assert.throws(() =>
+    parseManifest(JSON.stringify({ ...sample, pythonProvider: "existing" })),
+  );
+});
+
+test("recorded interpreter is reused without provider catalogue lookup or patch upgrade", async () => {
+  const original = tooling.runTarget;
+  const calls = [];
+  tooling.runTarget = async (_target, command, args) => {
+    calls.push([command, args]);
+    return {
+      stdout: JSON.stringify({
+        executable: "C:\\Python\\python.exe",
+        version: "3.11.15",
+      }),
+      stderr: "",
+      exitCode: 0,
+    };
+  };
+  try {
+    const result = await resolvePython(
+      {
+        projectManager: "pdm",
+        pythonProvider: "pdm",
+        pythonExecutable: "C:\\Python\\python.exe",
+      },
+      "3.11.15",
+      { kind: "windows" },
+      output,
+      token,
+    );
+    assert.equal(result.resolvedVersion, "3.11.15");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][0], "C:\\Python\\python.exe");
+    await assert.rejects(
+      resolvePython(
+        {
+          projectManager: "pdm",
+          pythonProvider: "pdm",
+          pythonExecutable: "C:\\Python\\python.exe",
+        },
+        "3.11.14",
+        { kind: "windows" },
+        output,
+        token,
+      ),
+      /does not match/,
+    );
+  } finally {
+    tooling.runTarget = original;
+  }
+});
+
+test("Python-provider picker confirms Conda coupling, supports cancellation and full existing paths", async () => {
+  mockVscode.window.showQuickPick = async () => ({ id: "conda" });
+  mockVscode.window.showWarningMessage = async () => undefined;
+  assert.equal(
+    await choosePythonProvider("uv", { kind: "windows" }),
+    undefined,
+  );
+  mockVscode.window.showWarningMessage = async () => "Use Conda for both";
+  assert.deepEqual(await choosePythonProvider("uv", { kind: "windows" }), {
+    manager: "conda",
+    provider: "conda",
+  });
+  mockVscode.window.showQuickPick = async () => ({ id: "existing" });
+  mockVscode.window.showInputBox = async (options) => {
+    assert.equal(
+      options.validateInput("python"),
+      "Enter the full path in the target environment.",
+    );
+    return "C:\\Python\\python.exe";
+  };
+  assert.deepEqual(await choosePythonProvider("pdm", { kind: "windows" }), {
+    manager: "pdm",
+    provider: "existing",
+    executable: "C:\\Python\\python.exe",
+  });
+  mockVscode.window.showQuickPick = async () => undefined;
+  assert.equal(
+    await choosePythonProvider("uv", { kind: "windows" }),
+    undefined,
+  );
+});
+
+test("Conda preserves manual YAML comments, constraints, pip entries and unrelated keys idempotently", async () => {
+  const source =
+    "# manual YAML\nchannels: [conda-forge]\ndependencies:\n  - python=3.11.15\n  - ruff>=0.9 # user constraint\n  - pip:\n      - httpx>=0.27 # keep PyPI constraint\nvariables:\n  CUSTOM: value\nname: retained\n";
+  const lookups = [];
+  const available = async (r) => {
+    lookups.push(r);
+    return true;
+  };
+  const result = await planCondaSpecification(
+    source,
+    ["ruff", "httpx", "pytest"],
+    "3.11.15",
+    available,
+    async () => false,
+  );
+  assert.match(result, /# manual YAML/);
+  assert.match(result, /ruff>=0.9 # user constraint/);
+  assert.match(result, /httpx>=0.27 # keep PyPI constraint/);
+  assert.match(result, /CUSTOM: value/);
+  assert.match(result, /name: retained/);
+  assert.match(result, /PYTHONNOUSERSITE: "1"/);
+  assert.deepEqual(lookups, ["pytest"]);
+  assert.equal(
+    await planCondaSpecification(
+      result,
+      ["ruff", "httpx", "pytest"],
+      "3.11.15",
+      available,
+      async () => false,
+    ),
+    result,
+  );
+});
+
+test("Conda rejects malformed YAML, conflicting pins/channels and denied PyPI fallback", async () => {
+  for (const source of [
+    "[broken",
+    "channels: [defaults]\ndependencies: []",
+    "channels: [conda-forge]\ndependencies: [python=3.12.1]",
+    "channels: [conda-forge]\ndependencies: []\nvariables: {PYTHONNOUSERSITE: 0}",
+  ])
+    await assert.rejects(
+      planCondaSpecification(
+        source,
+        [],
+        "3.11.15",
+        async () => true,
+        async () => true,
+      ),
+    );
+  await assert.rejects(
+    planCondaSpecification(
+      "channels: [conda-forge]\ndependencies: []",
+      ["httpx[http2]"],
+      "3.11.15",
+      async () => false,
+      async () => false,
+    ),
+    /not approved/,
+  );
+  const result = await planCondaSpecification(
+    "channels: [conda-forge]\ndependencies: []",
+    ["httpx[http2]"],
+    "3.11.15",
+    async () => false,
+    async (req) => {
+      assert.deepEqual(req, ["httpx[http2]"]);
+      return true;
+    },
+  );
+  assert.match(result, /httpx\[http2\]/);
+});
+
+test("Conda maps the build distribution, defers markers/extras to pip and expands nested dev groups", () => {
+  assert.equal(nativeRequirement("build>=1"), "python-build>=1");
+  assert.equal(nativeRequirement("pandas >=2, <3"), "pandas>=2,<3");
+  assert.equal(nativeRequirement("httpx[http2]"), undefined);
+  assert.equal(
+    nativeRequirement('importlib-metadata; python_version < "3.11"'),
+    undefined,
+  );
+  const source =
+    '[project]\ndependencies=["httpx"]\n[dependency-groups]\ndev=[{include-group="lint"},"pytest"]\nlint=["ruff"]\n';
+  assert.deepEqual(condaRequirements(source), ["httpx", "ruff", "pytest"]);
+  assert.throws(
+    () =>
+      condaRequirements(
+        source.replace('lint=["ruff"]', 'lint=[{include-group="dev"}]'),
+      ),
+    /Cyclic/,
+  );
+});
+
+test("all manager/module guides and hooks use selected environment commands and real paths", () => {
+  const modules = [
+    "ruff",
+    "pytest",
+    "mypy",
+    "pre-commit",
+    "jupyter",
+    "quarto",
+    "sqlalchemy",
+  ];
+  for (const manager of managers) {
+    const options = {
+      projectName: "demo",
+      packageName: "demo",
+      pythonVersion: "3.11",
+      projectManager: manager,
+      pythonProvider: manager,
+    };
+    const ids = guideIdsForProject(modules, true, manager, manager);
+    assert.ok(ids.includes(manager === "uv" ? "uv-project" : manager));
+    assert.ok(ids.includes(manager === "uv" ? "uv-python" : "python"));
+    for (const id of ids) {
+      const content = renderGuide(id, options);
+      assert.ok(content.length > 120);
+      if (manager !== "poetry")
+        assert.doesNotMatch(content, /poetry (run|install|add)/);
+      if (manager === "conda") assert.doesNotMatch(content, /\.venv/);
+    }
+    assert.match(
+      renderGuide("ruff", options),
+      new RegExp(
+        runPrefix(manager).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
+          " ruff check",
+      ),
+    );
+    assert.ok(
+      renderPreCommitConfig(manager).includes(runPrefix(manager) + " ruff"),
+    );
+  }
+  assert.match(
+    renderGuide("hatch", {
+      projectName: "demo",
+      packageName: "demo",
+      pythonVersion: "3.11",
+      projectManager: "hatch",
+    }),
+    /locking/,
+  );
+});
+
+test("nine-step wizard keeps editable generated name last and saves manager/provider", async () => {
+  const [modules, templates] = await Promise.all([
+    loadModules(resourceRoot),
+    loadTemplates(resourceRoot),
+  ]);
+  const titles = [];
+  const parent = Uri.file(
+    path.resolve(__dirname, "..", ".runtime-tests", "wizard-unit"),
+  );
+  mockVscode.workspace.getConfiguration = () => ({
+    get: (_key, fallback) => fallback,
+  });
+  mockVscode.workspace.fs.readDirectory = async () => [
+    ["python-project-minimal-02", 2],
+    ["python-project-minimal-04", 2],
+  ];
+  mockVscode.window.showOpenDialog = async (options) => {
+    titles.push(options.title);
+    return [parent];
+  };
+  mockVscode.window.showQuickPick = async (items, options) => {
+    titles.push(options.title);
+    if (options.canPickMany) return [];
+    if (options.title.includes("template"))
+      return items.find((item) => item.template.id === "minimal");
+    if (options.title.includes("Project manager")) {
+      assert.deepEqual(
+        items.map((i) => i.id),
+        managers,
+      );
+      return items.find((i) => i.id === "pdm");
+    }
+    if (options.title.includes("Python manager"))
+      return items.find((i) => i.id === "existing");
+    if (options.title.includes("Development tooling"))
+      return items.find((i) => i.profile === "custom");
+    throw Error(options.title);
+  };
+  mockVscode.window.showInputBox = async (options) => {
+    if (options.title === "Existing Python interpreter")
+      return "C:\\Python\\python.exe";
+    titles.push(options.title);
+    if (options.title.includes("Project name")) {
+      assert.equal(options.value, "python-project-minimal-05");
+      return options.value;
+    }
+    return "3.11";
+  };
+  const saved = [];
+  const result = await runProjectWizard(
+    {
+      globalState: {
+        get: (_k, f) => f,
+        update: async (_k, value) => saved.push(value),
+      },
+    },
+    templates,
+    modules,
+  );
+  assert.equal(result.projectManager, "pdm");
+  assert.equal(result.pythonProvider, "existing");
+  assert.equal(result.projectName, "python-project-minimal-05");
+  assert.ok(titles.at(-1).includes("Step 9: Project name"));
+  assert.ok(titles.some((t) => t.includes("Step 5: Python manager")));
+  assert.equal(saved[0].pythonProvider, "existing");
+});
+
+test("Poetry reuses a managed interpreter already in its catalogue without a failing reinstall", async () => {
+  const originalRun = tooling.runTarget,
+    originalEnsure = tooling.ensureTool;
+  const calls = [];
+  tooling.ensureTool = async () => "poetry";
+  tooling.runTarget = async (_target, command, args) => {
+    calls.push([command, args]);
+    if (command === "poetry")
+      return {
+        stdout:
+          "3.11.14 CPython Poetry C:/Python with spaces/python.exe\n3.11.14 CPython Poetry Available for download\n",
+        stderr: "",
+        exitCode: 0,
+      };
+    return {
+      stdout: JSON.stringify({
+        executable: "C:/Python with spaces/python.exe",
+        version: "3.11.14",
+      }),
+      stderr: "",
+      exitCode: 0,
+    };
+  };
+  try {
+    const result = await resolvePython(
+      { projectManager: "poetry", pythonProvider: "poetry" },
+      "3.11",
+      { kind: "windows" },
+      output,
+      token,
+    );
+    assert.equal(result.resolvedVersion, "3.11.14");
+    assert.equal(
+      calls.filter(([, args]) => args.includes("install")).length,
+      0,
+    );
+  } finally {
+    tooling.runTarget = originalRun;
+    tooling.ensureTool = originalEnsure;
+  }
+});
+
+test("Conda native build name remains idempotent", async () => {
+  const first = await planCondaSpecification(
+    "channels: [conda-forge]\ndependencies: []",
+    ["build"],
+    "3.11.15",
+    async () => true,
+    async () => false,
+  );
+  assert.match(first, /python-build/);
+  assert.equal(
+    await planCondaSpecification(
+      first,
+      ["build"],
+      "3.11.15",
+      async () => {
+        throw Error("must not query again");
+      },
+      async () => false,
+    ),
+    first,
+  );
+});
+
+test("configured tool failures do not silently substitute another executable", async () => {
+  mockVscode.workspace.getConfiguration = () => ({
+    get: () => ({ "windows.pdm": "C:\\explicit\\pdm.exe" }),
+  });
+  // Exercise an absent explicit full path; the UI must not offer a substitute.
+  try {
+    await assert.rejects(
+      tooling.ensureTool("pdm", { kind: "windows" }, output, token),
+    );
+  } finally {
+    mockVscode.workspace.getConfiguration = () => ({
+      get: (_key, fallback) => fallback,
+    });
+  }
+});
+
+test("unsupported Hatch versions are rejected before creating project files", () => {
+  const { assertToolVersion } = require("../out/managerPolicy");
+  assert.throws(
+    () => assertToolVersion("hatch", "Hatch, version 1.17.2"),
+    /1.18.2/,
+  );
+  assert.throws(
+    () => assertToolVersion("hatch", "Hatch, version 1.18.1"),
+    /1.18.2/,
+  );
+  assertToolVersion("hatch", "Hatch, version 1.18.2");
+  assertToolVersion("hatch", "Hatch, version 2.0.0");
+});
+
+test("production hooks use relative project interpreters without requiring manager CLI on PATH", () => {
+  for (const manager of managers)
+    for (const kind of ["windows", "wsl"]) {
+      const content = renderPreCommitConfig(manager, { kind });
+      const folder = manager === "conda" ? ".conda" : ".venv";
+      assert.ok(
+        content.includes(
+          manager === "conda"
+            ? kind === "wsl"
+              ? ".conda/bin/ruff"
+              : ".conda/Library/bin/ruff.exe"
+            : folder +
+                (kind === "wsl" ? "/bin/python" : "/Scripts/python.exe") +
+                " -s -m ruff",
+        ),
+      );
+      assert.ok(!content.includes(runPrefix(manager) + " ruff"));
+    }
+});
+
+test("adoption pins the verified exact patch when an existing pin is minor-only or absent", async () => {
+  const root = await fs.mkdtemp(
+    path.join(os.tmpdir(), "ppc-manager-adoption-"),
+  );
+  try {
+    const [modules, templates] = await Promise.all([
+      loadModules(resourceRoot),
+      loadTemplates(resourceRoot),
+    ]);
+    for (const pin of [undefined, "3.11"]) {
+      const parent = path.join(root, pin ? "minor" : "absent");
+      await fs.mkdir(parent);
+      const options = {
+        parentUri: Uri.file(parent),
+        projectManager: "pdm",
+        pythonProvider: "pdm",
+        projectName: "adoption-demo",
+        packageName: "adoption_demo",
+        pythonVersion: "3.11",
+        template: templates.find((t) => t.id === "minimal"),
+        profile: "custom",
+        modules: [],
+        actions: {
+          initializeGit: false,
+          installPackages: false,
+          openInVscode: false,
+        },
+      };
+      const target = await createProjectFiles(options, "3.11.15", undefined);
+      const pinPath = path.join(target.projectPath, ".python-version");
+      if (pin) await fs.writeFile(pinPath, pin + "\n");
+      else await fs.unlink(pinPath);
+      const manifest = {
+        ...sample,
+        projectName: "adoption-demo",
+        packageName: "adoption_demo",
+        projectManager: "pdm",
+        pythonProvider: "pdm",
+      };
+      await updateGeneratedProject(
+        target,
+        manifest,
+        options,
+        [],
+        undefined,
+        false,
+      );
+      assert.equal((await fs.readFile(pinPath, "utf8")).trim(), "3.11.15");
+      await fs.writeFile(pinPath, "3.12.1\n");
+      await assert.rejects(
+        updateGeneratedProject(target, manifest, options, [], undefined, false),
+        /conflicts/,
+      );
+    }
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});

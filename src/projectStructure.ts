@@ -1,3 +1,4 @@
+import { runPrefix } from "./managerPolicy";
 import { createHash } from "node:crypto";
 import * as vscode from "vscode";
 import { ProjectOptions } from "./models";
@@ -5,6 +6,12 @@ import { readText, uriExists, writeText } from "./workspaceFs";
 
 interface Entry { path: string; purpose: string; location: string }
 const entries: readonly Entry[] = [
+  {path:"pdm.lock",purpose:"Dokładne wersje zależności wybrane przez PDM.",location:"Root."},
+  {path:"pdm.toml",purpose:"Lokalna konfiguracja PDM.",location:"Root."},
+  {path:"pylock.toml",purpose:"Blokada wersji środowiska Hatch.",location:"Root."},
+  {path:"environment.yml",purpose:"Deklaracja środowiska Conda: Python, kanały i zależności.",location:"Root."},
+  {path:"environment",purpose:"Migawki zainstalowanych pakietów Conda i pip.",location:"Root."},
+  {path:".conda",purpose:"Lokalne środowisko Conda zawierające Pythona i pakiety; nie dodawaj do Git.",location:"Root."},
   {path:"uv.lock",purpose:"Dokładne wersje zależności wybrane przez uv. Pozwala odtworzyć środowisko; zapisuj w Git.",location:"Obok pyproject.toml."},
   {path:"src",purpose:"Kod źródłowy Twojej aplikacji lub biblioteki. Tutaj pracujesz na co dzień.",location:"Konwencja układu src; zmiana wymaga dostosowania konfiguracji pakietu."},
   {path:"tests",purpose:"Testy sprawdzające działanie kodu; pytest uruchamia je poleceniem poetry run pytest.",location:"Standardowa lokalizacja testów; można zmienić wraz z konfiguracją."},
@@ -51,7 +58,7 @@ export async function renderProjectStructure(root: vscode.Uri, options: ProjectO
   const groups = new Map<string,string[]>();
   const groupFor = (name:string):string => {
     if (["src","tests","docs","notebooks","reports","data","models"].includes(name)) return "Code and documentation";
-    if ([".venv",".vscode"].includes(name)) return "Environment and editor";
+    if ([".venv",".conda",".vscode"].includes(name)) return "Environment and editor";
     if ([".git",".gitignore"].includes(name)) return "Version control";
     return "Project configuration";
   };
@@ -63,7 +70,7 @@ export async function renderProjectStructure(root: vscode.Uri, options: ProjectO
       (typeof (info as unknown as {isDirectory?:()=>boolean}).isDirectory === "function" &&
        (info as unknown as {isDirectory:()=>boolean}).isDirectory());
     const label = entry.path + (directory ? "/" : "");
-    const line = `- [${label}](${label})\n— ${wrapText(entry.purpose)}`;
+    const line = `- [${label}](${label})\n— ${wrapText(entry.purpose.replaceAll("poetry run",runPrefix(options.projectManager ?? "poetry")))}`;
     const group = groupFor(entry.path);
     groups.set(group,[...(groups.get(group) ?? []),line]);
   }

@@ -35,6 +35,9 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.runProjectWizard = runProjectWizard;
 exports.suggestProjectName = suggestProjectName;
+const tooling_1 = require("./tooling");
+const platform_1 = require("./platform");
+const pythonManagerWizard_1 = require("./pythonManagerWizard");
 const vscode = __importStar(require("vscode"));
 const moduleGraph_1 = require("./moduleGraph");
 const naming_1 = require("./naming");
@@ -62,7 +65,7 @@ async function runProjectWizard(context, templates, modules) {
     const defaultPythonVersion = last.pythonVersion ?? configuredPythonVersion ?? template.recommendedPython;
     let pythonVersion = await vscode.window.showInputBox({
         title: "Python Project Creator — Step 3: Python version",
-        prompt: `Python version request: use major.minor for the latest patch ` +
+        prompt: `Python version request: use major.minor for the latest patch offered by your Python manager ` +
             `or major.minor.patch for an exact version ` +
             `(recommended for ${template.label}: ${template.recommendedPython})`,
         value: defaultPythonVersion,
@@ -84,11 +87,11 @@ async function runProjectWizard(context, templates, modules) {
             return undefined;
         }
     }
-    const manager = await vscode.window.showQuickPick([
-        { label: "uv", description: "Dependencies, local environment and uv.lock", id: "uv" },
-        { label: "Poetry", description: "Dependencies, local environment and poetry.lock", id: "poetry" },
-    ], { title: "Python Project Creator — Step 4: Project manager", ignoreFocusOut: true });
+    const manager = await vscode.window.showQuickPick(tooling_1.managers.map(id => ({ label: (0, tooling_1.managerLabel)(id), id })), { title: "Python Project Creator — Step 4: Project manager", placeHolder: "Who manages dependencies and the project environment?", ignoreFocusOut: true });
     if (!manager)
+        return undefined;
+    const pythonSource = await (0, pythonManagerWizard_1.choosePythonProvider)(manager.id, (0, platform_1.createProjectTarget)(parentUri), last.pythonProvider);
+    if (!pythonSource)
         return undefined;
     const initialActions = await chooseActions(last);
     if (!initialActions) {
@@ -114,14 +117,16 @@ async function runProjectWizard(context, templates, modules) {
         return undefined;
     }
     const projectName = await vscode.window.showInputBox({
-        title: "Python Project Creator — Step 8: Project name", prompt: "Confirm or edit the suggested project name",
+        title: "Python Project Creator — Step 9: Project name", prompt: "Confirm or edit the suggested project name",
         value: await suggestProjectName(parentUri, template.id), validateInput: naming_1.validateProjectName, ignoreFocusOut: true,
     });
     if (projectName === undefined)
         return undefined;
     const normalizedProjectName = projectName.trim();
     const options = {
-        projectManager: manager.id,
+        projectManager: pythonSource.manager,
+        pythonProvider: pythonSource.provider,
+        pythonExecutable: pythonSource.executable,
         parentUri,
         projectName: normalizedProjectName,
         packageName: (0, naming_1.toPackageName)(normalizedProjectName),
@@ -133,6 +138,8 @@ async function runProjectWizard(context, templates, modules) {
     };
     if (rememberLastSelection) {
         await context.globalState.update(LAST_SELECTIONS_KEY, {
+            projectManager: pythonSource.manager,
+            pythonProvider: pythonSource.provider,
             parentPath: parentUri.fsPath,
             templateId: template.id,
             pythonVersion,
@@ -204,7 +211,7 @@ async function chooseActions(last) {
         },
     ];
     const selected = await vscode.window.showQuickPick(items, {
-        title: "Python Project Creator — Step 5: Project setup",
+        title: "Python Project Creator — Step 6: Project setup",
         placeHolder: "Select Git, package installation and opening behaviour",
         canPickMany: true,
         ignoreFocusOut: true,
@@ -230,7 +237,7 @@ async function chooseCapabilityModules(modules, template, lastIds) {
         module,
     }));
     const selected = await vscode.window.showQuickPick(items, {
-        title: "Python Project Creator — Step 6: Project capabilities",
+        title: "Python Project Creator — Step 7: Project capabilities",
         placeHolder: "Select optional project capabilities",
         canPickMany: true,
         ignoreFocusOut: true,
@@ -276,7 +283,7 @@ async function chooseProfile(lastProfile) {
         return 0;
     });
     const selected = await vscode.window.showQuickPick(items, {
-        title: "Python Project Creator — Step 7: Development tooling",
+        title: "Python Project Creator — Step 8: Development tooling",
         placeHolder: "Select the final development tooling profile",
         ignoreFocusOut: true,
     });
@@ -293,7 +300,7 @@ async function chooseCustomDevelopmentModules(modules, lastIds) {
         module,
     }));
     const selected = await vscode.window.showQuickPick(items, {
-        title: "Python Project Creator — Step 7: Development tooling — Custom",
+        title: "Python Project Creator — Step 8: Development tooling — Custom",
         placeHolder: "Select the final development modules",
         canPickMany: true,
         ignoreFocusOut: true,

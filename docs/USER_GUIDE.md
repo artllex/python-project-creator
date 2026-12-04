@@ -13,12 +13,14 @@ Run Python Project Creator: New Project from the Command Palette.
    Bayesian Marketing or Package.
 3. Python version — enter a minor line such as 3.11 for its latest available
    patch, or an exact version such as 3.11.15.
-4. Project manager — choose uv or Poetry for dependencies and the environment.
-5. Project setup — select Git initialisation, package installation and opening
+4. Project manager — choose uv, Poetry, PDM, Hatch or Conda for dependencies
+   and the environment.
+5. Python manager — choose uv, Poetry, PDM, Hatch, Conda or Existing Python.
+6. Project setup — select Git initialisation, package installation and opening
    in a new VS Code window.
-6. Project capabilities — select Jupyter, Quarto and SQLAlchemy as needed.
-7. Development tooling — choose Quick, Standard, Strict or Custom.
-8. Project name — accept or edit the suggestion, such as
+7. Project capabilities — select Jupyter, Quarto and SQLAlchemy as needed.
+8. Development tooling — choose Quick, Standard, Strict or Custom.
+9. Project name — accept or edit the suggestion, such as
    python-project-minimal-01 or python-project-data-science-01.
 
 Custom opens an individual tool selection. pre-commit can prompt for Git if
@@ -59,23 +61,34 @@ choose individual tools, including none.
 
 ## Python and dependency managers
 
-Both manager choices currently use uv to install and resolve Python. Choosing
-Poetry does not yet remove this interpreter-provisioning requirement.
+The project manager owns libraries and the environment. The Python manager
+supplies the interpreter. You can combine uv, Poetry, PDM and Hatch with one
+another or use an existing full interpreter path. Conda owns both roles and
+uses .conda; the others use .venv.
 
-uv projects use uv.lock, uv sync and uv run; the Poetry CLI is not required.
-Poetry projects use poetry.lock, poetry install and poetry run. Both use a
-project-local .venv. The resolved Python patch is recorded in .python-version
-and retained when adding modules.
+uv uses uv.lock, Poetry uses poetry.lock, PDM uses pdm.lock and Hatch uses
+pylock.toml. Conda uses environment.yml and platform-specific installed
+snapshots. All record the exact Python patch and retain it when adding modules.
+Provider catalogues can offer different latest patches for the same minor line.
 
-If package installation is skipped, the creator still prepares the environment
-and lockfile. You can install the packages later using the chosen manager.
+Files-only creates or verifies the environment. uv, Poetry and PDM resolve a
+lock without installing project packages. Hatch defers locking because its
+lock command synchronizes dependencies. Conda installs Python and pip, records
+the desired specification and snapshots the installed packages only.
+
+Read [manager commands and files-only behavior](guides/project-manager.md)
+and [Python choices and limitations](guides/python-managers.md). Poetry's Python
+download feature is experimental. Hatch cannot supply every exact patch.
 
 ## Missing tools
 
 The creator checks tools when needed and asks before installing them:
 
 - uv: install or cancel.
-- Poetry, when selected: install through uv or cancel.
+- Poetry, PDM or Hatch, when selected: install through uv, select an installed
+  executable or cancel.
+- Conda: select an installed executable or configure its path; distribution
+  installation and licence acceptance are not automated.
 - Quarto: install, create files only or cancel.
 - Git, when needed: install, continue without Git or cancel.
 - Recommended VS Code extensions: a consolidated installation offer.
@@ -97,7 +110,9 @@ TOML or JSONC stops the configuration update.
 
 Compatible projects without a creator manifest can be adopted with consent.
 Adoption requires explicit PEP 621 project dependencies and a dev dependency
-group. Conflicting uv and Poetry lockfiles must be reconciled first.
+group. Conflicting manager files must be reconciled first. The creator does not
+switch an existing project between managers. Conda currently supports the
+conda-forge channel; PyPI fallback requires approval.
 
 ## Documentation inside your project
 

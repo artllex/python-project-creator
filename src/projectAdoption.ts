@@ -1,3 +1,6 @@
+import { win32, posix } from "node:path";
+import { createProjectTarget } from "./platform";
+import { environmentPython, environmentFolder } from "./tooling";
 import * as vscode from "vscode";
 
 import { detectExistingModules } from "./moduleDetection";
@@ -69,11 +72,26 @@ export async function readOrAdoptManifest(
     return undefined;
   }
 
-  const hasUvLock = await uriExists(vscode.Uri.joinPath(rootUri,"uv.lock"));
-  const hasPoetryLock = await uriExists(vscode.Uri.joinPath(rootUri,"poetry.lock"));
-  if(hasUvLock && hasPoetryLock) throw new Error("Both uv.lock and poetry.lock exist. Resolve the project manager before adoption.");
+  const detectedManagers: import("./models").ProjectManager[] = [];
+  for(const [file,manager] of [["uv.lock","uv"],["poetry.lock","poetry"],["pdm.lock","pdm"],["pylock.toml","hatch"],["environment.yml","conda"]] as const) {
+    if(await uriExists(vscode.Uri.joinPath(rootUri,file))) detectedManagers.push(manager);
+  }
+  if(!detectedManagers.length) {
+    if(await uriExists(vscode.Uri.joinPath(rootUri,"pdm.toml")) || hasTomlSection(pyproject,"tool.pdm")) detectedManagers.push("pdm");
+    if(hasTomlSection(pyproject,"tool.hatch.envs.default")) detectedManagers.push("hatch");
+    if(hasTomlSection(pyproject,"tool.uv")) detectedManagers.push("uv");
+  }
+  if(detectedManagers.length > 1) throw new Error("Conflicting manager files exist. Reconcile the project manager before adoption.");
+  const selectedManager = detectedManagers[0] ?? "poetry";
+  const target=createProjectTarget(rootUri);
+
+  const interpreter=environmentPython(target,selectedManager);
+
+  const hasEnvironment=await uriExists(vscode.Uri.joinPath(rootUri,environmentFolder(selectedManager)));
   return {
-    projectManager: hasUvLock ? "uv" : "poetry",
+    projectManager: selectedManager,
+    pythonProvider: selectedManager === "conda" ? "conda" : hasEnvironment ? "existing" : "uv",
+    ...(hasEnvironment ? {pythonExecutable:interpreter} : {}),
     schemaVersion: 1,
     projectName,
     packageName,
@@ -161,7 +179,11 @@ function validVersion(value: unknown): value is string {
 }
 function isProjectManifest(value: unknown, allModules?: readonly ProjectModuleDefinition[]): value is ProjectManifest {
   if (!isRecord(value) || value.schemaVersion !== 1 ||
-      (value.projectManager !== undefined && !["uv","poetry"].includes(String(value.projectManager))) ||
+      (value.pythonProvider !== undefined && !["uv","poetry","pdm","hatch","conda","existing"].includes(String(value.pythonProvider))) ||
+      (value.pythonExecutable !== undefined && (typeof value.pythonExecutable !== "string" || !(win32.isAbsolute(value.pythonExecutable) || posix.isAbsolute(value.pythonExecutable)))) ||
+      (value.pythonProvider === "existing" && !value.pythonExecutable) ||
+      ((value.pythonProvider === "conda") !== (value.projectManager === "conda")) ||
+      (value.projectManager !== undefined && !["uv","poetry","pdm","hatch","conda"].includes(String(value.projectManager))) ||
       !isProjectName(value.projectName) || !isPackageName(value.packageName) ||
       typeof value.templateId !== "string" || !TEMPLATE_IDS.includes(value.templateId) ||
       typeof value.templateLabel !== "string" || !value.templateLabel.trim() ||

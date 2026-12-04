@@ -1,59 +1,97 @@
-# Project manager and wizard flow
+# Project managers and wizard flow
 
 The wizard asks, in order:
 
 1. Project location
 2. Project template
 3. Python version
-4. Project manager: uv or Poetry
-5. Project setup
-6. Project capabilities
-7. Development tooling (plus an individual selection for Custom)
-8. Project name
+4. Project manager
+5. Python manager
+6. Project setup
+7. Project capabilities
+8. Development tooling
+9. Project name
 
-The suggested name is python-project-TEMPLATE-NN, starting at 01. The wizard
-looks at existing names in the chosen parent folder and suggests one above
-the highest matching number. The user can edit the suggestion. Existing
-projects are never overwritten if a name becomes occupied in the meantime.
+Custom adds an individual development-tool selection. The project name is
+editable and suggested from the selected template, for example
+python-project-minimal-01. The next number is above existing matching names in
+the parent folder. Existing projects are not overwritten.
 
-## Managers
+## Project manager choices
 
-uv projects use uv.lock, uv sync, uv run and Hatchling as the build backend.
-They do not require the Poetry CLI. Poetry projects keep poetry.lock,
-poetry install and poetry run. Both currently use uv to obtain the requested
-Python interpreter. Choosing an existing interpreter without uv is not yet
-implemented; selecting a dependency manager does not change Python provisioning.
+- uv: .venv, uv.lock, uv sync and uv run.
+- Poetry: .venv, poetry.lock, poetry install and poetry run. Local Poetry
+  configuration keeps virtualenvs.in-project enabled. The full selected
+  interpreter path is passed to poetry env use.
+- PDM: .venv, pdm.lock, pdm sync -G :all and pdm run. Local configuration enables
+  venv.in_project and python.use_venv. .pdm-python records the local interpreter
+  and is ignored by Git.
+- Hatch: .venv, pylock.toml, hatch env lock default, hatch dep sync and hatch run.
+  The generated environment selects dependency-groups.dev, locked mode and the
+  uv installer/locker plugins. Register the source package with the editable
+  installation shown in the generated Hatch guide.
+- Conda: .conda, environment.yml and platform-specific installed snapshots in
+  environment/. Conda manages Python, native libraries and the environment
+  together. It must also be selected as the Python manager.
 
-The manifest stores projectManager. Add Modules preserves that selection.
-Old manifests without this field retain Poetry behavior. Adoption recognizes
-uv.lock; conflicting uv.lock and poetry.lock require reconciliation first.
-The selected manager determines generated hooks, commands and guides.
+The default Poetry choice remains compatible with existing manifests that do
+not have projectManager. New manifests store projectManager, pythonProvider
+and pythonExecutable. Selecting a dependency manager does not silently select
+the Python provider, except for Conda after the user's confirmation.
+
+See [Python managers](python-managers.md) for interpreter choices and limitations.
+
+## Installation and files only
+
+All choices create or verify the local environment and exact Python pin.
+uv, Poetry and PDM also resolve a lockfile without installing project packages.
+Hatch defers locking in files-only mode because its lock command synchronizes
+dependencies. Conda creates Python and pip, records the desired environment.yml
+and snapshots only the packages actually installed at that point.
+
+When installation is selected, the project and selected dependencies are
+installed. Generated commands, VS Code interpreter paths, Quarto integration,
+pre-commit entries and guides use the selected environment. New hooks invoke
+the local interpreter directly, so Git does not need the manager CLI on PATH.
+
+## Conda dependencies
+
+The current adapter uses conda-forge. It preserves manual native and pip
+constraints and YAML comments. Other existing channels require reconciliation
+before use. The Python pin must agree with the manifest.
+
+Native packages are preferred. PyPI requirements, extras or markers that cannot
+be expressed through this adapter require explicit approval for a pip subsection.
+The project itself is installed editable with --no-deps after native resolution.
+PYTHONNOUSERSITE=1 isolates packages from the user's Python site directory.
+
+The explicit snapshot is platform-specific and covers installed native packages.
+The pip snapshot is a diagnostic inventory, not a second universal lockfile.
+
+## Adding modules and adoption
+
+Add Modules retains the project's manager, provider, interpreter and Python
+patch. It merges missing dependencies and settings, preserving manual values
+and guides. It does not switch an existing project between managers.
+
+Adoption requires compatible PEP 621 metadata and a dev dependency group.
+uv.lock, poetry.lock, pdm.lock, pylock.toml and environment.yml identify the
+manager. Multiple manager files require reconciliation. A local environment is
+reused as Existing Python, or as the Conda environment. Invalid input stops the
+affected update. Multi-file writes and external commands are not one transaction.
 
 ## Profiles
 
-Standard has no Recommended badge. Strict explicitly lists Ruff, pytest with
-coverage, pre-commit and mypy. No profile is described as mandatory.
+Quick selects Ruff. Standard selects Ruff, pytest with coverage and pre-commit.
+Strict lists Ruff, pytest with coverage, pre-commit and mypy. Custom selects
+individual tools. Standard has no Recommended badge.
 
-## Other tools
+## Implementation
 
-PDM and Hatch also manage Python projects. Conda manages environments and
-packages in a broader ecosystem. They are not selectable until their respective
-provisioning, updates and documentation are implemented.
+wizard.ts and pythonManagerWizard.ts collect the choices. pythonProviders.ts
+resolves interpreters. projectEnvironments.ts dispatches environment setup;
+condaEnvironment.ts preserves and updates the native environment specification.
+Both commands share projectProvisioner.ts. managerPolicy.ts defines labels and
+run commands; managerGuideContent.ts generates manager-specific instructions.
 
-https://pdm-project.org/en/latest/
-https://hatch.pypa.io/latest/
-https://docs.conda.io/projects/conda/en/latest/user-guide/getting-started.html
-
-## Validation
-
-Compilation passed. Targeted stability tests: 23/23, including name sequences,
-uv rendering, hooks, guides and preserving the manifest during module addition.
-A real Windows uv creation/addition run passed: uv.lock, sync, Git hook,
-pytest, Ruff lint and format; Python stayed at 3.11.15. Full uv provisioning
-in WSL remains untested because uv is absent there. No database drivers installed.
-
-To repeat the opt-in Windows integration with uv in PowerShell:
-
-$env:PPC_PROJECT_MANAGER = 'uv'
-npm run test:runtime
-Remove-Item Env:PPC_PROJECT_MANAGER
+See [validation evidence](../MANAGER_VALIDATION.md) for actual tested scenarios.

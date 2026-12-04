@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateGeneratedProject = updateGeneratedProject;
 const vscode = __importStar(require("vscode"));
+const pythonRequest_1 = require("./pythonRequest");
 const moduleGraph_1 = require("./moduleGraph");
 const projectDocumentation_1 = require("./projectDocumentation");
 const render_1 = require("./render");
@@ -42,10 +43,14 @@ const tomlDocument_1 = require("./tomlDocument");
 const workspaceFs_1 = require("./workspaceFs");
 const jsoncDocument_1 = require("./jsoncDocument");
 async function updateGeneratedProject(target, previousManifest, options, addedModuleIds, quarto, gitRepositoryExists) {
+    const pinUri = vscode.Uri.joinPath(target.projectUri, ".python-version");
+    const previousPin = await (0, workspaceFs_1.uriExists)(pinUri) ? (await (0, workspaceFs_1.readText)(pinUri)).trim() : undefined;
+    if (previousPin && !(0, pythonRequest_1.versionMatchesRequest)(previousManifest.pythonResolved, previousPin))
+        throw new Error("Python pin conflicts with the resolved interpreter. No configuration was updated.");
     const vscodeFiles = await planVscodeFiles(target, options, quarto);
     const pyproject = await planPyproject(target.projectUri, options, addedModuleIds);
     await (0, workspaceFs_1.writeText)(pyproject.uri, pyproject.content);
-    await createModuleFiles(target.projectUri, options, addedModuleIds);
+    await createModuleFiles(target, options, addedModuleIds);
     await updateGitignore(target.projectUri, options);
     await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(target.projectUri, ".vscode"));
     for (const file of vscodeFiles) {
@@ -53,6 +58,8 @@ async function updateGeneratedProject(target, previousManifest, options, addedMo
             await (0, workspaceFs_1.writeText)(file.uri, file.content);
     }
     await updateManifest(target.projectUri, previousManifest, options);
+    if (previousPin !== previousManifest.pythonResolved)
+        await (0, workspaceFs_1.writeText)(pinUri, previousManifest.pythonResolved + "\n");
     await (0, projectDocumentation_1.updateProjectDocumentation)(target.projectUri, options, gitRepositoryExists ||
         options.actions.initializeGit ||
         (0, moduleGraph_1.hasModule)(options.modules, "pre-commit"));
@@ -81,7 +88,8 @@ async function planPyproject(rootUri, options, addedModuleIds) {
     }
     return { uri, content };
 }
-async function createModuleFiles(rootUri, options, addedModuleIds) {
+async function createModuleFiles(target, options, addedModuleIds) {
+    const rootUri = target.projectUri;
     const added = new Set(addedModuleIds);
     for (const module of options.modules) {
         if (!added.has(module.id)) {
@@ -103,7 +111,7 @@ async function createModuleFiles(rootUri, options, addedModuleIds) {
     if (added.has("pre-commit")) {
         const uri = vscode.Uri.joinPath(rootUri, ".pre-commit-config.yaml");
         if (!(await (0, workspaceFs_1.uriExists)(uri))) {
-            await (0, workspaceFs_1.writeText)(uri, (0, render_1.renderPreCommitConfig)(options.projectManager ?? "poetry"));
+            await (0, workspaceFs_1.writeText)(uri, (0, render_1.renderPreCommitConfig)(options.projectManager ?? "poetry", target));
         }
     }
     if (added.has("quarto")) {
@@ -158,6 +166,9 @@ async function planVscodeFiles(target, options, quarto) {
 async function updateManifest(rootUri, previousManifest, options) {
     const updated = {
         ...previousManifest,
+        projectManager: options.projectManager ?? previousManifest.projectManager ?? "poetry",
+        pythonProvider: options.pythonProvider ?? previousManifest.pythonProvider ?? "uv",
+        pythonExecutable: options.pythonExecutable ?? previousManifest.pythonExecutable,
         profile: options.profile,
         modules: (0, moduleGraph_1.moduleIds)(options.modules),
     };

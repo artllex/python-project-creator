@@ -36,10 +36,17 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.renderProjectStructure = renderProjectStructure;
 exports.mergeStructureReadme = mergeStructureReadme;
 exports.updateProjectStructure = updateProjectStructure;
+const managerPolicy_1 = require("./managerPolicy");
 const node_crypto_1 = require("node:crypto");
 const vscode = __importStar(require("vscode"));
 const workspaceFs_1 = require("./workspaceFs");
 const entries = [
+    { path: "pdm.lock", purpose: "Dokładne wersje zależności wybrane przez PDM.", location: "Root." },
+    { path: "pdm.toml", purpose: "Lokalna konfiguracja PDM.", location: "Root." },
+    { path: "pylock.toml", purpose: "Blokada wersji środowiska Hatch.", location: "Root." },
+    { path: "environment.yml", purpose: "Deklaracja środowiska Conda: Python, kanały i zależności.", location: "Root." },
+    { path: "environment", purpose: "Migawki zainstalowanych pakietów Conda i pip.", location: "Root." },
+    { path: ".conda", purpose: "Lokalne środowisko Conda zawierające Pythona i pakiety; nie dodawaj do Git.", location: "Root." },
     { path: "uv.lock", purpose: "Dokładne wersje zależności wybrane przez uv. Pozwala odtworzyć środowisko; zapisuj w Git.", location: "Obok pyproject.toml." },
     { path: "src", purpose: "Kod źródłowy Twojej aplikacji lub biblioteki. Tutaj pracujesz na co dzień.", location: "Konwencja układu src; zmiana wymaga dostosowania konfiguracji pakietu." },
     { path: "tests", purpose: "Testy sprawdzające działanie kodu; pytest uruchamia je poleceniem poetry run pytest.", location: "Standardowa lokalizacja testów; można zmienić wraz z konfiguracją." },
@@ -87,7 +94,7 @@ async function renderProjectStructure(root, options) {
     const groupFor = (name) => {
         if (["src", "tests", "docs", "notebooks", "reports", "data", "models"].includes(name))
             return "Code and documentation";
-        if ([".venv", ".vscode"].includes(name))
+        if ([".venv", ".conda", ".vscode"].includes(name))
             return "Environment and editor";
         if ([".git", ".gitignore"].includes(name))
             return "Version control";
@@ -102,7 +109,7 @@ async function renderProjectStructure(root, options) {
             (typeof info.isDirectory === "function" &&
                 info.isDirectory());
         const label = entry.path + (directory ? "/" : "");
-        const line = `- [${label}](${label})\n— ${wrapText(entry.purpose)}`;
+        const line = `- [${label}](${label})\n— ${wrapText(entry.purpose.replaceAll("poetry run", (0, managerPolicy_1.runPrefix)(options.projectManager ?? "poetry")))}`;
         const group = groupFor(entry.path);
         groups.set(group, [...(groups.get(group) ?? []), line]);
     }

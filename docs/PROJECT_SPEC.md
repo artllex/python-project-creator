@@ -13,6 +13,21 @@ Plan dalszych wersji: [ROADMAP.md](ROADMAP.md).
 - Stabilizacja: fix/v0.8.1-stability; bez zdalnej publikacji i bez tagu wydania stabilnego.
 - Osobny projekt Artllex/template-python w WSL nie jest repozytorium rozszerzenia.
 
+## Python and project managers
+
+Późniejsze decyzje użytkownika zastępują pierwotny wymóg stałej pary uv/Poetry.
+Kreator wybiera Project manager (uv/Poetry/PDM/Hatch/Conda) i Python manager
+(ta sama piątka lub Existing Python). Conda obejmuje obie role. Nazwa projektu
+jest ostatnim krokiem; propozycja python-project-TEMPLATE-NN uwzględnia
+istniejące projekty. Aktualna kolejność dziewięciu kroków i zachowanie instalacji
+są w USER_GUIDE.md oraz docs/guides w generowanych projektach.
+
+Przewodniki odpowiadają faktycznie wybranym narzędziom; Poetry nie jest wymagane
+w projekcie innego menedżera. Add Modules zachowuje dostawcę, pełną ścieżkę
+interpretera i dokładny patch. Nowe menedżery używają tego samego pipeline.
+Szczegóły: [wybory kreatora](guides/project-manager.md),
+[Python](guides/python-managers.md), [walidacja](MANAGER_VALIDATION.md).
+
 ## Pełny przekazany brief
 
 Continuing from [Tworzenie projektu w WSL](chatgpt-conversation://6a6e5266-2cf0-83eb-a215-86d14a19448d): Przejmij całą pracę nad Python Project Creator. Użytkownik ponawia handoff i wymaga pełnej ciągłości. Pracuj bezpośrednio w C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13, nie przenoś katalogu. Poniższy brief jest samodzielną specyfikacją. Zapisz ją w docs/PROJECT_SPEC.md i docs/ROADMAP.md po zabezpieczeniu baseline Git.

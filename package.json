@@ -1,7 +1,7 @@
 {
   "name": "python-project-creator",
   "displayName": "Python Project Creator",
-  "description": "Bootstrap and extend modular Python projects with generated quick-reference guides for uv, Poetry, Git, Quarto and selected development tooling.",
+  "description": "Create and extend Python projects with uv, Poetry, PDM, Hatch or Conda, optional modules and practical guides.",
   "version": "0.8.1",
   "publisher": "arkadiusz-pajda",
   "private": true,
@@ -50,6 +50,14 @@
           "type": "boolean",
           "default": true,
           "description": "Remember the last template, Python version and optional actions."
+        },
+        "pythonProjectCreator.toolPaths": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Optional full executable paths, keyed by windows.TOOL or wsl.DISTRO.TOOL (uv, poetry, pdm, hatch, conda). Each path belongs to its target environment."
         }
       }
     }
@@ -62,7 +70,8 @@
     "test": "npm run compile && node --test tests/*.test.js",
     "verify": "npm run check && npm test",
     "test:runtime": "npm run compile && node tests/runtime.integration.js",
-    "test:host": "npm run compile && powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-extension-host.ps1"
+    "test:host": "npm run compile && powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-extension-host.ps1",
+    "test:manager": "npm run compile && node tests/manager.integration.js"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
@@ -71,6 +80,7 @@
   },
   "dependencies": {
     "jsonc-parser": "3.3.1",
-    "smol-toml": "1.9.1"
+    "smol-toml": "1.9.1",
+    "yaml": "2.9.1"
   }
 }

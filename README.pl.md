@@ -25,9 +25,10 @@ Każdy punkt startowy można uzupełnić o dodatkowe funkcje i narzędzia.
 2. Wybierz polecenie Python Project Creator: New Project.
 3. Przejdź przez kreator i zatwierdź proponowaną nazwę projektu.
 
-Wybierzesz lokalizację, szablon, wersję Pythona oraz menedżer zależności:
-uv albo Poetry. Możesz również włączyć Git, instalację pakietów i otwarcie
-projektu w nowym oknie.
+Wybierzesz lokalizację, szablon i wersję Pythona. Projektem może zarządzać
+uv, Poetry, PDM, Hatch albo Conda. Osobno wybierzesz dostawcę Pythona,
+w tym interpreter, który już masz. Możesz również włączyć Git, instalację
+pakietów i otwarcie projektu w nowym oknie.
 
 Brakujące narzędzia są instalowane po Twojej zgodzie.
 

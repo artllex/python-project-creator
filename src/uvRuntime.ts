@@ -65,11 +65,18 @@ export async function preparePythonRuntime(
   };
 }
 
-async function ensureUvAvailable(
+export async function ensureUvAvailable(
   target: ProjectTarget,
   output: vscode.OutputChannel,
   token: vscode.CancellationToken,
 ): Promise<string> {
+  const key=target.kind === "windows" ? "windows.uv" : `wsl.${target.distroName}.uv`;
+  const configured=vscode.workspace.getConfiguration?.("pythonProjectCreator").get<Record<string,string>>("toolPaths",{})[key];
+  if(configured) {
+    if(target.kind === "windows") await runProcess(configured,["--version"],{output,token});
+    else await runWslScript(target,'set -euo pipefail\nexec "$1" --version\n',[configured],output,token);
+    return configured;
+  }
   const existing =
     target.kind === "windows"
       ? await findWindowsUv(output, token)

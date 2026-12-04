@@ -106,6 +106,8 @@ export async function runModuleAdditionWizard(
     gitRepositoryExists,
     options: {
       projectManager: manifest.projectManager ?? "poetry",
+      pythonProvider: manifest.pythonProvider ?? "uv",
+      pythonExecutable: manifest.pythonExecutable,
       parentUri: workspaceFolder.uri,
       projectName: manifest.projectName,
       packageName: manifest.packageName,

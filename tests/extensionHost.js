@@ -22,6 +22,15 @@ exports.run = async function () {
     const {resolveModuleDependencies}=require('../out/moduleGraph');
     const {parseJsoncObject}=require('../out/jsoncDocument');
     const [modules,templates]=await Promise.all([loadModules(vscode.Uri.file(root)),loadTemplates(vscode.Uri.file(root))]);
+
+    for(const manager of ['uv','poetry','pdm','hatch','conda']) {
+      const folder=await fs.mkdtemp(path.join(root,'.runtime-tests','manager-host-'));
+      const config={parentUri:vscode.Uri.file(folder),projectName:'host-demo',packageName:'host_demo',pythonVersion:'3.11',projectManager:manager,pythonProvider:manager,template:templates.find(t=>t.id==='minimal'),profile:'custom',modules,actions:{initializeGit:false,installPackages:false,openInVscode:false}};
+      const generated=await createProjectFiles(config,'3.11.15',undefined);
+      const settings=JSON.parse(await fs.readFile(path.join(generated.projectPath,'.vscode/settings.json'),'utf8'));
+      assert.ok(settings['python.defaultInterpreterPath'].includes(manager==='conda'?'.conda':'.venv'));
+      assert.ok(await fs.readFile(path.join(generated.projectPath,'docs/guides',manager+'.md'),'utf8'));
+    }
     const parent=await fs.mkdtemp(path.join(root,'.runtime-tests','extension-host-'));
     const options={parentUri:vscode.Uri.file(parent),projectName:'host-demo',packageName:'host_demo',pythonVersion:'3.11',template:templates.find(t=>t.id==='minimal'),profile:'custom',modules:[],actions:{initializeGit:false,installPackages:false,openInVscode:false}};
     const target=await createProjectFiles(options,'3.11.15',undefined);
@@ -35,7 +44,7 @@ exports.run = async function () {
     const first=await fs.readFile(path.join(base,'pyproject.toml'),'utf8');
     await updateGeneratedProject(target,manifest,expanded,expanded.modules.map(m=>m.id),undefined,false);
     assert.equal(await fs.readFile(path.join(base,'pyproject.toml'),'utf8'),first);
-    const wslParent=vscode.Uri.file(String.raw`\\wsl.localhost\Ubuntu-22.04\tmp\ppc-host-`+Date.now());
+    const wslParent=vscode.Uri.file(String.raw`\\wsl.localhost\Ubuntu-22.04\var\tmp\ppc-host-`+Date.now());
     await vscode.workspace.fs.createDirectory(wslParent);
     try {
       const {toVscodeWorkspaceUri,createProjectTarget}=require('../out/platform');
@@ -53,11 +62,11 @@ exports.run = async function () {
       assert.equal(await wslRead('pyproject.toml'),wslFirst);
       assert.equal((await wslRead('.python-version')).trim(),'3.11.15');
     } finally {
-      assert.ok(wslParent.fsPath.startsWith(String.raw`\\wsl.localhost\Ubuntu-22.04\tmp\ppc-host-`));
+      assert.ok(wslParent.fsPath.startsWith(String.raw`\\wsl.localhost\Ubuntu-22.04\var\tmp\ppc-host-`));
       await vscode.workspace.fs.delete(wslParent,{recursive:true,useTrash:false});
     }
 
-    await fs.writeFile(resultPath,JSON.stringify({status:'passed',vscode:vscode.version,isTrusted:vscode.workspace.isTrusted,checks:['extension activation','two registered commands','actual workspace.fs creation','add all seven modules','manual JSONC preservation','idempotence','WSL UNC file creation and all-module addition','real Remote WSL URI roundtrip'],base},null,2));
+    await fs.writeFile(resultPath,JSON.stringify({status:'passed',vscode:vscode.version,isTrusted:vscode.workspace.isTrusted,checks:['five manager file-generation paths','extension activation','two registered commands','actual workspace.fs creation','add all seven modules','manual JSONC preservation','idempotence','WSL UNC file creation and all-module addition','real Remote WSL URI roundtrip'],base},null,2));
   } catch(error) {
     await fs.writeFile(resultPath,JSON.stringify({status:'failed',error:String(error),stack:error.stack},null,2));
     throw error;

@@ -65,19 +65,17 @@ export async function ensureQuartoAvailable(
   return installed;
 }
 
+import { environmentPython } from "./tooling";
+
 export async function verifyQuartoIntegration(
   target: ProjectTarget,
   quarto: QuartoRuntime,
   output: vscode.OutputChannel,
   token: vscode.CancellationToken,
+  manager: import("./models").ProjectManager = "poetry",
 ): Promise<void> {
   if (target.kind === "windows") {
-    const pythonPath = join(
-      target.projectPath,
-      ".venv",
-      "Scripts",
-      "python.exe",
-    );
+    const pythonPath = environmentPython(target,manager);
     await runWindowsQuarto(
       quarto.executable,
       ["check", "jupyter"],
@@ -92,14 +90,14 @@ export async function verifyQuartoIntegration(
   const script = String.raw`set -euo pipefail
 quarto_path="$1"
 project_dir="$2"
-export QUARTO_PYTHON="$project_dir/.venv/bin/python"
+export QUARTO_PYTHON="$3"
 cd "$project_dir"
 "$quarto_path" check jupyter
 `;
   await runWslScript(
     target,
     script,
-    [quarto.executable, target.linuxPath],
+    [quarto.executable, target.linuxPath,environmentPython(target,manager)],
     output,
     token,
   );

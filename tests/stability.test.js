@@ -274,7 +274,7 @@ test('uv selection generates uv metadata, guide and hooks and survives module up
   await assert.rejects(fs.stat(path.join(base,'docs/guides/poetry.md')),{code:'ENOENT'});
   const expanded={...options,modules:resolveModuleDependencies(['pre-commit','pytest'],modules)};
   await updateGeneratedProject(target,manifest,expanded,expanded.modules.map(m=>m.id),undefined,false);
-  assert.match(await read('.pre-commit-config.yaml'),/entry: uv run ruff/);
+  assert.match(await read('.pre-commit-config.yaml'),/entry: \.venv\/Scripts\/python\.exe -s -m ruff/);
   assert.match(await read('docs/guides/pytest.md'),/uv run pytest/);
   assert.equal(parseManifest(await read('.python-project-creator.json')).projectManager,'uv');
   assert.throws(()=>parseManifest(JSON.stringify({...manifest,projectManager:'unknown'})),/invalid/);

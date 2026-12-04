@@ -44,10 +44,13 @@ export interface ProjectActions {
   openInVscode: boolean;
 }
 
-export type ProjectManager = "uv" | "poetry";
+export type ProjectManager = "uv" | "poetry" | "pdm" | "hatch" | "conda";
+export type PythonProvider = ProjectManager | "existing";
 
 export interface ProjectOptions {
   projectManager?: ProjectManager;
+  pythonProvider?: PythonProvider;
+  pythonExecutable?: string;
   parentUri: vscode.Uri;
   projectName: string;
   packageName: string;
@@ -75,7 +78,7 @@ export interface WslTarget {
 export type ProjectTarget = WindowsTarget | WslTarget;
 
 export interface PythonRuntime {
-  manager: "uv";
+  manager: PythonProvider;
   requestedVersion: string;
   resolvedVersion: string;
   executable: string;
@@ -100,6 +103,8 @@ export interface ProcessResult {
 }
 
 export interface LastSelections {
+  projectManager?: ProjectManager;
+  pythonProvider?: PythonProvider;
   parentPath?: string;
   templateId?: string;
   pythonVersion?: string;
@@ -113,6 +118,8 @@ export interface LastSelections {
 
 export interface ProjectManifest {
   projectManager?: ProjectManager;
+  pythonProvider?: PythonProvider;
+  pythonExecutable?: string;
   schemaVersion: 1;
   projectName: string;
   packageName: string;

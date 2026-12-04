@@ -35,13 +35,15 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.provisionProject = provisionProject;
 const vscode = __importStar(require("vscode"));
+const workspaceFs_1 = require("./workspaceFs");
+const jsoncDocument_1 = require("./jsoncDocument");
+const render_1 = require("./render");
 const gitRepository_1 = require("./gitRepository");
-const moduleLifecycle_1 = require("./moduleLifecycle");
-const poetryEnvironment_1 = require("./poetryEnvironment");
 const quartoRuntime_1 = require("./quartoRuntime");
 const projectStructure_1 = require("./projectStructure");
-const uvProjectEnvironment_1 = require("./uvProjectEnvironment");
-const uvRuntime_1 = require("./uvRuntime");
+const pythonProviders_1 = require("./pythonProviders");
+const tooling_1 = require("./tooling");
+const projectEnvironments_1 = require("./projectEnvironments");
 const provisioningPolicy_1 = require("./provisioningPolicy");
 const vscodeExtensions_1 = require("./vscodeExtensions");
 async function provisionProject(request, progress, output, token) {
@@ -49,11 +51,14 @@ async function provisionProject(request, progress, output, token) {
         throw new Error("Python Project Creator requires a trusted workspace.");
     const activeModules = new Set(request.lifecycleModuleIds);
     const policy = (0, provisioningPolicy_1.buildProvisioningPolicy)(request.lifecycleModuleIds, request.options.actions, request.gitRepositoryExists ?? false);
-    report(progress, "Resolving Python with uv…", 15);
-    const runtime = await (0, uvRuntime_1.preparePythonRuntime)(request.pythonVersion, request.target, output, token);
-    report(progress, "Checking Poetry and optional system tools…", 15);
-    const poetryExecutable = request.options.projectManager === "uv" ? runtime.uvExecutable : await (0, poetryEnvironment_1.ensurePoetryAvailable)(request.target, runtime, output, token);
-    const quarto = policy.configureQuarto
+    report(progress, "Resolving the selected Python interpreter…", 15);
+    const runtime = await (0, pythonProviders_1.resolvePython)(request.options, request.pythonVersion, request.target, output, token);
+    request.options.pythonExecutable = runtime.executable;
+    request.options.pythonProvider = runtime.manager;
+    const manager = request.options.projectManager ?? "poetry";
+    report(progress, "Checking the selected project manager and system tools…", 15);
+    const managerExecutable = await (0, tooling_1.ensureTool)(manager, request.target, output, token);
+    let quarto = policy.configureQuarto && manager !== "conda"
         ? await (0, quartoRuntime_1.ensureQuartoAvailable)(request.target, runtime, output, token)
         : undefined;
     const git = policy.requireGitRuntime
@@ -62,29 +67,35 @@ async function provisionProject(request, progress, output, token) {
     report(progress, "Writing project files…", 20);
     const target = await request.writeFiles(runtime.resolvedVersion, quarto);
     report(progress, "Synchronising project environment…", 25);
-    if (request.options.projectManager === "uv") {
-        await (0, uvProjectEnvironment_1.createUvProjectEnvironment)(request.options, target, runtime, output, token);
+    await (0, projectEnvironments_1.createProjectEnvironment)(request.options, target, runtime, managerExecutable, output, token);
+    if (manager === "conda" && policy.configureQuarto) {
+        quarto = await (0, quartoRuntime_1.ensureQuartoAvailable)(target, runtime, output, token);
+        if (quarto) {
+            const settingsUri = vscode.Uri.joinPath(target.projectUri, ".vscode", "settings.json");
+            const current = await (0, workspaceFs_1.readText)(settingsUri);
+            const merged = (0, jsoncDocument_1.mergeJsoncDefaults)(current, JSON.parse((0, render_1.renderVscodeSettings)(target, request.options, quarto)));
+            if (merged !== current)
+                await (0, workspaceFs_1.writeText)(settingsUri, merged);
+        }
     }
-    else
-        await (0, poetryEnvironment_1.createPoetryEnvironment)(request.options, target, runtime, poetryExecutable, output, token);
     if (git && request.options.actions.initializeGit) {
         report(progress, "Initializing Git repository…", 5);
         await (0, gitRepository_1.initializeGit)(target, git, output, token);
     }
-    await runModuleLifecycleActions(request, target, activeModules, quarto, git, poetryExecutable, progress, output, token);
-    // Refresh after Poetry and Git have actually created their files.
+    await runModuleLifecycleActions(request, target, activeModules, quarto, git, managerExecutable, progress, output, token);
+    // Refresh after the project manager and Git have actually created their files.
     await (0, projectStructure_1.updateProjectStructure)(target.projectUri, request.options);
     report(progress, "Checking recommended VS Code extensions…", 10);
     await (0, vscodeExtensions_1.offerRecommendedExtensionInstallation)(target, request.options, output, token);
     report(progress, "Finishing…", 5);
     return { target, runtime, quarto, git };
 }
-async function runModuleLifecycleActions(request, target, activeModules, quarto, git, poetryExecutable, progress, output, token) {
+async function runModuleLifecycleActions(request, target, activeModules, quarto, git, managerExecutable, progress, output, token) {
     const installPackages = request.options.actions.installPackages;
     if (activeModules.has("pre-commit")) {
         if (git && installPackages) {
             report(progress, "Installing pre-commit hook…", 5);
-            await (0, moduleLifecycle_1.installPreCommitHook)(target, poetryExecutable, output, token);
+            await (0, tooling_1.runProjectTool)(request.options.projectManager ?? "poetry", managerExecutable, target, ["pre-commit", "install"], output, token);
         }
         else {
             output.appendLine("pre-commit configuration was generated, but the Git hook was not " +
@@ -94,7 +105,7 @@ async function runModuleLifecycleActions(request, target, activeModules, quarto,
     if (activeModules.has("quarto")) {
         if (quarto && installPackages) {
             report(progress, "Checking Quarto and Jupyter integration…", 5);
-            await (0, quartoRuntime_1.verifyQuartoIntegration)(target, quarto, output, token);
+            await (0, quartoRuntime_1.verifyQuartoIntegration)(target, quarto, output, token, request.options.projectManager ?? "poetry");
         }
         else if (!quarto) {
             output.appendLine("Quarto project files were added without installing the Quarto CLI.");

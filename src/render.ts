@@ -1,3 +1,4 @@
+import { runPrefix, managerLabel } from "./managerPolicy";
 import {
   ModuleId,
   ProjectManifest,
@@ -40,7 +41,7 @@ export function renderReadme(
 
   const manager = options.projectManager ?? "poetry";
   const commands = optionalCommands.length
-    ? `\n## Useful commands:\n\n${optionalCommands.map(command=>manager === "uv" ? command.replaceAll("poetry run","uv run") : command).join("\n")}\n`
+    ? `\n## Useful commands:\n\n${optionalCommands.map(command=>command.replaceAll("poetry run",runPrefix(manager))).join("\n")}\n`
     : "";
 
   return `# ${options.projectName}
@@ -50,7 +51,7 @@ ${options.template.description}
 ## Environment
 
 - Python: ${requestNote}
-- Python runtime manager: uv
+- Python manager: ${options.pythonProvider ?? "uv"}
 - Dependency and environment manager: ${manager}
 - Template: ${options.template.label}
 - Development profile: ${options.profile}
@@ -63,14 +64,14 @@ ${moduleList}
 
 Install or synchronise the project and its dependencies:
 
-${manager === "uv" ? "uv sync" : "poetry install"}
+${({uv:"uv sync",poetry:"poetry install",pdm:"pdm sync -G :all",hatch:"hatch env lock default\nhatch dep sync\nhatch run python -m pip install --no-deps --editable .",conda:"conda env update --prefix .conda --file environment.yml\nconda run --no-capture-output --prefix .conda python -m pip install --no-deps --editable ."})[manager]}
 
 
 # Documentation
 
 ## Project guides
 
-Guides for ${manager === "uv" ? "uv" : "Poetry and uv"}, VS Code and selected modules:
+Guides for ${managerLabel(manager)}, VS Code and selected modules:
 docs/guides/README.md
 ${commands}`;
 }
@@ -83,6 +84,8 @@ export function renderGitignore(options: ProjectOptions): string {
     "",
     "# Virtual environments",
     ".venv/",
+    ".conda/",
+    ".pdm-python",
     "",
     "# Build artifacts",
     "build/",
@@ -147,9 +150,11 @@ ${renderToolSections(options)}
 requires = ["poetry-core>=2.0,<3.0"]
 build-backend = "poetry.core.masonry.api"
 `;
-  return options.projectManager === "uv" ? rendered.replace(/\[tool\.poetry\][\s\S]*?\n\]/, '[tool.hatch.build.targets.wheel]\npackages = ["src/'+options.packageName+'"]')
+  const portable = rendered.replace(/\[tool\.poetry\][\s\S]*?\n\]/, '[tool.hatch.build.targets.wheel]\npackages = ["src/'+options.packageName+'"]')
     .replace('requires = ["poetry-core>=2.0,<3.0"]','requires = ["hatchling"]')
-    .replace('build-backend = "poetry.core.masonry.api"','build-backend = "hatchling.build"') : rendered;
+    .replace('build-backend = "poetry.core.masonry.api"','build-backend = "hatchling.build"');
+  const hatchEnv = options.projectManager === "hatch" ? '\n[tool.hatch.envs.default]\npath = ".venv"\nlocked = true\ninstaller = "uv"\nlocker = "uv"\ndependency-groups = ["dev"]\n' : "";
+  return (options.projectManager ?? "poetry") === "poetry" ? rendered : portable + hatchEnv;
 }
 
 export function renderToolSections(options: ProjectOptions): string {
@@ -213,6 +218,8 @@ export function renderManifest(
   const manifest: ProjectManifest = {
     schemaVersion: 1,
     projectManager: options.projectManager ?? "poetry",
+    pythonProvider: options.pythonProvider ?? "uv",
+    pythonExecutable: options.pythonExecutable,
     projectName: options.projectName,
     packageName: options.packageName,
     templateId: options.template.id,
@@ -232,11 +239,11 @@ export function renderVscodeSettings(
 ): string {
   const interpreterPath =
     target.kind === "wsl"
-      ? "${workspaceFolder}/.venv/bin/python"
-      : "${workspaceFolder}/.venv/Scripts/python.exe";
+      ? (options.projectManager === "conda" ? "${workspaceFolder}/.conda/bin/python" : "${workspaceFolder}/.venv/bin/python")
+      : (options.projectManager === "conda" ? "${workspaceFolder}/.conda/python.exe" : "${workspaceFolder}/.venv/Scripts/python.exe");
   const settings: Record<string, unknown> = {
     "python.defaultInterpreterPath": interpreterPath,
-    "python-envs.workspaceSearchPaths": ["./.venv"],
+    "python-envs.workspaceSearchPaths": [options.projectManager === "conda" ? "./.conda" : "./.venv"],
   };
 
   if (hasModule(options.modules, "ruff")) {
@@ -251,16 +258,16 @@ export function renderVscodeSettings(
   }
 
   if (hasModule(options.modules, "quarto")) {
-    settings["quarto.path"] = quarto?.executable ?? "quarto";
+    if(quarto) settings["quarto.path"] = quarto.executable;
     const binDir = quartoBinDirectory(quarto);
     if (target.kind === "windows") {
       settings["terminal.integrated.env.windows"] = {
-        QUARTO_PYTHON: "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+        QUARTO_PYTHON: options.projectManager === "conda" ? "${workspaceFolder}\\.conda\\python.exe" : "${workspaceFolder}\\.venv\\Scripts\\python.exe",
         ...(binDir ? { PATH: `${binDir};${"${env:PATH}"}` } : {}),
       };
     } else {
       settings["terminal.integrated.env.linux"] = {
-        QUARTO_PYTHON: "${workspaceFolder}/.venv/bin/python",
+        QUARTO_PYTHON: options.projectManager === "conda" ? "${workspaceFolder}/.conda/bin/python" : "${workspaceFolder}/.venv/bin/python",
         ...(binDir ? { PATH: `${binDir}:${"${env:PATH}"}` } : {}),
       };
     }
@@ -326,18 +333,21 @@ def test_package_imports() -> None:
 `;
 }
 
-export function renderPreCommitConfig(manager: "uv" | "poetry" = "poetry"): string {
+export function renderPreCommitConfig(manager: import("./models").ProjectManager = "poetry", target?:ProjectTarget): string {
+  const folder=manager === "conda" ? ".conda" : ".venv";
+  const interpreter=target?.kind === "wsl" ? folder+"/bin/python" : folder+(manager === "conda" ? "/python.exe" : "/Scripts/python.exe");
+  const prefix=target ? manager === "conda" ? target.kind === "wsl" ? ".conda/bin/ruff" : ".conda/Library/bin/ruff.exe" : interpreter+" -s -m ruff" : runPrefix(manager)+" ruff";
   return `repos:
   - repo: local
     hooks:
       - id: ruff-check
         name: Ruff check
-        entry: ${manager} run ruff check --fix
+        entry: ${prefix} check --fix
         language: system
         types: [python]
       - id: ruff-format
         name: Ruff format
-        entry: ${manager} run ruff format
+        entry: ${prefix} format
         language: system
         types: [python]
 `;

@@ -67,20 +67,21 @@ async function ensureQuartoAvailable(target, runtime, output, token) {
     output.appendLine(`Installed Quarto ${installed.version}: ${installed.executable}`);
     return installed;
 }
-async function verifyQuartoIntegration(target, quarto, output, token) {
+const tooling_1 = require("./tooling");
+async function verifyQuartoIntegration(target, quarto, output, token, manager = "poetry") {
     if (target.kind === "windows") {
-        const pythonPath = (0, node_path_1.join)(target.projectPath, ".venv", "Scripts", "python.exe");
+        const pythonPath = (0, tooling_1.environmentPython)(target, manager);
         await runWindowsQuarto(quarto.executable, ["check", "jupyter"], target.projectPath, { ...process.env, QUARTO_PYTHON: pythonPath }, output, token);
         return;
     }
     const script = String.raw `set -euo pipefail
 quarto_path="$1"
 project_dir="$2"
-export QUARTO_PYTHON="$project_dir/.venv/bin/python"
+export QUARTO_PYTHON="$3"
 cd "$project_dir"
 "$quarto_path" check jupyter
 `;
-    await (0, wslRunner_1.runWslScript)(target, script, [quarto.executable, target.linuxPath], output, token);
+    await (0, wslRunner_1.runWslScript)(target, script, [quarto.executable, target.linuxPath, (0, tooling_1.environmentPython)(target, manager)], output, token);
 }
 async function findWindowsQuarto(output, token) {
     const candidates = [];

@@ -139,6 +139,7 @@ export async function createPoetryEnvironment(
   }
 
   const script = String.raw`set -euo pipefail
+export PATH="$HOME/.local/bin:$PATH"
 poetry_path="$1"
 project_dir="$2"
 interpreter="$3"

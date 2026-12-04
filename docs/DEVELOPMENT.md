@@ -22,14 +22,25 @@ copy or Markdown-formatting edit.
 
 npm run verify
 
-Optional real-process integration creates disposable folders under
-.runtime-tests and installs the selected tools only in those test environments:
+Opt-in tests invoke real CLIs and install Python and packages in disposable
+projects. They do not automatically approve missing tool installation.
 
-npm run test:runtime
+node tests/manager.integration.js uv uv
+node tests/manager.integration.js poetry poetry
+node tests/manager.integration.js pdm pdm
+node tests/manager.integration.js hatch hatch
+node tests/manager.integration.js conda conda
 
-For uv, set PPC_PROJECT_MANAGER=uv before running that command. The test uses
-a VS Code API adapter and real Windows uv/Poetry/Git processes; it is not a
-wizard-dialog E2E test.
+The first argument selects the project manager; the second selects the Python
+provider. Use PPC_TOOL_PATHS as a JSON mapping to override test-tool locations.
+The script defaults to PDM/Hatch tools in .runtime-tests/manager-tools/Scripts
+and Miniforge in .runtime-tests/miniforge. Set PPC_WSL=Ubuntu-22.04 for WSL;
+its test defaults use /var/tmp/ppc-validation. PPC_TEST_EXTRAS=1 adds an httpx extra
+requirement to exercise Conda's explicitly approved PyPI fallback.
+Run these scenarios sequentially: provider downloads may update shared managed
+Python installations. Tests use a VS Code API adapter, not wizard-dialog E2E.
+
+The earlier npm run test:runtime remains the uv/Poetry compatibility smoke test.
 
 npm run test:host
 
@@ -39,14 +50,16 @@ It uses a disposable VS Code profile that allows wsl.localhost.
 
 ## Current limits
 
-Full Python provisioning inside WSL remains unverified because uv is missing
-there. The uv manager branch has passed real Windows creation, module addition,
-Git hook, pytest and Ruff checks. Complete wizard-dialog E2E, heavy template
-environments and a packaged VSIX still need validation before a stable release.
+The manager validation report records real Windows and WSL creation and
+module-addition results. Complete wizard-dialog E2E, heavy template environments
+and a packaged VSIX still need validation before a stable release.
 
-The two dependency managers currently share uv-based Python provisioning.
-Existing-interpreter selection without uv is not implemented. Multi-file writes
-and external commands are not one transaction with automatic rollback.
+Poetry Python downloads are experimental; Hatch's distribution catalogue does
+not support every exact patch. Conda uses conda-forge, not arbitrary channels,
+and its explicit native snapshot is platform-specific. Files-only lock behavior
+differs by manager, as documented in the user guide. Existing tool CLIs are
+required for Conda; the extension does not install its distribution.
+Multi-file writes and external commands are not one transaction with rollback.
 
 The earlier stability report is a dated snapshot; newer functionality is
 described in the user guide and feature guides.
@@ -60,6 +73,8 @@ projectUpdater.ts extends existing projects. TOML and JSONC editing validates
 the input and preserves manual configuration.
 
 - [Wizard, manager choice and name suggestions](guides/project-manager.md)
+- [Python managers and interpreter pins](guides/python-managers.md)
+- [Manager validation](MANAGER_VALIDATION.md)
 - [Generated structure descriptions](guides/project-structure.md)
 - [Complete handoff specification](PROJECT_SPEC.md)
 - [Roadmap](ROADMAP.md)
