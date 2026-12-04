@@ -1,0 +1,70 @@
+{
+  "name": "python-project-creator",
+  "displayName": "Python Project Creator",
+  "description": "Bootstrap and extend modular Python projects with generated quick-reference guides for uv, Poetry, Git, Quarto and selected development tooling.",
+  "version": "0.8.0",
+  "publisher": "arkadiusz-pajda",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onCommand:pythonProjectCreator.newProject",
+    "onCommand:pythonProjectCreator.addModule"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "pythonProjectCreator.newProject",
+        "title": "New Project",
+        "category": "Python Project Creator"
+      },
+      {
+        "command": "pythonProjectCreator.addModule",
+        "title": "Add Modules to Current Project",
+        "category": "Python Project Creator"
+      }
+    ],
+    "configuration": {
+      "title": "Python Project Creator",
+      "properties": {
+        "pythonProjectCreator.defaultPythonVersion": {
+          "type": "string",
+          "default": "3.11",
+          "description": "Default Python request shown by the project wizard. A major.minor value resolves to the latest available patch; major.minor.patch is exact."
+        },
+        "pythonProjectCreator.rememberLastSelection": {
+          "type": "boolean",
+          "default": true,
+          "description": "Remember the last template, Python version and optional actions."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "check": "tsc -p ./ --noEmit",
+    "vscode:prepublish": "npm run compile",
+    "test": "npm run compile && node --test tests/*.test.js",
+    "verify": "npm run check && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/vscode": "^1.100.0",
+    "typescript": "^5.8.3"
+  }
+}

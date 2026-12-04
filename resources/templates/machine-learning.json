@@ -1,0 +1,21 @@
+{
+  "id": "machine-learning",
+  "extends": "data-science",
+  "label": "Machine Learning",
+  "description": "Data Science plus classical ML, AutoML and explainability.",
+  "recommendedPython": "3.11",
+  "compatibilityNote": "Python 3.11 is recommended because the latest stable PyCaret 3.x release targets Python 3.9-3.11.",
+  "runtimeDependencies": [
+    "scikit-learn",
+    "xgboost",
+    "lightgbm",
+    "catboost",
+    "optuna",
+    "shap",
+    "pycaret"
+  ],
+  "devDependencies": [],
+  "folders": ["models"],
+  "recommendedExtensions": [],
+  "defaultModules": []
+}

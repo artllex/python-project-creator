@@ -1,0 +1,12 @@
+{
+  "id": "ruff",
+  "label": "Ruff",
+  "description": "Fast linting, import sorting and code formatting.",
+  "category": "development",
+  "runtimeDependencies": [],
+  "devDependencies": ["ruff"],
+  "folders": [],
+  "recommendedExtensions": ["charliermarsh.ruff"],
+  "requiresModules": [],
+  "requiresGit": false
+}

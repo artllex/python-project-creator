@@ -1,0 +1,12 @@
+{
+  "id": "mypy",
+  "label": "mypy",
+  "description": "Static type checking with pragmatic defaults.",
+  "category": "development",
+  "runtimeDependencies": [],
+  "devDependencies": ["mypy"],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

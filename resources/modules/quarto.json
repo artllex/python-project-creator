@@ -1,0 +1,12 @@
+{
+  "id": "quarto",
+  "label": "Quarto reporting",
+  "description": "Quarto project files and executable Python reports.",
+  "category": "capability",
+  "runtimeDependencies": [],
+  "devDependencies": [],
+  "folders": ["reports"],
+  "recommendedExtensions": ["quarto.quarto"],
+  "requiresModules": ["jupyter"],
+  "requiresGit": false
+}

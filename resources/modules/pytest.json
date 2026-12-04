@@ -1,0 +1,12 @@
+{
+  "id": "pytest",
+  "label": "pytest + coverage",
+  "description": "Testing with pytest, coverage reporting and a smoke test.",
+  "category": "development",
+  "runtimeDependencies": [],
+  "devDependencies": ["pytest", "pytest-cov"],
+  "folders": ["tests"],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

@@ -1,0 +1,12 @@
+{
+  "id": "base",
+  "label": "Base",
+  "description": "Internal base template.",
+  "recommendedPython": "3.11",
+  "runtimeDependencies": [],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": ["ms-python.python"],
+  "defaultModules": [],
+  "quartoRecommended": false
+}

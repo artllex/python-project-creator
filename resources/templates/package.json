@@ -1,0 +1,13 @@
+{
+  "id": "package",
+  "extends": "base",
+  "label": "Package",
+  "description": "Reusable Python package with a minimal runtime footprint.",
+  "recommendedPython": "3.11",
+  "runtimeDependencies": [],
+  "devDependencies": ["build", "twine"],
+  "folders": [],
+  "quartoRecommended": false,
+  "recommendedExtensions": [],
+  "defaultModules": []
+}

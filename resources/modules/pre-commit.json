@@ -1,0 +1,12 @@
+{
+  "id": "pre-commit",
+  "label": "pre-commit",
+  "description": "Git hooks that run Ruff before each commit.",
+  "category": "development",
+  "runtimeDependencies": [],
+  "devDependencies": ["pre-commit"],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": ["ruff"],
+  "requiresGit": true
+}

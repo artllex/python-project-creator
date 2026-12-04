@@ -1,0 +1,419 @@
+import * as vscode from "vscode";
+
+import {
+  LastSelections,
+  ModuleId,
+  ProjectActions,
+  ProjectModuleDefinition,
+  ProjectOptions,
+  TemplateDefinition,
+  ToolingProfile,
+} from "./models";
+import { resolveModuleDependencies } from "./moduleGraph";
+import {
+  pythonMinor,
+  toPackageName,
+  validateProjectName,
+  validatePythonVersion,
+} from "./naming";
+
+const LAST_SELECTIONS_KEY = "pythonProjectCreator.lastSelections";
+
+const PROFILE_MODULES: Record<Exclude<ToolingProfile, "custom">, ModuleId[]> = {
+  quick: ["ruff"],
+  standard: ["ruff", "pytest", "pre-commit"],
+  strict: ["ruff", "pytest", "mypy", "pre-commit"],
+};
+
+interface TemplateQuickPickItem extends vscode.QuickPickItem {
+  template: TemplateDefinition;
+}
+
+interface ProfileQuickPickItem extends vscode.QuickPickItem {
+  profile: ToolingProfile;
+}
+
+interface ModuleQuickPickItem extends vscode.QuickPickItem {
+  module: ProjectModuleDefinition;
+}
+
+interface ActionQuickPickItem extends vscode.QuickPickItem {
+  action: keyof ProjectActions;
+}
+
+export async function runProjectWizard(
+  context: vscode.ExtensionContext,
+  templates: TemplateDefinition[],
+  modules: ProjectModuleDefinition[],
+): Promise<ProjectOptions | undefined> {
+  const configuration = vscode.workspace.getConfiguration(
+    "pythonProjectCreator",
+  );
+  const rememberLastSelection = configuration.get<boolean>(
+    "rememberLastSelection",
+    true,
+  );
+  const configuredPythonVersion = configuration.get<string>(
+    "defaultPythonVersion",
+    "3.11",
+  );
+  const last = rememberLastSelection
+    ? context.globalState.get<LastSelections>(LAST_SELECTIONS_KEY, {})
+    : {};
+
+  const parentUri = await chooseParentFolder(last.parentPath);
+  if (!parentUri) {
+    return undefined;
+  }
+
+  const projectName = await vscode.window.showInputBox({
+    title: "Python Project Creator — Step 2: Project name",
+    prompt: "Enter the project name",
+    placeHolder: "customer-segmentation",
+    ignoreFocusOut: true,
+    validateInput: validateProjectName,
+  });
+  if (projectName === undefined) {
+    return undefined;
+  }
+
+  const template = await chooseTemplate(templates, last.templateId);
+  if (!template) {
+    return undefined;
+  }
+
+  const defaultPythonVersion =
+    last.pythonVersion ?? configuredPythonVersion ?? template.recommendedPython;
+  let pythonVersion = await vscode.window.showInputBox({
+    title: "Python Project Creator — Step 4: Python version",
+    prompt:
+      `Python version request: use major.minor for the latest patch ` +
+      `or major.minor.patch for an exact version ` +
+      `(recommended for ${template.label}: ${template.recommendedPython})`,
+    value: defaultPythonVersion,
+    placeHolder: "3.11",
+    ignoreFocusOut: true,
+    validateInput: validatePythonVersion,
+  });
+  if (pythonVersion === undefined) {
+    return undefined;
+  }
+  pythonVersion = pythonVersion.trim();
+
+  if (
+    template.compatibilityNote &&
+    pythonMinor(pythonVersion) !== pythonMinor(template.recommendedPython)
+  ) {
+    const decision = await vscode.window.showWarningMessage(
+      template.compatibilityNote,
+      { modal: true },
+      "Continue",
+      "Use recommended version",
+    );
+    if (decision === "Use recommended version") {
+      pythonVersion = template.recommendedPython;
+    } else if (decision !== "Continue") {
+      return undefined;
+    }
+  }
+
+  const initialActions = await chooseActions(last);
+  if (!initialActions) {
+    return undefined;
+  }
+
+  const capabilityIds = await chooseCapabilityModules(
+    modules,
+    template,
+    last.templateId === template.id ? last.capabilityModuleIds : undefined,
+  );
+  if (!capabilityIds) {
+    return undefined;
+  }
+
+  const profile = await chooseProfile(last.profile);
+  if (!profile) {
+    return undefined;
+  }
+
+  const developmentIds =
+    profile === "custom"
+      ? await chooseCustomDevelopmentModules(
+          modules,
+          last.customDevelopmentModuleIds,
+        )
+      : PROFILE_MODULES[profile];
+  if (!developmentIds) {
+    return undefined;
+  }
+
+  const selectedModules = resolveModuleDependencies(
+    [...capabilityIds, ...developmentIds],
+    modules,
+  );
+  const actions = await ensureModuleActionRequirements(
+    initialActions,
+    selectedModules,
+  );
+  if (!actions) {
+    return undefined;
+  }
+
+  const normalizedProjectName = projectName.trim();
+  const options: ProjectOptions = {
+    parentUri,
+    projectName: normalizedProjectName,
+    packageName: toPackageName(normalizedProjectName),
+    pythonVersion,
+    template,
+    profile,
+    modules: selectedModules,
+    actions,
+  };
+
+  if (rememberLastSelection) {
+    await context.globalState.update(LAST_SELECTIONS_KEY, {
+      parentPath: parentUri.fsPath,
+      templateId: template.id,
+      pythonVersion,
+      profile,
+      customDevelopmentModuleIds:
+        profile === "custom" ? developmentIds : last.customDevelopmentModuleIds,
+      capabilityModuleIds: capabilityIds,
+      initializeGit: actions.initializeGit,
+      installPackages: actions.installPackages,
+      openInVscode: actions.openInVscode,
+    } satisfies LastSelections);
+  }
+
+  return options;
+}
+
+async function chooseParentFolder(
+  lastParentPath: string | undefined,
+): Promise<vscode.Uri | undefined> {
+  const selected = await vscode.window.showOpenDialog({
+    canSelectFiles: false,
+    canSelectFolders: true,
+    canSelectMany: false,
+    defaultUri: lastParentPath ? vscode.Uri.file(lastParentPath) : undefined,
+    openLabel: "Select parent folder",
+    title: "Python Project Creator — Step 1: Project location",
+  });
+  return selected?.[0];
+}
+
+async function chooseTemplate(
+  templates: TemplateDefinition[],
+  lastTemplateId: string | undefined,
+): Promise<TemplateDefinition | undefined> {
+  const items: TemplateQuickPickItem[] = templates.map((template) => ({
+    label: template.label,
+    description:
+      template.id === lastTemplateId ? "$(history) Last used" : undefined,
+    detail:
+      `${template.description}\n` +
+      `Runtime packages: ${displayList(template.runtimeDependencies)}\n` +
+      `Default capabilities: ${displayList(template.defaultModules)}`,
+    template,
+  }));
+
+  items.sort((left, right) => {
+    if (left.template.id === lastTemplateId) return -1;
+    if (right.template.id === lastTemplateId) return 1;
+    return 0;
+  });
+
+  const selected = await vscode.window.showQuickPick(items, {
+    title: "Python Project Creator — Step 3: Project template",
+    placeHolder: "Select a project template",
+    matchOnDescription: true,
+    matchOnDetail: true,
+    ignoreFocusOut: true,
+  });
+  return selected?.template;
+}
+
+async function chooseActions(
+  last: LastSelections,
+): Promise<ProjectActions | undefined> {
+  const items: ActionQuickPickItem[] = [
+    {
+      label: "$(source-control) Initialize Git repository",
+      detail: "Run git init in the generated project.",
+      picked: last.initializeGit !== false,
+      action: "initializeGit",
+    },
+    {
+      label: "$(cloud-download) Install packages now",
+      detail: "Run poetry install after creating the local .venv.",
+      picked: last.installPackages ?? true,
+      action: "installPackages",
+    },
+    {
+      label: "$(window) Open project in a new VS Code window",
+      detail: "Open the generated folder after the bootstrap finishes.",
+      picked: last.openInVscode ?? true,
+      action: "openInVscode",
+    },
+  ];
+
+  const selected = await vscode.window.showQuickPick(items, {
+    title: "Python Project Creator — Step 5: Project setup",
+    placeHolder: "Select Git, package installation and opening behaviour",
+    canPickMany: true,
+    ignoreFocusOut: true,
+  });
+  if (!selected) {
+    return undefined;
+  }
+
+  const selectedActions = new Set(
+    (selected as ActionQuickPickItem[]).map(
+      (item: ActionQuickPickItem) => item.action,
+    ),
+  );
+  return {
+    initializeGit: selectedActions.has("initializeGit"),
+    installPackages: selectedActions.has("installPackages"),
+    openInVscode: selectedActions.has("openInVscode"),
+  };
+}
+
+async function chooseCapabilityModules(
+  modules: ProjectModuleDefinition[],
+  template: TemplateDefinition,
+  lastIds: ModuleId[] | undefined,
+): Promise<ModuleId[] | undefined> {
+  const defaults = new Set(lastIds ?? template.defaultModules);
+  const items: ModuleQuickPickItem[] = modules
+    .filter((module) => module.category === "capability")
+    .map((module) => ({
+      label: module.label,
+      detail: module.description,
+      picked: defaults.has(module.id),
+      module,
+    }));
+
+  const selected = await vscode.window.showQuickPick(items, {
+    title: "Python Project Creator — Step 6: Project capabilities",
+    placeHolder: "Select optional project capabilities",
+    canPickMany: true,
+    ignoreFocusOut: true,
+  });
+  return (selected as ModuleQuickPickItem[] | undefined)?.map(
+    (item: ModuleQuickPickItem) => item.module.id,
+  );
+}
+
+async function chooseProfile(
+  lastProfile: ToolingProfile | undefined,
+): Promise<ToolingProfile | undefined> {
+  const definitions: Array<{
+    profile: ToolingProfile;
+    label: string;
+    detail: string;
+  }> = [
+    {
+      profile: "standard",
+      label: "Standard",
+      detail: "Ruff, pytest with coverage, and pre-commit. Recommended default.",
+    },
+    {
+      profile: "quick",
+      label: "Quick",
+      detail: "Ruff only — suitable for short-lived scripts and exploration.",
+    },
+    {
+      profile: "strict",
+      label: "Strict",
+      detail: "Standard plus mypy static type checking.",
+    },
+    {
+      profile: "custom",
+      label: "Custom",
+      detail: "Choose development modules individually.",
+    },
+  ];
+
+  const items: ProfileQuickPickItem[] = definitions.map((definition) => ({
+    label: definition.label,
+    description:
+      definition.profile === lastProfile
+        ? "$(history) Last used"
+        : definition.profile === "standard"
+          ? "Recommended"
+          : undefined,
+    detail: definition.detail,
+    profile: definition.profile,
+  }));
+
+  items.sort((left, right) => {
+    if (left.profile === lastProfile) return -1;
+    if (right.profile === lastProfile) return 1;
+    return 0;
+  });
+
+  const selected = await vscode.window.showQuickPick(items, {
+    title: "Python Project Creator — Step 7: Development tooling",
+    placeHolder: "Select the final development tooling profile",
+    ignoreFocusOut: true,
+  });
+  return selected?.profile;
+}
+
+async function chooseCustomDevelopmentModules(
+  modules: ProjectModuleDefinition[],
+  lastIds: ModuleId[] | undefined,
+): Promise<ModuleId[] | undefined> {
+  const remembered = new Set(lastIds ?? ["ruff"]);
+  const items: ModuleQuickPickItem[] = modules
+    .filter((module) => module.category === "development")
+    .map((module) => ({
+      label: module.label,
+      detail: module.description,
+      picked: remembered.has(module.id),
+      module,
+    }));
+
+  const selected = await vscode.window.showQuickPick(items, {
+    title:
+      "Python Project Creator — Step 7: Development tooling — Custom",
+    placeHolder: "Select the final development modules",
+    canPickMany: true,
+    ignoreFocusOut: true,
+  });
+  return (selected as ModuleQuickPickItem[] | undefined)?.map(
+    (item: ModuleQuickPickItem) => item.module.id,
+  );
+}
+
+async function ensureModuleActionRequirements(
+  actions: ProjectActions,
+  modules: ProjectModuleDefinition[],
+): Promise<ProjectActions | undefined> {
+  const preCommitSelected = modules.some((module) => module.id === "pre-commit");
+  if (!preCommitSelected || actions.initializeGit) {
+    return actions;
+  }
+
+  const decision = await vscode.window.showWarningMessage(
+    "The selected development tooling includes pre-commit, but Git " +
+      "initialisation was not selected. The configuration can still be " +
+      "created, but the hook cannot be installed.",
+    { modal: true },
+    "Enable Git",
+    "Continue without hook",
+  );
+  if (decision === "Enable Git") {
+    return { ...actions, initializeGit: true };
+  }
+  if (decision === "Continue without hook") {
+    return actions;
+  }
+  return undefined;
+}
+
+function displayList(values: readonly string[]): string {
+  return values.length > 0 ? values.join(", ") : "none";
+}

@@ -1,0 +1,99 @@
+import * as vscode from "vscode";
+
+import { showCommandError } from "./commandUi";
+
+import { runModuleAdditionWizard } from "./moduleAdditionWizard";
+import { loadModules } from "./moduleRepository";
+import { ProjectManifest } from "./models";
+import { provisionProject } from "./projectProvisioner";
+import { updateGeneratedProject } from "./projectUpdater";
+import { loadTemplates } from "./templateRepository";
+
+export async function addModuleCommand(
+  context: vscode.ExtensionContext,
+  output: vscode.OutputChannel,
+): Promise<void> {
+  try {
+    const [templates, modules] = await Promise.all([
+      loadTemplates(context.extensionUri),
+      loadModules(context.extensionUri),
+    ]);
+    const request = await runModuleAdditionWizard(templates, modules);
+    if (!request) {
+      return;
+    }
+
+    logRequest(output, request.manifest.projectName, request.addedModuleIds, {
+      installPackages: request.options.actions.installPackages,
+      initializeGit: request.options.actions.initializeGit,
+    });
+
+    await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: `Adding modules to ${request.manifest.projectName}`,
+        cancellable: true,
+      },
+      async (progress, token) => {
+        await provisionProject(
+          {
+            target: request.target,
+            options: request.options,
+            pythonVersion: request.manifest.pythonResolved,
+            lifecycleModuleIds: request.addedModuleIds,
+            gitRepositoryExists: request.gitRepositoryExists,
+            writeFiles: async (resolvedPythonVersion, quarto) => {
+              const normalizedManifest: ProjectManifest = {
+                ...request.manifest,
+                pythonResolved: resolvedPythonVersion,
+              };
+              await updateGeneratedProject(
+                request.target,
+                normalizedManifest,
+                request.options,
+                request.addedModuleIds,
+                quarto,
+                request.gitRepositoryExists,
+              );
+              return request.target;
+            },
+          },
+          progress,
+          output,
+          token,
+        );
+      },
+    );
+
+    await vscode.window.showInformationMessage(
+      `Added modules to ${request.manifest.projectName}: ` +
+        `${request.addedModuleIds.join(", ")}.`,
+    );
+  } catch (error: unknown) {
+    await showCommandError(
+      output,
+      "Could not add project modules",
+      error,
+    );
+  }
+}
+
+function logRequest(
+  output: vscode.OutputChannel,
+  projectName: string,
+  addedModuleIds: readonly string[],
+  actions: { installPackages: boolean; initializeGit: boolean },
+): void {
+  output.clear();
+  output.appendLine("Python Project Creator — Add Modules");
+  output.appendLine("====================================");
+  output.appendLine(`Project: ${projectName}`);
+  output.appendLine(`Adding: ${addedModuleIds.join(", ")}`);
+  output.appendLine(
+    `Install packages: ${actions.installPackages ? "yes" : "no"}`,
+  );
+  output.appendLine(
+    `Initialize Git: ${actions.initializeGit ? "yes" : "no"}`,
+  );
+}
+

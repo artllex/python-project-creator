@@ -1,0 +1,12 @@
+{
+  "id": "sqlalchemy",
+  "label": "SQLAlchemy",
+  "description": "Database toolkit and dialect layer without a DB-specific driver.",
+  "category": "capability",
+  "runtimeDependencies": ["sqlalchemy"],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

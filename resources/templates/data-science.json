@@ -1,0 +1,23 @@
+{
+  "id": "data-science",
+  "extends": "minimal",
+  "label": "Data Science",
+  "description": "Data analysis, statistics and visualisation.",
+  "recommendedPython": "3.11",
+  "runtimeDependencies": [
+    "pandas",
+    "numpy",
+    "scipy",
+    "pyarrow",
+    "openpyxl",
+    "matplotlib",
+    "seaborn",
+    "plotly",
+    "statsmodels"
+  ],
+  "devDependencies": [],
+  "folders": ["data/raw", "data/interim", "data/processed"],
+  "recommendedExtensions": [],
+  "defaultModules": ["jupyter", "quarto", "sqlalchemy"],
+  "quartoRecommended": true
+}

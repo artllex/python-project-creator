@@ -1,0 +1,12 @@
+{
+  "id": "jupyter",
+  "label": "Jupyter notebooks",
+  "description": "JupyterLab, an IPython kernel and a notebooks directory.",
+  "category": "capability",
+  "runtimeDependencies": ["jupyterlab", "ipykernel"],
+  "devDependencies": [],
+  "folders": ["notebooks"],
+  "recommendedExtensions": ["ms-toolsai.jupyter"],
+  "requiresModules": [],
+  "requiresGit": false
+}
