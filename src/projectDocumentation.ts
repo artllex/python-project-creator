@@ -11,6 +11,8 @@ import { moduleIds } from "./moduleGraph";
 import { ProjectOptions } from "./models";
 import { readText, uriExists, writeText } from "./workspaceFs";
 
+import { updateProjectStructure } from "./projectStructure";
+
 const GUIDE_INDEX_LINK = "docs/guides/README.md";
 
 export async function createProjectDocumentation(
@@ -20,6 +22,7 @@ export async function createProjectDocumentation(
 ): Promise<void> {
   const ids = guideIdsForProject(moduleIds(options.modules), includeGit);
   await writeGuides(rootUri, options, ids, true);
+  await updateProjectStructure(rootUri, options);
 }
 
 export async function updateProjectDocumentation(
@@ -30,6 +33,7 @@ export async function updateProjectDocumentation(
   const ids = guideIdsForProject(moduleIds(options.modules), includeGit);
   await writeGuides(rootUri, options, ids, false);
   await ensureReadmeGuideLink(rootUri);
+  await updateProjectStructure(rootUri, options);
 }
 
 async function writeGuides(

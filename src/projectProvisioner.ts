@@ -18,6 +18,7 @@ import {
   ensureQuartoAvailable,
   verifyQuartoIntegration,
 } from "./quartoRuntime";
+import { updateProjectStructure } from "./projectStructure";
 import { preparePythonRuntime } from "./uvRuntime";
 import { buildProvisioningPolicy } from "./provisioningPolicy";
 import { offerRecommendedExtensionInstallation } from "./vscodeExtensions";
@@ -106,6 +107,9 @@ export async function provisionProject(
     output,
     token,
   );
+
+  // Refresh after Poetry and Git have actually created their files.
+  await updateProjectStructure(target.projectUri, request.options);
 
   report(progress, "Checking recommended VS Code extensions…", 10);
   await offerRecommendedExtensionInstallation(

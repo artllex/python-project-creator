@@ -39,6 +39,7 @@ const gitRepository_1 = require("./gitRepository");
 const moduleLifecycle_1 = require("./moduleLifecycle");
 const poetryEnvironment_1 = require("./poetryEnvironment");
 const quartoRuntime_1 = require("./quartoRuntime");
+const projectStructure_1 = require("./projectStructure");
 const uvRuntime_1 = require("./uvRuntime");
 const provisioningPolicy_1 = require("./provisioningPolicy");
 const vscodeExtensions_1 = require("./vscodeExtensions");
@@ -66,6 +67,8 @@ async function provisionProject(request, progress, output, token) {
         await (0, gitRepository_1.initializeGit)(target, git, output, token);
     }
     await runModuleLifecycleActions(request, target, activeModules, quarto, git, poetryExecutable, progress, output, token);
+    // Refresh after Poetry and Git have actually created their files.
+    await (0, projectStructure_1.updateProjectStructure)(target.projectUri, request.options);
     report(progress, "Checking recommended VS Code extensions…", 10);
     await (0, vscodeExtensions_1.offerRecommendedExtensionInstallation)(target, request.options, output, token);
     report(progress, "Finishing…", 5);

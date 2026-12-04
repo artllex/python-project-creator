@@ -39,15 +39,18 @@ const vscode = __importStar(require("vscode"));
 const guideContent_1 = require("./guideContent");
 const moduleGraph_1 = require("./moduleGraph");
 const workspaceFs_1 = require("./workspaceFs");
+const projectStructure_1 = require("./projectStructure");
 const GUIDE_INDEX_LINK = "docs/guides/README.md";
 async function createProjectDocumentation(rootUri, options, includeGit) {
     const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit);
     await writeGuides(rootUri, options, ids, true);
+    await (0, projectStructure_1.updateProjectStructure)(rootUri, options);
 }
 async function updateProjectDocumentation(rootUri, options, includeGit) {
     const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit);
     await writeGuides(rootUri, options, ids, false);
     await ensureReadmeGuideLink(rootUri);
+    await (0, projectStructure_1.updateProjectStructure)(rootUri, options);
 }
 async function writeGuides(rootUri, options, ids, overwriteGuides) {
     const guidesUri = vscode.Uri.joinPath(rootUri, "docs", "guides");

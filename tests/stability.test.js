@@ -44,6 +44,7 @@ const { addModuleCommand }=require('../out/addModuleCommand.js');
 const { loadModules }=require('../out/moduleRepository.js');
 const { loadTemplates }=require('../out/templateRepository.js');
 const { resolveModuleDependencies }=require('../out/moduleGraph.js');
+const {updateProjectStructure, mergeStructureReadme}=require('../out/projectStructure.js');
 Module._load=originalLoad;
 const resourceRoot=Uri.file(path.resolve(__dirname,'..'));
 const baseline=`[project]\nname = 'demo'\ndependencies = ['pandas>=2', "psycopg[binary]", # "do not install" [ ]\n  'SQLAlchemy>=2' # custom version\n]\n[dependency-groups]\ndev = [{include-group = 'lint'}, 'pytest>=8']\n[tool.custom]\nconfig = 'keep this'\n[build-system]\nrequires = ['poetry-core']\n`;
@@ -209,4 +210,30 @@ test('adoption requires consent, preserves project files, and rejects a conflict
     mockVscode.window.showWarningMessage=previousWarning;mockVscode.window.showInputBox=previousInput;
     await fs.rm(root,{recursive:true,force:true});
   }
+});
+
+test('README structure describes only existing files, expands with modules and preserves manual text',async()=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'ppc-structure-'));
+  try {
+    const [modules,templates]=await Promise.all([loadModules(resourceRoot),loadTemplates(resourceRoot)]);
+    const options={parentUri:Uri.file(root),projectName:'structure-demo',packageName:'structure_demo',pythonVersion:'3.11',template:templates.find(t=>t.id==='minimal'),profile:'custom',modules:[],actions:{initializeGit:false,installPackages:false,openInVscode:false}};
+    const target=await createProjectFiles(options,'3.11.15',undefined);const base=target.projectPath;
+    const read=()=>fs.readFile(path.join(base,'README.md'),'utf8');
+    let text=await read();assert.match(text,/Struktura projektu/);
+    assert.match(text,/\[`pyproject.toml`\]/);assert.doesNotMatch(text,/\[`(?:poetry.lock|.venv\/|_quarto.yml|tests\/)`\]/);
+    await fs.mkdir(path.join(base,'.venv'));await fs.writeFile(path.join(base,'poetry.lock'),'# test');await fs.writeFile(path.join(base,'poetry.toml'),'[virtualenvs]\nin-project = true');
+    await fs.writeFile(path.join(base,'README.md'),'My introduction\n'+text+'\nMy footer\n');
+    await updateProjectStructure(target.projectUri,options);text=await read();
+    assert.match(text,/\[`poetry.lock`\]/);assert.match(text,/\[`.venv\/`\]/);assert.match(text,/Trzy różne role/);
+    assert.ok(text.startsWith('My introduction'));assert.ok(text.endsWith('My footer\n'));
+    await updateProjectStructure(target.projectUri,options);assert.equal(await read(),text);
+    const manifest=parseManifest(await fs.readFile(path.join(base,'.python-project-creator.json'),'utf8'));
+    const expanded={...options,modules:resolveModuleDependencies(['pytest','ruff','quarto'],modules)};
+    await updateGeneratedProject(target,manifest,expanded,expanded.modules.map(m=>m.id),undefined,false);
+    text=await read();assert.match(text,/\[`tests\/`\]/);assert.match(text,/\[`_quarto.yml`\]/);assert.match(text,/\[`notebooks\/`\]/);
+    const manual=text.replace('Kod źródłowy Twojej aplikacji','Mój ręcznie zmieniony opis aplikacji');
+    await fs.writeFile(path.join(base,'README.md'),manual);await updateProjectStructure(target.projectUri,expanded);assert.equal(await read(),manual);
+    const crlf=mergeStructureReadme('# Demo\n','## Structure\ntext\n').replace(/\n/g,'\r\n');
+    assert.match(mergeStructureReadme(crlf,'## Structure\nupdated\n'),/updated/);
+  }finally{await fs.rm(root,{recursive:true,force:true});}
 });

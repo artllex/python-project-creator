@@ -335,3 +335,5 @@ npm run test:host
 This checks activation, command registration, Windows and WSL UNC file
 creation/addition and idempotence. It does not drive wizard dialogs or run
 Python provisioning inside WSL. Results are saved under .runtime-tests.
+
+Generated Python projects include a modular explanation of their actual structure in README. See [the structure guide](docs/guides/project-structure.md).
