@@ -52,10 +52,16 @@ async function writeGuides(
     }),
   );
 
-  await writeText(
-    vscode.Uri.joinPath(guidesUri, "README.md"),
-    renderGuideIndex(options.projectName, ids),
-  );
+  const indexUri = vscode.Uri.joinPath(guidesUri, "README.md");
+  if (!overwriteGuides && await uriExists(indexUri)) {
+    const current = await readText(indexUri);
+    const missing = ids.map(guideDescriptor)
+      .filter(guide => !current.includes(`](${guide.fileName})`))
+      .map(guide => `- [${guide.title}](${guide.fileName})`);
+    if (missing.length) await writeText(indexUri, current + "\n\n" + missing.join("\n") + "\n");
+  } else {
+    await writeText(indexUri, renderGuideIndex(options.projectName, ids));
+  }
 }
 
 async function ensureReadmeGuideLink(rootUri: vscode.Uri): Promise<void> {

@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "kind": "real-process integration with VS Code adapter",
+  "base": "C:\\CODE\\temp\\ChatGPT\\python-project-creator-v13\\python-project-creator-v13\\.runtime-tests\\windows-n7bnNk/runtime-demo",
+  "python": "3.11.15",
+  "checks": [
+    "uv minor latest patch",
+    "Poetry local venv",
+    "lock without install",
+    "add standard modules and install",
+    "Git init and hook",
+    "Python pin unchanged",
+    "manual settings preserved",
+    "pytest",
+    "ruff check",
+    "ruff format check"
+  ]
+}

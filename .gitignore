@@ -2,3 +2,12 @@ node_modules/
 out/
 *.vsix
 .DS_Store
+
+# Local Project Manager metadata
+.project-control/
+project-control.yaml
+AI/
+management/
+product/
+desktop.ini
+.runtime-tests/

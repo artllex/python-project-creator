@@ -60,7 +60,18 @@ async function writeGuides(rootUri, options, ids, overwriteGuides) {
         }
         await (0, workspaceFs_1.writeText)(uri, (0, guideContent_1.renderGuide)(id, options));
     }));
-    await (0, workspaceFs_1.writeText)(vscode.Uri.joinPath(guidesUri, "README.md"), (0, guideContent_1.renderGuideIndex)(options.projectName, ids));
+    const indexUri = vscode.Uri.joinPath(guidesUri, "README.md");
+    if (!overwriteGuides && await (0, workspaceFs_1.uriExists)(indexUri)) {
+        const current = await (0, workspaceFs_1.readText)(indexUri);
+        const missing = ids.map(guideContent_1.guideDescriptor)
+            .filter(guide => !current.includes(`](${guide.fileName})`))
+            .map(guide => `- [${guide.title}](${guide.fileName})`);
+        if (missing.length)
+            await (0, workspaceFs_1.writeText)(indexUri, current + "\n\n" + missing.join("\n") + "\n");
+    }
+    else {
+        await (0, workspaceFs_1.writeText)(indexUri, (0, guideContent_1.renderGuideIndex)(options.projectName, ids));
+    }
 }
 async function ensureReadmeGuideLink(rootUri) {
     const readmeUri = vscode.Uri.joinPath(rootUri, "README.md");

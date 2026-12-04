@@ -35,38 +35,51 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateGeneratedProject = updateGeneratedProject;
 const vscode = __importStar(require("vscode"));
-const collections_1 = require("./collections");
 const moduleGraph_1 = require("./moduleGraph");
 const projectDocumentation_1 = require("./projectDocumentation");
 const render_1 = require("./render");
 const tomlDocument_1 = require("./tomlDocument");
 const workspaceFs_1 = require("./workspaceFs");
+const jsoncDocument_1 = require("./jsoncDocument");
 async function updateGeneratedProject(target, previousManifest, options, addedModuleIds, quarto, gitRepositoryExists) {
-    await updatePyproject(target.projectUri, options, addedModuleIds);
+    const vscodeFiles = await planVscodeFiles(target, options, quarto);
+    const pyproject = await planPyproject(target.projectUri, options, addedModuleIds);
+    await (0, workspaceFs_1.writeText)(pyproject.uri, pyproject.content);
     await createModuleFiles(target.projectUri, options, addedModuleIds);
     await updateGitignore(target.projectUri, options);
-    await updateVscodeFiles(target, options, quarto);
+    await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(target.projectUri, ".vscode"));
+    for (const file of vscodeFiles) {
+        if (file.changed)
+            await (0, workspaceFs_1.writeText)(file.uri, file.content);
+    }
     await updateManifest(target.projectUri, previousManifest, options);
     await (0, projectDocumentation_1.updateProjectDocumentation)(target.projectUri, options, gitRepositoryExists ||
         options.actions.initializeGit ||
         (0, moduleGraph_1.hasModule)(options.modules, "pre-commit"));
 }
-async function updatePyproject(rootUri, options, addedModuleIds) {
+async function planPyproject(rootUri, options, addedModuleIds) {
     const uri = vscode.Uri.joinPath(rootUri, "pyproject.toml");
     let content = await (0, workspaceFs_1.readText)(uri);
-    content = (0, tomlDocument_1.mergeTomlStringArrayInSection)(content, "project", "dependencies", (0, render_1.effectiveRuntimeDependencies)(options));
-    content = (0, tomlDocument_1.mergeTomlStringArrayInSection)(content, "dependency-groups", "dev", (0, render_1.effectiveDevDependencies)(options));
+    const added = options.modules.filter(module => addedModuleIds.includes(module.id));
+    const runtime = added.flatMap(module => module.runtimeDependencies);
+    const dev = added.flatMap(module => module.devDependencies);
+    if (addedModuleIds.includes("mypy") &&
+        [...(0, tomlDocument_1.readTomlStringArray)(content, "project", "dependencies"), ...runtime].some(requirement => (0, tomlDocument_1.dependencyName)(requirement) === "pandas")) {
+        dev.push("pandas-stubs", "types-python-dateutil");
+    }
+    content = (0, tomlDocument_1.mergeTomlStringArrayInSection)(content, "project", "dependencies", runtime);
+    content = (0, tomlDocument_1.mergeTomlStringArrayInSection)(content, "dependency-groups", "dev", dev);
     for (const moduleId of addedModuleIds) {
         const sections = (0, render_1.moduleConfigSectionNames)(moduleId);
         if (sections.length === 0) {
             continue;
         }
-        const missingAll = sections.every((section) => !content.includes(`[${section}]`));
+        const missingAll = sections.every((section) => !(0, tomlDocument_1.hasTomlSection)(content, section));
         if (missingAll) {
             content = (0, tomlDocument_1.insertBeforeBuildSystem)(content, (0, render_1.renderModuleToolConfig)(options, moduleId));
         }
     }
-    await (0, workspaceFs_1.writeText)(uri, content);
+    return { uri, content };
 }
 async function createModuleFiles(rootUri, options, addedModuleIds) {
     const added = new Set(addedModuleIds);
@@ -125,21 +138,22 @@ async function updateGitignore(rootUri, options) {
         await (0, workspaceFs_1.writeText)(uri, content);
     }
 }
-async function updateVscodeFiles(target, options, quarto, gitRepositoryExists) {
+async function planVscodeFiles(target, options, quarto) {
     const vscodeUri = vscode.Uri.joinPath(target.projectUri, ".vscode");
-    await vscode.workspace.fs.createDirectory(vscodeUri);
     const settingsUri = vscode.Uri.joinPath(vscodeUri, "settings.json");
-    const desiredSettings = JSON.parse((0, render_1.renderVscodeSettings)(target, options, quarto));
-    const currentSettings = await (0, workspaceFs_1.readJsonObject)(settingsUri);
-    await (0, workspaceFs_1.writeText)(settingsUri, `${JSON.stringify((0, workspaceFs_1.deepMerge)(currentSettings, desiredSettings), null, 2)}\n`);
     const extensionsUri = vscode.Uri.joinPath(vscodeUri, "extensions.json");
+    const settingsExists = await (0, workspaceFs_1.uriExists)(settingsUri);
+    const extensionsExists = await (0, workspaceFs_1.uriExists)(extensionsUri);
+    const currentSettings = settingsExists ? await (0, workspaceFs_1.readText)(settingsUri) : "{}\n";
+    const currentExtensions = extensionsExists ? await (0, workspaceFs_1.readText)(extensionsUri) : "{}\n";
+    const desiredSettings = JSON.parse((0, render_1.renderVscodeSettings)(target, options, quarto));
     const desiredExtensions = JSON.parse((0, render_1.renderVscodeExtensions)(options));
-    const currentExtensions = await (0, workspaceFs_1.readJsonObject)(extensionsUri);
-    const recommendations = (0, collections_1.unique)([
-        ...(currentExtensions.recommendations ?? []),
-        ...(desiredExtensions.recommendations ?? []),
-    ]);
-    await (0, workspaceFs_1.writeText)(extensionsUri, `${JSON.stringify({ ...currentExtensions, recommendations }, null, 2)}\n`);
+    const settings = (0, jsoncDocument_1.mergeJsoncDefaults)(currentSettings, desiredSettings);
+    const extensions = (0, jsoncDocument_1.mergeJsoncRecommendations)(currentExtensions, desiredExtensions.recommendations);
+    return [
+        { uri: settingsUri, content: settings, changed: !settingsExists || settings !== currentSettings },
+        { uri: extensionsUri, content: extensions, changed: !extensionsExists || extensions !== currentExtensions },
+    ];
 }
 async function updateManifest(rootUri, previousManifest, options) {
     const updated = {

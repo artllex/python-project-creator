@@ -1,7 +1,16 @@
 .vscode/**
 src/**
-node_modules/**
+node_modules/@types/**
+node_modules/typescript/**
+AI/**
+management/**
+product/**
+.project-control/**
+project-control.yaml
+desktop.ini
 .gitignore
 tsconfig.json
 **/*.map
 tests/**
+
+.runtime-tests/**

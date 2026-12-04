@@ -1,0 +1,7 @@
+{
+  "status": "passed",
+  "files": 123,
+  "comparison": "SHA256 of every original zip entry and corresponding Git baseline blob",
+  "baseline": "6d5b897c96428f4cac6e3ffd34d6a19686886052",
+  "archiveSha256": "bfe9e88c5161f438e90a0498667fd825072eed778558ff955a9c1b87cc635106"
+}

@@ -273,6 +273,15 @@ function renderVscodeGuide(): string {
 The workspace configuration points VS Code at the project-local \`.venv\` and
 recommends extensions appropriate for the selected modules.
 
+## Windows and WSL locations
+
+For WSL projects, open the folder through Remote WSL so Python, Poetry and
+extensions run in the intended environment. Windows and WSL tool installations
+are independent. If VS Code blocks access to a WSL UNC path, review the
+\`security.allowedUNCHosts\` setting and allow only the WSL host you intend
+to use (for example \`wsl.localhost\`). The creator does not change this
+security setting automatically.
+
 ## Select the interpreter manually
 
 1. Open the Command Palette.

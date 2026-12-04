@@ -4,9 +4,28 @@ A VS Code extension for creating and extending modular Python projects on
 Windows or in WSL. It uses `uv` to install and resolve Python runtimes and
 Poetry to create a local `.venv`, lock dependencies and install packages.
 
-Version 0.7.0 is a structural refactor. The visible workflow and generated
-project format remain compatible with version 0.6.1, while project creation and
-module addition now use the same provisioning pipeline.
+Version 0.8.1 is a stability candidate for review of the modular generator. The visible workflow
+and generated project format remain compatible with version 0.8.0. Project
+creation and module addition use the same provisioning pipeline.
+
+### Stability update
+
+- Project commands require a trusted VS Code workspace.
+- Module addition preserves existing dependency constraints and comments in the
+  explicit PEP 621 dependency arrays, and adds only new-module dependencies.
+- Existing VS Code JSONC settings and comments take precedence over generated
+  defaults. Malformed configuration is rejected before project files are updated.
+- Remote WSL URIs are accepted and routed to their named distribution.
+- Manifest validation checks recognized modules, profiles, Python requests and
+  required module relationships.
+- Generated metadata no longer supplies a hard-coded author.
+
+Adoption still requires explicit `[project]` and `[dependency-groups]` arrays.
+Whole-document TOML validation is performed before editing. Unsupported
+structures in the dependency fields are rejected rather than re-rendered. A matching
+existing package name retains its constraint; the generator does not alter
+user-managed markers or extras. The full Windows/WSL extension-host workflow
+should be verified before release.
 
 ## Commands
 
@@ -270,3 +289,49 @@ local compilation through:
 ```text
 Run Extension (prebuilt)
 ```
+
+## Development and review of 0.8.1
+
+This branch is a review candidate. Full extension-host E2E and a complete WSL
+provisioning run are still required before calling the release stable.
+
+- [Project specification (Polish)](docs/PROJECT_SPEC.md)
+- [Roadmap (Polish)](docs/ROADMAP.md)
+- [Actual validation and limitations (Polish)](docs/STABILITY_REPORT.md)
+
+Reproduce the build and automated regression suite:
+
+```powershell
+npm ci
+npm run verify
+```
+
+Optional real-process integration (creates ignored .runtime-tests folders,
+uses existing uv/Poetry/Git, resolves Python 3.11 and installs a small Standard
+profile in the disposable project):
+
+```powershell
+npm run test:runtime
+```
+
+The runtime test supplies a VS Code API adapter; it is not a GUI/extension-host
+E2E test. It refuses to install missing system tools. WSL's missing-uv path
+is checked independently without using Windows uv as a fallback.
+
+JSONC parsing uses [Microsoft jsonc-parser](https://github.com/microsoft/node-jsonc-parser);
+whole-document TOML validation uses [smol-toml](https://github.com/squirrelchat/smol-toml).
+Existing text is edited by insertion at structural boundaries. Unsupported
+TOML dependency structures and malformed documents fail closed. Runtime
+libraries must be included in the eventual VSIX. The publisher field is the
+extension namespace, not an author inserted into generated Python projects.
+
+Actual extension-host file integration (requires installed VS Code and
+Ubuntu-22.04; uses a disposable VS Code profile allowing only wsl.localhost):
+
+```powershell
+npm run test:host
+```
+
+This checks activation, command registration, Windows and WSL UNC file
+creation/addition and idempotence. It does not drive wizard dialogs or run
+Python provisioning inside WSL. Results are saved under .runtime-tests.

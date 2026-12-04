@@ -39,12 +39,18 @@ exports.assertCompatiblePyproject = assertCompatiblePyproject;
 const vscode = __importStar(require("vscode"));
 const moduleDetection_1 = require("./moduleDetection");
 const naming_1 = require("./naming");
+const pythonRequest_1 = require("./pythonRequest");
 const tomlDocument_1 = require("./tomlDocument");
 const workspaceFs_1 = require("./workspaceFs");
 async function readOrAdoptManifest(rootUri, allModules) {
     const manifestUri = vscode.Uri.joinPath(rootUri, ".python-project-creator.json");
     if (await (0, workspaceFs_1.uriExists)(manifestUri)) {
-        return parseManifest(await (0, workspaceFs_1.readText)(manifestUri));
+        const manifest = parseManifest(await (0, workspaceFs_1.readText)(manifestUri), allModules);
+        const pinUri = vscode.Uri.joinPath(rootUri, ".python-version");
+        if (await (0, workspaceFs_1.uriExists)(pinUri) && (await (0, workspaceFs_1.readText)(pinUri)).trim() !== manifest.pythonResolved) {
+            throw new Error("The manifest Python version conflicts with .python-version. Reconcile the versions before adding modules.");
+        }
+        return manifest;
     }
     const pyprojectUri = vscode.Uri.joinPath(rootUri, "pyproject.toml");
     if (!(await (0, workspaceFs_1.uriExists)(pyprojectUri))) {
@@ -63,6 +69,9 @@ async function readOrAdoptManifest(rootUri, allModules) {
         lastUriSegment(rootUri) ??
         "python-project";
     const packageName = (0, tomlDocument_1.inferPoetryPackageInclude)(pyproject) ?? safePackageName(projectName);
+    if (!isProjectName(projectName) || !isPackageName(packageName)) {
+        throw new Error("Project adoption requires a valid distribution name and a simple Python package identifier.");
+    }
     const pythonVersion = await confirmPythonVersion(rootUri, pyproject);
     if (!pythonVersion) {
         return undefined;
@@ -79,15 +88,15 @@ async function readOrAdoptManifest(rootUri, allModules) {
         pythonResolved: pythonVersion,
     };
 }
-function parseManifest(content) {
+function parseManifest(content, allModules) {
     const value = JSON.parse(content);
-    if (!isProjectManifest(value)) {
+    if (!isProjectManifest(value, allModules)) {
         throw new Error("The Python Project Creator manifest is invalid.");
     }
     return value;
 }
 function assertCompatiblePyproject(content) {
-    if (!content.includes("[project]")) {
+    if (!(0, tomlDocument_1.hasTomlSection)(content, "project")) {
         throw new Error("Project adoption currently requires a PEP 621 [project] section.");
     }
     if (!(0, tomlDocument_1.hasTomlArrayInSection)(content, "project", "dependencies")) {
@@ -96,6 +105,8 @@ function assertCompatiblePyproject(content) {
     if (!(0, tomlDocument_1.hasTomlArrayInSection)(content, "dependency-groups", "dev")) {
         throw new Error("Project adoption currently requires [dependency-groups] with a dev array.");
     }
+    (0, tomlDocument_1.readTomlStringArray)(content, "project", "dependencies");
+    (0, tomlDocument_1.readTomlStringArray)(content, "dependency-groups", "dev");
 }
 async function confirmPythonVersion(rootUri, pyproject) {
     const versionUri = vscode.Uri.joinPath(rootUri, ".python-version");
@@ -120,20 +131,36 @@ async function confirmPythonVersion(rootUri, pyproject) {
     });
     return selected?.trim();
 }
-function isProjectManifest(value) {
-    if (!(0, workspaceFs_1.isRecord)(value)) {
+const KNOWN_MODULES = ["ruff", "pytest", "mypy", "pre-commit", "jupyter", "quarto", "sqlalchemy"];
+const TEMPLATE_IDS = ["minimal", "data-science", "machine-learning", "bayesian-marketing", "package"];
+function isProjectName(value) {
+    return typeof value === "string" && /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/.test(value);
+}
+function isPackageName(value) {
+    return typeof value === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(value);
+}
+function validVersion(value) {
+    return typeof value === "string" && value === value.trim() && !(0, naming_1.validatePythonVersion)(value) && value.split(".").every(part => Number.isSafeInteger(Number(part)));
+}
+function isProjectManifest(value, allModules) {
+    if (!(0, workspaceFs_1.isRecord)(value) || value.schemaVersion !== 1 ||
+        !isProjectName(value.projectName) || !isPackageName(value.packageName) ||
+        typeof value.templateId !== "string" || !TEMPLATE_IDS.includes(value.templateId) ||
+        typeof value.templateLabel !== "string" || !value.templateLabel.trim() ||
+        typeof value.profile !== "string" || !["quick", "standard", "strict", "custom"].includes(value.profile) ||
+        !Array.isArray(value.modules) || !validVersion(value.pythonRequested) ||
+        !validVersion(value.pythonResolved) || value.pythonResolved.split(".").length !== 3 ||
+        !(0, pythonRequest_1.versionMatchesRequest)(value.pythonResolved, value.pythonRequested))
         return false;
-    }
-    return (value.schemaVersion === 1 &&
-        typeof value.projectName === "string" &&
-        typeof value.packageName === "string" &&
-        typeof value.templateId === "string" &&
-        typeof value.templateLabel === "string" &&
-        typeof value.profile === "string" &&
-        Array.isArray(value.modules) &&
-        value.modules.every((item) => typeof item === "string") &&
-        typeof value.pythonRequested === "string" &&
-        typeof value.pythonResolved === "string");
+    const known = new Set(allModules?.map(module => module.id) ?? KNOWN_MODULES);
+    if (!value.modules.every(module => typeof module === "string" && known.has(module)) || new Set(value.modules).size !== value.modules.length)
+        return false;
+    const selected = new Set(value.modules);
+    const requiredByProfile = { quick: ["ruff"], standard: ["ruff", "pytest", "pre-commit"], strict: ["ruff", "pytest", "mypy", "pre-commit"], custom: [] };
+    if (!requiredByProfile[value.profile].every(module => selected.has(module)))
+        return false;
+    const dependencies = allModules?.map(module => [module.id, module.requiresModules]) ?? [["quarto", ["jupyter"]], ["pre-commit", ["ruff"]]];
+    return dependencies.every(([id, required]) => !selected.has(id) || required.every(dependency => selected.has(dependency)));
 }
 function safePackageName(projectName) {
     const value = projectName
@@ -141,7 +168,7 @@ function safePackageName(projectName) {
         .toLowerCase()
         .replace(/[^a-z0-9_]+/g, "_")
         .replace(/^_+|_+$/g, "");
-    return value || "project";
+    return /^[0-9]/.test(value) ? `project_${value}` : value || "project";
 }
 function lastUriSegment(uri) {
     return uri.path.split("/").filter(Boolean).at(-1);

@@ -94,6 +94,9 @@ async function createPoetryEnvironment(options, target, runtime, poetryExecutabl
             output,
             token,
         });
+        await (0, processRunner_1.runProcess)(poetryExecutable, ["lock"], {
+            cwd: target.projectPath, output, token,
+        });
         if (options.actions.installPackages) {
             await (0, processRunner_1.runProcess)(poetryExecutable, ["install"], {
                 cwd: target.projectPath,
@@ -113,6 +116,7 @@ install_packages="$4"
 cd "$project_dir"
 "$poetry_path" config virtualenvs.in-project true --local
 "$poetry_path" env use "$interpreter"
+"$poetry_path" lock
 
 if [ "$install_packages" = "yes" ]; then
   "$poetry_path" install

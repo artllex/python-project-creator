@@ -45,6 +45,8 @@ const templateRepository_1 = require("./templateRepository");
 const wizard_1 = require("./wizard");
 async function createProjectCommand(context, output) {
     try {
+        if (!vscode.workspace.isTrusted)
+            throw new Error("Python Project Creator requires a trusted workspace.");
         const [templates, modules] = await Promise.all([
             (0, templateRepository_1.loadTemplates)(context.extensionUri),
             (0, moduleRepository_1.loadModules)(context.extensionUri),

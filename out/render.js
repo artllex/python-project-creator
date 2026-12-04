@@ -118,9 +118,6 @@ version = "0.1.0"
 description = "${escapeToml(options.template.description)}"
 readme = "README.md"
 requires-python = "${(0, naming_1.pythonRequirement)(options.pythonVersion)}"
-authors = [
-  { name = "Arkadiusz Pajda", email = "arkadiusz.pajda.97@onet.pl" }
-]
 dependencies = ${runtimeDependencies}
 
 [dependency-groups]

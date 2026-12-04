@@ -1,6 +1,5 @@
 import * as vscode from "vscode";
 
-import { unique } from "./collections";
 import {
   ModuleId,
   ProjectManifest,
@@ -11,8 +10,6 @@ import {
 import { hasModule, moduleIds } from "./moduleGraph";
 import { updateProjectDocumentation } from "./projectDocumentation";
 import {
-  effectiveDevDependencies,
-  effectiveRuntimeDependencies,
   moduleConfigSectionNames,
   renderModuleToolConfig,
   renderPreCommitConfig,
@@ -25,14 +22,17 @@ import {
 import {
   insertBeforeBuildSystem,
   mergeTomlStringArrayInSection,
+  hasTomlSection,
+  dependencyName,
+  readTomlStringArray,
 } from "./tomlDocument";
 import {
-  deepMerge,
-  readJsonObject,
   readText,
   uriExists,
   writeText,
 } from "./workspaceFs";
+
+import { mergeJsoncDefaults, mergeJsoncRecommendations } from "./jsoncDocument";
 
 export async function updateGeneratedProject(
   target: ProjectTarget,
@@ -42,10 +42,13 @@ export async function updateGeneratedProject(
   quarto: QuartoRuntime | undefined,
   gitRepositoryExists: boolean,
 ): Promise<void> {
-  await updatePyproject(target.projectUri, options, addedModuleIds);
+  const vscodeFiles = await planVscodeFiles(target, options, quarto);
+  const pyproject = await planPyproject(target.projectUri, options, addedModuleIds);
+  await writeText(pyproject.uri, pyproject.content);
   await createModuleFiles(target.projectUri, options, addedModuleIds);
   await updateGitignore(target.projectUri, options);
-  await updateVscodeFiles(target, options, quarto);
+  await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(target.projectUri, ".vscode"));
+  for (const file of vscodeFiles) { if (file.changed) await writeText(file.uri, file.content); }
   await updateManifest(target.projectUri, previousManifest, options);
   await updateProjectDocumentation(
     target.projectUri,
@@ -56,24 +59,31 @@ export async function updateGeneratedProject(
   );
 }
 
-async function updatePyproject(
+async function planPyproject(
   rootUri: vscode.Uri,
   options: ProjectOptions,
   addedModuleIds: ModuleId[],
-): Promise<void> {
+): Promise<{uri: vscode.Uri; content: string}> {
   const uri = vscode.Uri.joinPath(rootUri, "pyproject.toml");
   let content = await readText(uri);
+  const added = options.modules.filter(module => addedModuleIds.includes(module.id));
+  const runtime = added.flatMap(module => module.runtimeDependencies);
+  const dev = added.flatMap(module => module.devDependencies);
+  if (addedModuleIds.includes("mypy") &&
+      [...readTomlStringArray(content, "project", "dependencies"), ...runtime].some(requirement => dependencyName(requirement) === "pandas")) {
+    dev.push("pandas-stubs", "types-python-dateutil");
+  }
   content = mergeTomlStringArrayInSection(
     content,
     "project",
     "dependencies",
-    effectiveRuntimeDependencies(options),
+    runtime,
   );
   content = mergeTomlStringArrayInSection(
     content,
     "dependency-groups",
     "dev",
-    effectiveDevDependencies(options),
+    dev,
   );
 
   for (const moduleId of addedModuleIds) {
@@ -82,7 +92,7 @@ async function updatePyproject(
       continue;
     }
     const missingAll = sections.every(
-      (section) => !content.includes(`[${section}]`),
+      (section) => !hasTomlSection(content, section),
     );
     if (missingAll) {
       content = insertBeforeBuildSystem(
@@ -92,7 +102,7 @@ async function updatePyproject(
     }
   }
 
-  await writeText(uri, content);
+  return {uri, content};
 }
 
 async function createModuleFiles(
@@ -165,40 +175,26 @@ async function updateGitignore(
   }
 }
 
-async function updateVscodeFiles(
+async function planVscodeFiles(
   target: ProjectTarget,
   options: ProjectOptions,
   quarto: QuartoRuntime | undefined,
-  gitRepositoryExists: boolean,
-): Promise<void> {
+): Promise<Array<{uri: vscode.Uri; content: string; changed: boolean}>> {
   const vscodeUri = vscode.Uri.joinPath(target.projectUri, ".vscode");
-  await vscode.workspace.fs.createDirectory(vscodeUri);
-
   const settingsUri = vscode.Uri.joinPath(vscodeUri, "settings.json");
-  const desiredSettings = JSON.parse(
-    renderVscodeSettings(target, options, quarto),
-  ) as Record<string, unknown>;
-  const currentSettings = await readJsonObject(settingsUri);
-  await writeText(
-    settingsUri,
-    `${JSON.stringify(deepMerge(currentSettings, desiredSettings), null, 2)}\n`,
-  );
-
   const extensionsUri = vscode.Uri.joinPath(vscodeUri, "extensions.json");
-  const desiredExtensions = JSON.parse(
-    renderVscodeExtensions(options),
-  ) as { recommendations?: string[] };
-  const currentExtensions = await readJsonObject(extensionsUri) as {
-    recommendations?: string[];
-  };
-  const recommendations = unique([
-    ...(currentExtensions.recommendations ?? []),
-    ...(desiredExtensions.recommendations ?? []),
-  ]);
-  await writeText(
-    extensionsUri,
-    `${JSON.stringify({ ...currentExtensions, recommendations }, null, 2)}\n`,
-  );
+  const settingsExists = await uriExists(settingsUri);
+  const extensionsExists = await uriExists(extensionsUri);
+  const currentSettings = settingsExists ? await readText(settingsUri) : "{}\n";
+  const currentExtensions = extensionsExists ? await readText(extensionsUri) : "{}\n";
+  const desiredSettings = JSON.parse(renderVscodeSettings(target, options, quarto)) as Record<string, unknown>;
+  const desiredExtensions = JSON.parse(renderVscodeExtensions(options)) as { recommendations: string[] };
+  const settings = mergeJsoncDefaults(currentSettings, desiredSettings);
+  const extensions = mergeJsoncRecommendations(currentExtensions, desiredExtensions.recommendations);
+  return [
+    {uri: settingsUri, content: settings, changed: !settingsExists || settings !== currentSettings},
+    {uri: extensionsUri, content: extensions, changed: !extensionsExists || extensions !== currentExtensions},
+  ];
 }
 
 async function updateManifest(

@@ -1,0 +1,159 @@
+
+> uv --version
+uv 0.12.1 (329541a50 2026-07-31 x86_64-pc-windows-msvc)
+
+Python 3.11 requested without a patch; uv will upgrade to the latest available 3.11.x patch.
+
+> uv python install --upgrade 3.11
+Python 3.11 is already on the latest supported patch release
+
+
+> uv python find --managed-python --no-config 3.11
+C:\Users\arkad\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\python.exe
+
+
+> C:\Users\arkad\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\python.exe -c "import json, sys; version = '.'.join(map(str, sys.version_info[:3])); print(json.dumps({'executable': sys.executable, 'version': version}))"
+{"executable": "C:\\Users\\arkad\\AppData\\Roaming\\uv\\python\\cpython-3.11-windows-x86_64-none\\python.exe", "version": "3.11.15"}
+
+Resolved Python 3.11.15: C:\Users\arkad\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\python.exe
+
+> poetry --version
+Poetry (version 2.2.1)
+
+
+> poetry config virtualenvs.in-project true --local
+  cwd: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk/runtime-demo
+
+> poetry env use C:\Users\arkad\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\python.exe
+  cwd: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk/runtime-demo
+Creating virtualenv runtime-demo in C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk\runtime-demo\.venv
+
+Using virtualenv: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk\runtime-demo\.venv
+
+
+> poetry lock
+  cwd: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk/runtime-demo
+Updating dependencies
+
+Resolving dependencies...
+
+
+Writing lock file
+
+
+> poetry run python -c "import json, sys; version = '.'.join(map(str, sys.version_info[:3])); print('__PPC_POETRY_PYTHON__' + json.dumps({'version': version, 'executable': sys.executable}))"
+  cwd: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk/runtime-demo
+__PPC_POETRY_PYTHON__{"version": "3.11.15", "executable": "C:\\CODE\\temp\\ChatGPT\\python-project-creator-v13\\python-project-creator-v13\\.runtime-tests\\windows-n7bnNk\\runtime-demo\\.venv\\Scripts\\python.exe"}
+
+All recommended VS Code extensions are installed.
+
+> uv --version
+uv 0.12.1 (329541a50 2026-07-31 x86_64-pc-windows-msvc)
+
+Exact Python version requested: 3.11.15.
+
+> uv python install 3.11.15
+Python 3.11.15 is already installed
+
+
+> uv python find --managed-python --no-config 3.11.15
+C:\Users\arkad\AppData\Roaming\uv\python\cpython-3.11.15-windows-x86_64-none\python.exe
+
+
+> C:\Users\arkad\AppData\Roaming\uv\python\cpython-3.11.15-windows-x86_64-none\python.exe -c "import json, sys; version = '.'.join(map(str, sys.version_info[:3])); print(json.dumps({'executable': sys.executable, 'version': version}))"
+{"executable": "C:\\Users\\arkad\\AppData\\Roaming\\uv\\python\\cpython-3.11.15-windows-x86_64-none\\python.exe", "version": "3.11.15"}
+
+Resolved Python 3.11.15: C:\Users\arkad\AppData\Roaming\uv\python\cpython-3.11.15-windows-x86_64-none\python.exe
+
+> poetry --version
+Poetry (version 2.2.1)
+
+
+> git --version
+git version 2.52.0.windows.1
+
+
+> poetry config virtualenvs.in-project true --local
+  cwd: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk/runtime-demo
+
+> poetry env use C:\Users\arkad\AppData\Roaming\uv\python\cpython-3.11.15-windows-x86_64-none\python.exe
+  cwd: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk/runtime-demo
+Using virtualenv: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk\runtime-demo\.venv
+
+
+> poetry lock
+  cwd: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk/runtime-demo
+Resolving dependencies...
+
+
+Writing lock file
+
+
+> poetry install
+  cwd: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk/runtime-demo
+Installing dependencies from lock file
+
+
+Package operations: 19 installs,
+0 updates, 0 removals
+
+
+  - Installing filelock (4.3.2)
+
+  - Installing colorama (0.4.6)
+
+  - Installing distlib (0.4.4)
+
+  - Installing iniconfig (2.3.1)
+
+  - Installing packaging (26.4)
+
+  - Installing platformdirs (4.14.9)
+
+  - Installing pluggy (1.7.0)
+
+  - Installing pygments (2.21.0)
+
+  - Installing python-discovery (1.9.9)
+
+  - Installing cfgv (3.5.0)
+
+  - Installing coverage (7.18.0)
+
+  - Installing pytest (9.2.0)
+
+  - Installing identify (2.6.20)
+
+  - Installing pyyaml (6.0.4)
+
+  - Installing nodeenv (1.12.0)
+
+  - Installing virtualenv (21.15.14)
+
+  - Installing pre-commit (4.7.0)
+
+  - Installing pytest-cov (7.1.0)
+  - Installing ruff (0.17.6)
+
+
+
+Installing the current project: runtime-demo (0.1.0)
+
+
+> poetry run python -c "import json, sys; version = '.'.join(map(str, sys.version_info[:3])); print('__PPC_POETRY_PYTHON__' + json.dumps({'version': version, 'executable': sys.executable}))"
+  cwd: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk/runtime-demo
+__PPC_POETRY_PYTHON__{"version": "3.11.15", "executable": "C:\\CODE\\temp\\ChatGPT\\python-project-creator-v13\\python-project-creator-v13\\.runtime-tests\\windows-n7bnNk\\runtime-demo\\.venv\\Scripts\\python.exe"}
+
+
+> git init
+  cwd: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk/runtime-demo
+Initialized empty Git repository in C:/CODE/temp/ChatGPT/python-project-creator-v13/python-project-creator-v13/.runtime-tests/windows-n7bnNk/runtime-demo/.git/
+
+
+> poetry run pre-commit install
+  cwd: C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13\.runtime-tests\windows-n7bnNk/runtime-demo
+pre-commit installed at .git\hooks\pre-commit
+
+All recommended VS Code extensions are installed.
+
+> wsl.exe -d Ubuntu-22.04 -- bash -s --

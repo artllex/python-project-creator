@@ -36,48 +36,25 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.detectExistingModules = detectExistingModules;
 const vscode = __importStar(require("vscode"));
 const workspaceFs_1 = require("./workspaceFs");
+const tomlDocument_1 = require("./tomlDocument");
 const DETECTORS = [
-    {
-        id: "ruff",
-        matchesPyproject: (content) => content.includes('"ruff"') || content.includes("[tool.ruff]"),
-    },
-    {
-        id: "pytest",
-        matchesPyproject: (content) => content.includes('"pytest"') ||
-            content.includes('"pytest-cov"') ||
-            content.includes("[tool.pytest.ini_options]"),
-    },
-    {
-        id: "mypy",
-        matchesPyproject: (content) => content.includes('"mypy"') || content.includes("[tool.mypy]"),
-    },
-    {
-        id: "pre-commit",
-        matchesPyproject: (content) => content.includes('"pre-commit"'),
-        markerFiles: [".pre-commit-config.yaml"],
-    },
-    {
-        id: "jupyter",
-        matchesPyproject: (content) => content.includes('"jupyterlab"') || content.includes('"ipykernel"'),
-    },
-    {
-        id: "quarto",
-        markerFiles: ["_quarto.yml"],
-    },
-    {
-        id: "sqlalchemy",
-        matchesPyproject: (content) => content.includes('"sqlalchemy"'),
-    },
+    { id: "ruff", packages: ["ruff"], sections: ["tool.ruff", "tool.ruff.lint"] },
+    { id: "pytest", packages: ["pytest", "pytest-cov"], sections: ["tool.pytest.ini_options"] },
+    { id: "mypy", packages: ["mypy"], sections: ["tool.mypy"] },
+    { id: "pre-commit", packages: ["pre-commit"], markerFiles: [".pre-commit-config.yaml"] },
+    { id: "jupyter", packages: ["jupyterlab", "ipykernel"] },
+    { id: "quarto", markerFiles: ["_quarto.yml"] },
+    { id: "sqlalchemy", packages: ["sqlalchemy"] },
 ];
 async function detectExistingModules(rootUri, pyproject, allModules) {
     const available = new Set(allModules.map((module) => module.id));
-    const lower = pyproject.toLowerCase();
+    const names = new Set([...(0, tomlDocument_1.readTomlStringArray)(pyproject, "project", "dependencies"), ...(0, tomlDocument_1.readTomlStringArray)(pyproject, "dependency-groups", "dev")].map(tomlDocument_1.dependencyName));
     const detected = [];
     for (const detector of DETECTORS) {
         if (!available.has(detector.id)) {
             continue;
         }
-        const pyprojectMatch = detector.matchesPyproject?.(lower) ?? false;
+        const pyprojectMatch = (detector.packages?.some(pkg => names.has(pkg)) ?? false) || (detector.sections?.some(section => (0, tomlDocument_1.hasTomlSection)(pyproject, section)) ?? false);
         const fileMatch = await anyMarkerExists(rootUri, detector.markerFiles ?? []);
         if (pyprojectMatch || fileMatch) {
             detected.push(detector.id);

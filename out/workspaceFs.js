@@ -37,8 +37,6 @@ exports.readText = readText;
 exports.writeText = writeText;
 exports.uriExists = uriExists;
 exports.deleteIfExists = deleteIfExists;
-exports.readJsonObject = readJsonObject;
-exports.deepMerge = deepMerge;
 exports.isRecord = isRecord;
 const vscode = __importStar(require("vscode"));
 const encoder = new TextEncoder();
@@ -71,28 +69,6 @@ async function deleteIfExists(uri) {
     catch {
         // Best-effort cleanup must not hide the original project creation error.
     }
-}
-async function readJsonObject(uri) {
-    if (!(await uriExists(uri))) {
-        return {};
-    }
-    try {
-        const value = JSON.parse(await readText(uri));
-        return isRecord(value) ? value : {};
-    }
-    catch {
-        return {};
-    }
-}
-function deepMerge(left, right) {
-    const result = { ...left };
-    for (const [key, value] of Object.entries(right)) {
-        const current = result[key];
-        result[key] = isRecord(current) && isRecord(value)
-            ? deepMerge(current, value)
-            : value;
-    }
-    return result;
 }
 function isRecord(value) {
     return typeof value === "object" && value !== null && !Array.isArray(value);

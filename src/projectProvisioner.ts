@@ -47,6 +47,7 @@ export async function provisionProject(
   output: vscode.OutputChannel,
   token: vscode.CancellationToken,
 ): Promise<ProjectProvisionResult> {
+  if (!vscode.workspace.isTrusted) throw new Error("Python Project Creator requires a trusted workspace.");
   const activeModules = new Set(request.lifecycleModuleIds);
   const policy = buildProvisioningPolicy(
     request.lifecycleModuleIds,

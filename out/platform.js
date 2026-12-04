@@ -38,6 +38,16 @@ exports.toVscodeWorkspaceUri = toVscodeWorkspaceUri;
 const vscode = __importStar(require("vscode"));
 const WSL_UNC_PATTERN = /^\\\\(?:wsl\.localhost|wsl\$)\\([^\\]+)(\\.*)?$/i;
 function createProjectTarget(projectUri) {
+    if (projectUri.scheme === "vscode-remote") {
+        const match = /^wsl\+([^\/\\]+)$/i.exec(projectUri.authority);
+        if (!match || !projectUri.path.startsWith("/")) {
+            throw new Error("Only Remote WSL workspaces are supported.");
+        }
+        return {
+            kind: "wsl", projectUri, distroName: match[1], linuxPath: projectUri.path,
+            uncPath: "\\\\wsl.localhost\\" + match[1] + projectUri.path.replaceAll("/", "\\"),
+        };
+    }
     if (projectUri.scheme !== "file") {
         throw new Error(`Unsupported project location scheme: ${projectUri.scheme}. ` +
             "Select a Windows folder or a WSL folder through \\wsl.localhost.");

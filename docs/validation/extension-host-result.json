@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "vscode": "1.149.0",
+  "isTrusted": true,
+  "checks": [
+    "extension activation",
+    "two registered commands",
+    "actual workspace.fs creation",
+    "add all seven modules",
+    "manual JSONC preservation",
+    "idempotence",
+    "WSL UNC file creation and all-module addition",
+    "real Remote WSL URI roundtrip"
+  ],
+  "base": "c:\\CODE\\temp\\ChatGPT\\python-project-creator-v13\\python-project-creator-v13\\.runtime-tests\\extension-host-fKWOjY\\host-demo"
+}

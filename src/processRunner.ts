@@ -25,6 +25,8 @@ export async function runProcess(
     env?: NodeJS.ProcessEnv;
   },
 ): Promise<ProcessResult> {
+  if (!vscode.workspace.isTrusted) throw new Error("Python Project Creator requires a trusted workspace.");
+  if (options.token?.isCancellationRequested) throw new Error("Project creation was cancelled.");
   const { cwd, stdin, output, token, env } = options;
   output.appendLine(`\n> ${formatCommand(command, args)}`);
   if (cwd) {

@@ -6,8 +6,11 @@ import {
   ProjectModuleDefinition,
 } from "./models";
 import { validatePythonVersion } from "./naming";
+import { versionMatchesRequest } from "./pythonRequest";
 import {
   hasTomlArrayInSection,
+  hasTomlSection,
+  readTomlStringArray,
   inferPoetryPackageInclude,
   readTomlStringFromSection,
 } from "./tomlDocument";
@@ -22,7 +25,12 @@ export async function readOrAdoptManifest(
     ".python-project-creator.json",
   );
   if (await uriExists(manifestUri)) {
-    return parseManifest(await readText(manifestUri));
+    const manifest = parseManifest(await readText(manifestUri), allModules);
+    const pinUri = vscode.Uri.joinPath(rootUri, ".python-version");
+    if (await uriExists(pinUri) && (await readText(pinUri)).trim() !== manifest.pythonResolved) {
+      throw new Error("The manifest Python version conflicts with .python-version. Reconcile the versions before adding modules.");
+    }
+    return manifest;
   }
 
   const pyprojectUri = vscode.Uri.joinPath(rootUri, "pyproject.toml");
@@ -53,6 +61,9 @@ export async function readOrAdoptManifest(
     "python-project";
   const packageName =
     inferPoetryPackageInclude(pyproject) ?? safePackageName(projectName);
+  if (!isProjectName(projectName) || !isPackageName(packageName)) {
+    throw new Error("Project adoption requires a valid distribution name and a simple Python package identifier.");
+  }
   const pythonVersion = await confirmPythonVersion(rootUri, pyproject);
   if (!pythonVersion) {
     return undefined;
@@ -71,16 +82,16 @@ export async function readOrAdoptManifest(
   };
 }
 
-export function parseManifest(content: string): ProjectManifest {
+export function parseManifest(content: string, allModules?: readonly ProjectModuleDefinition[]): ProjectManifest {
   const value = JSON.parse(content) as unknown;
-  if (!isProjectManifest(value)) {
+  if (!isProjectManifest(value, allModules)) {
     throw new Error("The Python Project Creator manifest is invalid.");
   }
   return value;
 }
 
 export function assertCompatiblePyproject(content: string): void {
-  if (!content.includes("[project]")) {
+  if (!hasTomlSection(content, "project")) {
     throw new Error(
       "Project adoption currently requires a PEP 621 [project] section.",
     );
@@ -95,6 +106,8 @@ export function assertCompatiblePyproject(content: string): void {
       "Project adoption currently requires [dependency-groups] with a dev array.",
     );
   }
+  readTomlStringArray(content, "project", "dependencies");
+  readTomlStringArray(content, "dependency-groups", "dev");
 }
 
 async function confirmPythonVersion(
@@ -131,22 +144,33 @@ async function confirmPythonVersion(
   return selected?.trim();
 }
 
-function isProjectManifest(value: unknown): value is ProjectManifest {
-  if (!isRecord(value)) {
-    return false;
-  }
-  return (
-    value.schemaVersion === 1 &&
-    typeof value.projectName === "string" &&
-    typeof value.packageName === "string" &&
-    typeof value.templateId === "string" &&
-    typeof value.templateLabel === "string" &&
-    typeof value.profile === "string" &&
-    Array.isArray(value.modules) &&
-    value.modules.every((item) => typeof item === "string") &&
-    typeof value.pythonRequested === "string" &&
-    typeof value.pythonResolved === "string"
-  );
+const KNOWN_MODULES = ["ruff", "pytest", "mypy", "pre-commit", "jupyter", "quarto", "sqlalchemy"];
+const TEMPLATE_IDS = ["minimal", "data-science", "machine-learning", "bayesian-marketing", "package"];
+function isProjectName(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/.test(value);
+}
+function isPackageName(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(value);
+}
+function validVersion(value: unknown): value is string {
+  return typeof value === "string" && value === value.trim() && !validatePythonVersion(value) && value.split(".").every(part => Number.isSafeInteger(Number(part)));
+}
+function isProjectManifest(value: unknown, allModules?: readonly ProjectModuleDefinition[]): value is ProjectManifest {
+  if (!isRecord(value) || value.schemaVersion !== 1 ||
+      !isProjectName(value.projectName) || !isPackageName(value.packageName) ||
+      typeof value.templateId !== "string" || !TEMPLATE_IDS.includes(value.templateId) ||
+      typeof value.templateLabel !== "string" || !value.templateLabel.trim() ||
+      typeof value.profile !== "string" || !["quick", "standard", "strict", "custom"].includes(value.profile) ||
+      !Array.isArray(value.modules) || !validVersion(value.pythonRequested) ||
+      !validVersion(value.pythonResolved) || value.pythonResolved.split(".").length !== 3 ||
+      !versionMatchesRequest(value.pythonResolved, value.pythonRequested)) return false;
+  const known = new Set(allModules?.map(module => module.id) ?? KNOWN_MODULES);
+  if (!value.modules.every(module => typeof module === "string" && known.has(module)) || new Set(value.modules).size !== value.modules.length) return false;
+  const selected = new Set(value.modules);
+  const requiredByProfile: Record<string, string[]> = { quick:["ruff"], standard:["ruff","pytest","pre-commit"], strict:["ruff","pytest","mypy","pre-commit"], custom:[] };
+  if (!requiredByProfile[value.profile].every(module => selected.has(module))) return false;
+  const dependencies: ReadonlyArray<readonly [string, readonly string[]]> = allModules?.map(module => [module.id, module.requiresModules] as const) ?? [["quarto",["jupyter"]],["pre-commit",["ruff"]]];
+  return dependencies.every(([id, required]) => !selected.has(id) || required.every(dependency => selected.has(dependency)));
 }
 
 function safePackageName(projectName: string): string {
@@ -155,7 +179,7 @@ function safePackageName(projectName: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9_]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  return value || "project";
+  return /^[0-9]/.test(value) ? `project_${value}` : value || "project";
 }
 
 function lastUriSegment(uri: vscode.Uri): string | undefined {

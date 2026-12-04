@@ -6,7 +6,7 @@ exports.validatePythonVersion = validatePythonVersion;
 exports.pythonMinor = pythonMinor;
 exports.pythonRequirement = pythonRequirement;
 const PROJECT_NAME_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-const PYTHON_VERSION_PATTERN = /^\d+\.\d+(?:\.\d+)?$/;
+const PYTHON_VERSION_PATTERN = /^3\.(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?$/;
 function validateProjectName(value) {
     const projectName = value.trim();
     if (!projectName) {
