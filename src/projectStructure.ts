@@ -75,7 +75,7 @@ export async function renderProjectStructure(root: vscode.Uri, options: ProjectO
   const tooling = tools.length ? `\nKonfiguracja narzędzi ${tools.map(tool=>tool.label).join(", ")} znajduje się w pyproject.toml;\nnie wymaga osobnego pliku konfiguracyjnego dla każdego narzędzia w root.\n` : "";
   const sections = ["Code and documentation","Environment and editor","Project configuration","Version control"]
     .filter(group=>groups.has(group)).map(group=>`### ${group}\n\n${groups.get(group)!.join("\n\n")}`);
-  return `## Project structure\n\n${sections.join("\n\n")}\n${roles}${tooling}\n### Why are these files in the project root?\n\nNarzędzia rozpoznają projekt po plikach w standardowych lokalizacjach.\nDlatego konfiguracja zostaje tutaj, a kod i dokumentacja mają osobne katalogi.\nManifest .python-project-creator.json jest konwencją naszego kreatora;\njego przeniesienie wymagałoby dostosowania obsługi istniejących projektów.\n`;
+  return `## Project structure\n\n${sections.join("\n\n")}\n${roles}${tooling}\n`;
 }
 
 const close = "<!-- /ppc:structure -->";
