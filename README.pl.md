@@ -1,0 +1,65 @@
+# Python Project Creator
+
+[Wersja angielska](README.md)
+
+Przygotuj projekt Python dopasowany do tego, co chcesz zrobić — od prostego
+skryptu po analizę danych i uczenie maszynowe.
+
+Kreator prowadzi Cię przez wybór ustawień, tworzy strukturę plików i pomaga
+przygotować środowisko. W projekcie znajdziesz również praktyczne przewodniki
+oraz opis, do czego służą poszczególne pliki.
+
+## Wybierz punkt startowy
+
+- Projekt minimalny — prosty projekt, który rozbudujesz według potrzeb.
+- Analiza danych — statystyka, przetwarzanie danych i wykresy.
+- Uczenie maszynowe — trenowanie i porównywanie modeli.
+- Marketing bayesowski — analizy marketingowe i modelowanie bayesowskie.
+- Biblioteka — własny pakiet Python do ponownego wykorzystania.
+
+Każdy punkt startowy można uzupełnić o dodatkowe funkcje i narzędzia.
+
+## Utwórz pierwszy projekt
+
+1. Otwórz paletę poleceń VS Code: Ctrl+Shift+P.
+2. Wybierz polecenie Python Project Creator: New Project.
+3. Przejdź przez kreator i zatwierdź proponowaną nazwę projektu.
+
+Wybierzesz lokalizację, szablon, wersję Pythona oraz menedżer zależności:
+uv albo Poetry. Możesz również włączyć Git, instalację pakietów i otwarcie
+projektu w nowym oknie.
+
+Brakujące narzędzia są instalowane po Twojej zgodzie.
+
+## Zacznij od małego projektu
+
+Gdy pojawi się potrzeba rozbudowy, uruchom polecenie
+Python Project Creator: Add Modules to Current Project.
+
+Do istniejącego projektu dodasz między innymi:
+
+- Jupyter — notatniki do eksperymentów i analiz.
+- Quarto — raporty łączące opis, kod i wyniki.
+- SQLAlchemy — dostęp do baz danych; sterowniki konkretnej bazy dodaje się osobno.
+- Ruff, pytest, mypy i pre-commit — formatowanie, testy i kontrolę jakości kodu.
+
+Kreator uwzględnia zależności między modułami i zachowuje Twoją ręczną
+konfigurację podczas rozbudowy projektu.
+
+## Poznaj swój projekt
+
+Plik README wyjaśnia, co znajduje się w projekcie. Krótkie przewodniki
+pokazują przydatne polecenia i podstawową obsługę wybranych narzędzi.
+
+Możesz zacząć od niewielkiego projektu i poznawać kolejne możliwości wtedy,
+gdy będą Ci potrzebne.
+
+## Więcej informacji
+
+Dokumentacja szczegółowa jest obecnie dostępna po angielsku:
+
+- [Obsługa kreatora, wymagania i moduły](docs/USER_GUIDE.md)
+- [Rozwój rozszerzenia i zakres weryfikacji](docs/DEVELOPMENT.md)
+
+Nazwy poleceń powyżej odpowiadają ich obecnym podpisom w VS Code.
+Sam interfejs kreatora jest obecnie angielski.
