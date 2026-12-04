@@ -497,8 +497,9 @@ test("nine-step wizard keeps editable generated name last and saves manager/prov
   assert.equal(result.pythonProvider, "existing");
   assert.equal(result.projectName, "python-project-minimal-05");
   assert.ok(titles.at(-1).includes("Step 9: Project name"));
-  assert.ok(titles.some((t) => t.includes("Step 5: Python manager")));
+  assert.ok(titles.some((t) => t.includes("Step 4: Python manager")));
   assert.equal(saved[0].pythonProvider, "existing");
+  assert.ok(titles.findIndex(t=>t.includes("Step 4: Python manager")) < titles.findIndex(t=>t.includes("Step 5: Project manager")));
 });
 
 test("Poetry reuses a managed interpreter already in its catalogue without a failing reinstall", async () => {

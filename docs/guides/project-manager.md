@@ -5,8 +5,8 @@ The wizard asks, in order:
 1. Project location
 2. Project template
 3. Python version
-4. Project manager
-5. Python manager
+4. Python manager
+5. Project manager
 6. Project setup
 7. Project capabilities
 8. Development tooling

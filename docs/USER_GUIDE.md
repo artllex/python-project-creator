@@ -13,9 +13,9 @@ Run Python Project Creator: New Project from the Command Palette.
    Bayesian Marketing or Package.
 3. Python version — enter a minor line such as 3.11 for its latest available
    patch, or an exact version such as 3.11.15.
-4. Project manager — choose uv, Poetry, PDM, Hatch or Conda for dependencies
+4. Python manager — choose uv, Poetry, PDM, Hatch, Conda or Existing Python.
+5. Project manager — choose uv, Poetry, PDM, Hatch or Conda for dependencies
    and the environment.
-5. Python manager — choose uv, Poetry, PDM, Hatch, Conda or Existing Python.
 6. Project setup — select Git initialisation, package installation and opening
    in a new VS Code window.
 7. Project capabilities — select Jupyter, Quarto and SQLAlchemy as needed.

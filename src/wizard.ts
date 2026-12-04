@@ -109,10 +109,15 @@ export async function runProjectWizard(
     }
   }
 
-  const manager = await vscode.window.showQuickPick(managers.map(id=>({label:managerLabel(id),id})),{title:"Python Project Creator — Step 4: Project manager",placeHolder:"Who manages dependencies and the project environment?",ignoreFocusOut:true});
-  if(!manager) return undefined;
-  const pythonSource = await choosePythonProvider(manager.id,createProjectTarget(parentUri),last.pythonProvider);
+  let pythonSource = await choosePythonProvider(undefined,createProjectTarget(parentUri),last.pythonProvider);
   if(!pythonSource) return undefined;
+  const manager = await vscode.window.showQuickPick(managers.map(id=>({label:managerLabel(id),id})),{title:"Python Project Creator — Step 5: Project manager",placeHolder:"Who manages dependencies and the project environment?",ignoreFocusOut:true});
+  if(!manager) return undefined;
+  if((pythonSource.provider === "conda") !== (manager.id === "conda")) {
+    const choice=await vscode.window.showWarningMessage("Conda must manage both Python and the project environment. Use Conda for both?",{modal:true},"Use Conda for both");
+    if(choice !== "Use Conda for both") return undefined;
+    pythonSource={provider:"conda",manager:"conda"};
+  } else pythonSource={...pythonSource,manager:manager.id};
 
   const initialActions = await chooseActions(last);
   if (!initialActions) {

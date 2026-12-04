@@ -4,7 +4,7 @@ import { managers, managerLabel } from "./tooling";
 import { isInterpreterPath } from "./pythonProviders";
 
 export async function choosePythonProvider(
-  manager: ProjectManager,
+  manager: ProjectManager | undefined,
   target: ProjectTarget,
   last?: PythonProvider,
 ): Promise<
@@ -31,12 +31,12 @@ export async function choosePythonProvider(
   ];
   items.sort((a, b) => (a.id === last ? -1 : b.id === last ? 1 : 0));
   const selected = await vscode.window.showQuickPick(items, {
-    title: "Python Project Creator — Step 5: Python manager",
+    title: "Python Project Creator — Step 4: Python manager",
     placeHolder: "Who installs or supplies the Python interpreter?",
     ignoreFocusOut: true,
   });
   if (!selected) return undefined;
-  if (selected.id === "conda" || manager === "conda") {
+  if (manager && (selected.id === "conda" || manager === "conda")) {
     if (selected.id !== "conda" || manager !== "conda") {
       const choice = await vscode.window.showWarningMessage(
         "Conda must manage both Python and the project environment. Use Conda for both?",
@@ -58,7 +58,7 @@ export async function choosePythonProvider(
           : "Enter the full path in the target environment.",
     });
     if (!executable?.trim()) return undefined;
-    return { provider: "existing", manager, executable: executable.trim() };
+    return { provider: "existing", manager: manager ?? "uv", executable: executable.trim() };
   }
-  return { provider: selected.id, manager };
+  return { provider: selected.id, manager: manager ?? "uv" };
 }
