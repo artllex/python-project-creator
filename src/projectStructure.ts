@@ -29,6 +29,15 @@ const folderPurposes: Record<string,string> = {
   models:"Zapisane modele i wyniki uczenia.",
 };
 
+function wrapText(text:string):string {
+  return text.split(" ").reduce((lines,word)=>{
+    const last=lines.length-1;
+    if (lines[last].length && lines[last].length + word.length + 1 > 78) lines.push(word);
+    else lines[last] += (lines[last] ? " " : "") + word;
+    return lines;
+  },[""]).join("\n");
+}
+
 export async function renderProjectStructure(root: vscode.Uri, options: ProjectOptions): Promise<string> {
   const candidates = [...entries];
   const folders = new Set([...options.template.folders, ...options.modules.flatMap(module => module.folders)]
@@ -54,14 +63,14 @@ export async function renderProjectStructure(root: vscode.Uri, options: ProjectO
       (typeof (info as unknown as {isDirectory?:()=>boolean}).isDirectory === "function" &&
        (info as unknown as {isDirectory:()=>boolean}).isDirectory());
     const label = entry.path + (directory ? "/" : "");
-    const line = `- **[\`${label}\`](${entry.path})** — ${entry.purpose}`;
+    const line = `${label}\n${wrapText(entry.purpose)}`;
     rows.push(line);
     const group = groupFor(entry.path);
     groups.set(group,[...(groups.get(group) ?? []),line]);
   }
   const roles = ["pyproject.toml","poetry.lock","poetry.toml"].every(name =>
-    rows.some(row => row.includes(`[\`${name}\`]`)))
-    ? "\n**Trzy różne role:** pyproject.toml określa wymagania projektu; poetry.lock zapisuje\ndokładne wersje bibliotek; poetry.toml określa sposób pracy Poetry.\n" : "";
+    rows.some(row => row.startsWith(name + "\n")))
+    ? "\nTrzy różne role: pyproject.toml określa wymagania projektu; poetry.lock zapisuje\ndokładne wersje bibliotek; poetry.toml określa sposób pracy Poetry.\n" : "";
   const tools = options.modules.filter(module => ["ruff","pytest","mypy"].includes(module.id));
   const tooling = tools.length ? `\nKonfiguracja narzędzi ${tools.map(tool=>tool.label).join(", ")} znajduje się w pyproject.toml;\nnie wymaga osobnego pliku konfiguracyjnego dla każdego narzędzia w root.\n` : "";
   const sections = ["Kod i dokumentacja","Środowisko i edytor","Konfiguracja projektu","Historia zmian"]
@@ -72,25 +81,47 @@ export async function renderProjectStructure(root: vscode.Uri, options: ProjectO
 const close = "<!-- /ppc:structure -->";
 const digest = (body:string):string => createHash("sha256").update(body).digest("hex");
 
-// Only an unchanged generated block is replaced. Everything outside the block
-// and a manually edited block remain user-owned.
-export function mergeStructureReadme(current:string, body:string):string {
-  const start = /<!-- ppc:structure sha256=([a-f0-9]{64}) -->\r?\n/.exec(current);
-  const block = `<!-- ppc:structure sha256=${digest(body)} -->\n${body}${close}`;
-  if (!start) {
-    if (current.includes("<!-- ppc:structure")) return current;
-    return current.trimEnd() + "\n\n" + block + "\n";
+export function mergeStructureReadme(current:string, body:string, previous?:string):string {
+  // Migrate old generated comments only when their original content is intact.
+  const legacy = /<!-- ppc:structure sha256=([a-f0-9]{64}) -->\r?\n/.exec(current);
+  if (legacy) {
+    const end = current.indexOf(close,legacy.index + legacy[0].length);
+    if (end < 0) return current;
+    const old = current.slice(legacy.index + legacy[0].length,end).replace(/\r\n/g,"\n");
+    if (digest(old) !== legacy[1]) return current;
+    return current.slice(0,legacy.index) + body + current.slice(end + close.length);
   }
-  const end = current.indexOf(close,start.index + start[0].length);
-  if (end < 0) return current;
-  const previous = current.slice(start.index + start[0].length,end).replace(/\r\n/g,"\n");
-  if (digest(previous) !== start[1]) return current;
-  return current.slice(0,start.index) + block + current.slice(end + close.length);
+  if (previous) {
+    // Normalize only for matching: preserve the rest of the user's document.
+    const old = current.includes("\r\n") ? previous.replace(/\r?\n/g,"\r\n") : previous;
+    const start = current.indexOf(old);
+    if (start < 0 || current.indexOf(old,start + old.length) >= 0) return current;
+    return current.slice(0,start) + body + current.slice(start + old.length);
+  }
+  if (current.includes("<!-- ppc:structure") || current.includes("## Struktura projektu")) return current;
+  return current.trimEnd() + "\n\n" + body;
 }
 
 export async function updateProjectStructure(root:vscode.Uri, options:ProjectOptions):Promise<void> {
   const uri = vscode.Uri.joinPath(root,"README.md");
+  const stateDirectory = vscode.Uri.joinPath(root,".vscode");
+  const stateUri = vscode.Uri.joinPath(stateDirectory,".python-project-creator-readme.json");
   const current = await uriExists(uri) ? await readText(uri) : `# ${options.projectName}\n`;
-  const updated = mergeStructureReadme(current,await renderProjectStructure(root,options));
+  let previous: string | undefined;
+  if (await uriExists(stateUri)) {
+    const state: unknown = JSON.parse(await readText(stateUri));
+    if (typeof state !== "object" || state === null ||
+        (state as {schemaVersion?:unknown}).schemaVersion !== 1 ||
+        typeof (state as {body?:unknown}).body !== "string") {
+      throw new Error("Invalid README generation state; README was not changed.");
+    }
+    previous = (state as {body:string}).body;
+  }
+  const body = await renderProjectStructure(root,options);
+  const updated = mergeStructureReadme(current,body,previous);
   if (updated !== current) await writeText(uri,updated);
+  if (updated !== current || (!previous && updated.includes(body))) {
+    await vscode.workspace.fs.createDirectory(stateDirectory);
+    await writeText(stateUri,JSON.stringify({schemaVersion:1,body},null,2)+"\n");
+  }
 }

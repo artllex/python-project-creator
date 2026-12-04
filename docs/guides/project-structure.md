@@ -44,3 +44,5 @@ idempotencją, CRLF i zachowaniem ręcznych zmian README.
 npm run test:host: PASS na Windows i WSL UNC w rzeczywistym hoście VS Code.
 README istniejącego przykładu minimal-1 odświeżono bez ponownego tworzenia
 projektu ani reinstalacji pakietów.
+
+Źródło README jest zwykłym tekstem z prostymi nagłówkami. Opisy nie używają tabel, ozdobnych linków ani pogrubień. Stan ostatnio wygenerowanej sekcji przechowywany jest poza README, w .vscode/.python-project-creator-readme.json. Poprzedni format z komentarzem i hashem jest migrowany tylko wtedy, gdy treść nie została ręcznie zmieniona.

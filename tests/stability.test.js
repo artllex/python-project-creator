@@ -220,20 +220,32 @@ test('README structure describes only existing files, expands with modules and p
     const target=await createProjectFiles(options,'3.11.15',undefined);const base=target.projectPath;
     const read=()=>fs.readFile(path.join(base,'README.md'),'utf8');
     let text=await read();assert.match(text,/Struktura projektu/);
-    assert.match(text,/\[`pyproject.toml`\]/);assert.doesNotMatch(text,/\[`(?:poetry.lock|.venv\/|_quarto.yml|tests\/)`\]/);
+    assert.match(text,/^pyproject.toml$/m);assert.doesNotMatch(text,/^(?:poetry.lock|.venv\/|_quarto.yml|tests\/)$/m);
     await fs.mkdir(path.join(base,'.venv'));await fs.writeFile(path.join(base,'poetry.lock'),'# test');await fs.writeFile(path.join(base,'poetry.toml'),'[virtualenvs]\nin-project = true');
     await fs.writeFile(path.join(base,'README.md'),'My introduction\n'+text+'\nMy footer\n');
     await updateProjectStructure(target.projectUri,options);text=await read();
-    assert.match(text,/\[`poetry.lock`\]/);assert.match(text,/\[`.venv\/`\]/);assert.match(text,/Trzy różne role/);
+    assert.match(text,/^poetry.lock$/m);assert.match(text,/^.venv\/$/m);assert.match(text,/Trzy różne role/);
     assert.ok(text.startsWith('My introduction'));assert.ok(text.endsWith('My footer\n'));
     await updateProjectStructure(target.projectUri,options);assert.equal(await read(),text);
     const manifest=parseManifest(await fs.readFile(path.join(base,'.python-project-creator.json'),'utf8'));
     const expanded={...options,modules:resolveModuleDependencies(['pytest','ruff','quarto'],modules)};
     await updateGeneratedProject(target,manifest,expanded,expanded.modules.map(m=>m.id),undefined,false);
-    text=await read();assert.match(text,/\[`tests\/`\]/);assert.match(text,/\[`_quarto.yml`\]/);assert.match(text,/\[`notebooks\/`\]/);
+    text=await read();assert.match(text,/^tests\/$/m);assert.match(text,/^_quarto.yml$/m);assert.match(text,/^notebooks\/$/m);
     const manual=text.replace('Kod źródłowy Twojej aplikacji','Mój ręcznie zmieniony opis aplikacji');
     await fs.writeFile(path.join(base,'README.md'),manual);await updateProjectStructure(target.projectUri,expanded);assert.equal(await read(),manual);
     const crlf=mergeStructureReadme('# Demo\n','## Structure\ntext\n').replace(/\n/g,'\r\n');
-    assert.match(mergeStructureReadme(crlf,'## Structure\nupdated\n'),/updated/);
+    assert.match(mergeStructureReadme(crlf,'## Structure\nupdated\n','## Structure\ntext\n'),/updated/);
   }finally{await fs.rm(root,{recursive:true,force:true});}
+});
+
+test('README migrates intact legacy blocks and preserves edited legacy content',()=>{
+ const crypto=require('node:crypto');
+ const body='## Struktura projektu\nOld description\n';
+ const hash=crypto.createHash('sha256').update(body).digest('hex');
+ const legacy='# Demo\n\n<!-- ppc:structure sha256='+hash+' -->\n'+body+'<!-- /ppc:structure -->\nFooter\n';
+ const updated=mergeStructureReadme(legacy,'## Struktura projektu\nPlain description\n');
+ assert.doesNotMatch(updated,/<!--|sha256|\*\*/);
+ assert.match(updated,/Plain description/);assert.ok(updated.endsWith('Footer\n'));
+ const edited=legacy.replace('Old description','My manual description');
+ assert.equal(mergeStructureReadme(edited,'replacement'),edited);
 });

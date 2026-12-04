@@ -39,7 +39,7 @@ export function renderReadme(
   }
 
   const commands = optionalCommands.length
-    ? `\nUseful commands:\n\n\`\`\`bash\n${optionalCommands.join("\n")}\n\`\`\`\n`
+    ? `\nUseful commands:\n\n${optionalCommands.join("\n")}\n`
     : "";
 
   return `# ${options.projectName}
@@ -60,14 +60,12 @@ ${moduleList}
 
 Install or synchronise dependencies:
 
-\`\`\`bash
 poetry install
-\`\`\`
 
 ## Project guides
 
-See [the generated quick-reference guides](docs/guides/README.md) for Poetry,
-uv, VS Code and every selected project module.
+Guides for Poetry, uv, VS Code and selected modules:
+docs/guides/README.md
 ${commands}`;
 }
 
