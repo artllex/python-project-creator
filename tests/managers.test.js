@@ -1008,3 +1008,13 @@ test("project interpreter selection repairs missing choice and preserves valid m
     await fs.rm(root, { recursive: true, force: true });
   }
 });
+
+test('Existing Python stays first, followed by uv and the fixed manager order',async()=>{
+ const original=mockVscode.window.showQuickPick;
+ try {
+   for(const last of [undefined,'conda','hatch','uv','existing']) {
+     mockVscode.window.showQuickPick=async items=>{assert.deepEqual(items.map(item=>item.id),['existing','uv','poetry','pdm','hatch','conda']);return undefined;};
+     assert.equal(await choosePythonProvider(undefined,{kind:'windows'},last),undefined);
+   }
+ }finally{mockVscode.window.showQuickPick=original;}
+});

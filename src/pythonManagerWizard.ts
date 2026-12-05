@@ -13,6 +13,12 @@ export async function choosePythonProvider(
   | undefined
 > {
   const items = [
+    {
+      label: "Existing Python",
+      id: "existing" as PythonProvider,
+      description:
+        "Use an interpreter already installed in the target environment",
+    },
     ...managers.map((id) => ({
       label: managerLabel(id),
       id: id as PythonProvider,
@@ -23,14 +29,8 @@ export async function choosePythonProvider(
             ? "Download Python (Poetry marks this feature experimental)"
             : "Download and manage Python versions",
     })),
-    {
-      label: "Existing Python",
-      id: "existing" as PythonProvider,
-      description:
-        "Use an interpreter already installed in the target environment",
-    },
+
   ];
-  items.sort((a, b) => (a.id === last ? -1 : b.id === last ? 1 : 0));
   const selected = await vscode.window.showQuickPick(items, {
     title: "Python Project Creator — Step 4: Python manager",
     placeHolder: "Who installs or supplies the Python interpreter?",

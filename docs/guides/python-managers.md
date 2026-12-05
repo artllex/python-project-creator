@@ -79,3 +79,6 @@ separate selections. Use toolPaths for persistent configuration.
 
 When Conda is selected as Python manager, it is also selected as Project manager.
 The Project manager question is skipped; the Conda option explains both roles.
+
+Existing Python is always the first Python manager option, followed by uv,
+Poetry, PDM, Hatch and Conda. Remembered choices do not reorder this list.

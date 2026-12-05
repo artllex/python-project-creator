@@ -39,6 +39,11 @@ const vscode = __importStar(require("vscode"));
 const tooling_1 = require("./tooling");
 async function choosePythonProvider(manager, target, last) {
     const items = [
+        {
+            label: "Existing Python",
+            id: "existing",
+            description: "Use an interpreter already installed in the target environment",
+        },
         ...tooling_1.managers.map((id) => ({
             label: (0, tooling_1.managerLabel)(id),
             id: id,
@@ -48,13 +53,7 @@ async function choosePythonProvider(manager, target, last) {
                     ? "Download Python (Poetry marks this feature experimental)"
                     : "Download and manage Python versions",
         })),
-        {
-            label: "Existing Python",
-            id: "existing",
-            description: "Use an interpreter already installed in the target environment",
-        },
     ];
-    items.sort((a, b) => (a.id === last ? -1 : b.id === last ? 1 : 0));
     const selected = await vscode.window.showQuickPick(items, {
         title: "Python Project Creator — Step 4: Python manager",
         placeHolder: "Who installs or supplies the Python interpreter?",
