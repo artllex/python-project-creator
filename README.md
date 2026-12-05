@@ -26,7 +26,8 @@ Each starting point can be extended with additional capabilities and tools.
 3. Follow the wizard and confirm the suggested project name.
 
 Choose a location, template and Python version. Select uv, Poetry, PDM, Hatch
-or Conda to manage your project, then choose who supplies Python — including
+or Conda to supply Python, or select an existing interpreter. Then choose the
+project manager. Existing Python lets you use
 an interpreter you already have. You can also initialise Git, install packages
 and open the project in a new window.
 

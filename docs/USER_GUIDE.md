@@ -118,7 +118,9 @@ conda-forge channel; PyPI fallback requires approval.
 
 README contains a modular explanation of existing project files. Practical
 guides are in docs/guides, including guides for the selected manager, Python,
-VS Code and selected modules. Existing guides and hand-edited README content
+VS Code and selected modules. Each project also receives project-creator.md and
+a guide for its template. ML and Bayesian Marketing include the Data Science
+guide too. Package explains build, twine checks and intentional TestPyPI upload. Existing guides and hand-edited README content
 are preserved. A manually edited structure section is not replaced automatically.
 
 When Conda is selected as Python manager, it is also selected as Project manager.

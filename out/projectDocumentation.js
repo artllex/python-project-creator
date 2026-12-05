@@ -42,12 +42,12 @@ const filePlan_1 = require("./filePlan");
 const projectStructure_1 = require("./projectStructure");
 const GUIDE_INDEX_LINK = "docs/guides/README.md";
 async function createProjectDocumentation(rootUri, options, includeGit, io = filePlan_1.workspaceAccess) {
-    const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit, options.projectManager ?? "poetry", options.pythonProvider ?? "uv");
+    const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit, options.projectManager ?? "poetry", options.pythonProvider ?? "uv", options.template.id);
     await writeGuides(rootUri, options, ids, true, io);
     await (0, projectStructure_1.updateProjectStructure)(rootUri, options, io);
 }
 async function updateProjectDocumentation(rootUri, options, includeGit, io = filePlan_1.workspaceAccess) {
-    const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit, options.projectManager ?? "poetry", options.pythonProvider ?? "uv");
+    const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit, options.projectManager ?? "poetry", options.pythonProvider ?? "uv", options.template.id);
     await writeGuides(rootUri, options, ids, false, io);
     await ensureReadmeGuideLink(rootUri, io);
     await (0, projectStructure_1.updateProjectStructure)(rootUri, options, io);

@@ -18,6 +18,42 @@ const MODULE_GUIDE_ORDER = [
     "pre-commit",
 ];
 const GUIDE_DESCRIPTORS = {
+    "template-minimal": {
+        id: "template-minimal",
+        fileName: "template-minimal.md",
+        title: "Minimal",
+        summary: "Practical workflow for this project.",
+    },
+    "template-data-science": {
+        id: "template-data-science",
+        fileName: "template-data-science.md",
+        title: "Data Science",
+        summary: "Practical workflow for this project.",
+    },
+    "template-machine-learning": {
+        id: "template-machine-learning",
+        fileName: "template-machine-learning.md",
+        title: "Machine Learning",
+        summary: "Practical workflow for this project.",
+    },
+    "template-bayesian-marketing": {
+        id: "template-bayesian-marketing",
+        fileName: "template-bayesian-marketing.md",
+        title: "Bayesian Marketing",
+        summary: "Practical workflow for this project.",
+    },
+    "template-package": {
+        id: "template-package",
+        fileName: "template-package.md",
+        title: "Package",
+        summary: "Practical workflow for this project.",
+    },
+    "project-creator": {
+        id: "project-creator",
+        fileName: "project-creator.md",
+        title: "Using Python Project Creator",
+        summary: "Practical workflow for this project.",
+    },
     pdm: {
         id: "pdm",
         fileName: "pdm.md",
@@ -115,9 +151,24 @@ const GUIDE_DESCRIPTORS = {
         summary: "Install and run the generated Git hooks.",
     },
 };
-function guideIdsForProject(moduleIds, includeGit, manager = "poetry", provider = "uv") {
+function guideIdsForProject(moduleIds, includeGit, manager = "poetry", provider = "uv", templateId) {
     const selected = new Set(moduleIds);
+    const domainGuides = [];
+    if (templateId &&
+        [
+            "minimal",
+            "data-science",
+            "machine-learning",
+            "bayesian-marketing",
+            "package",
+        ].includes(templateId)) {
+        if (["machine-learning", "bayesian-marketing"].includes(templateId))
+            domainGuides.push("template-data-science");
+        domainGuides.push(("template-" + templateId));
+    }
     return [
+        "project-creator",
+        ...domainGuides,
         ...CORE_GUIDE_IDS.map((id) => id === "poetry"
             ? (manager === "uv" ? "uv-project" : manager)
             : id === "uv-python" && provider !== "uv"

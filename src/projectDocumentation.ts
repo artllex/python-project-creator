@@ -26,6 +26,7 @@ export async function createProjectDocumentation(
     includeGit,
     options.projectManager ?? "poetry",
     options.pythonProvider ?? "uv",
+    options.template.id,
   );
   await writeGuides(rootUri, options, ids, true, io);
   await updateProjectStructure(rootUri, options, io);
@@ -42,6 +43,7 @@ export async function updateProjectDocumentation(
     includeGit,
     options.projectManager ?? "poetry",
     options.pythonProvider ?? "uv",
+    options.template.id,
   );
   await writeGuides(rootUri, options, ids, false, io);
   await ensureReadmeGuideLink(rootUri, io);

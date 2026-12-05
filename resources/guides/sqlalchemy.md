@@ -14,7 +14,9 @@ engine = create_engine("sqlite:///example.db")
 
 with engine.begin() as connection:
     connection.execute(text("CREATE TABLE IF NOT EXISTS demo (value INTEGER)"))
-    connection.execute(text("INSERT INTO demo (value) VALUES (:value)"), {"value": 1})
+    connection.execute(
+        text("INSERT INTO demo (value) VALUES (:value)"), {"value": 1}
+    )
 
 with engine.connect() as connection:
     rows = connection.execute(text("SELECT value FROM demo")).all()

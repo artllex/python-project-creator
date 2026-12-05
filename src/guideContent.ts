@@ -10,6 +10,12 @@ import { pythonGuide, GuideOptions } from "./managerGuideContent";
 import type { ModuleId } from "./models";
 
 export type GuideId =
+  | "project-creator"
+  | "template-minimal"
+  | "template-data-science"
+  | "template-machine-learning"
+  | "template-bayesian-marketing"
+  | "template-package"
   | "uv-project"
   | "pdm"
   | "hatch"
@@ -40,6 +46,43 @@ const MODULE_GUIDE_ORDER: ModuleId[] = [
 ];
 
 const GUIDE_DESCRIPTORS: Record<GuideId, GuideDescriptor> = {
+  "template-minimal": {
+    id: "template-minimal",
+    fileName: "template-minimal.md",
+    title: "Minimal",
+    summary: "Practical workflow for this project.",
+  },
+  "template-data-science": {
+    id: "template-data-science",
+    fileName: "template-data-science.md",
+    title: "Data Science",
+    summary: "Practical workflow for this project.",
+  },
+  "template-machine-learning": {
+    id: "template-machine-learning",
+    fileName: "template-machine-learning.md",
+    title: "Machine Learning",
+    summary: "Practical workflow for this project.",
+  },
+  "template-bayesian-marketing": {
+    id: "template-bayesian-marketing",
+    fileName: "template-bayesian-marketing.md",
+    title: "Bayesian Marketing",
+    summary: "Practical workflow for this project.",
+  },
+  "template-package": {
+    id: "template-package",
+    fileName: "template-package.md",
+    title: "Package",
+    summary: "Practical workflow for this project.",
+  },
+  "project-creator": {
+    id: "project-creator",
+    fileName: "project-creator.md",
+    title: "Using Python Project Creator",
+    summary: "Practical workflow for this project.",
+  },
+
   pdm: {
     id: "pdm",
     fileName: "pdm.md",
@@ -143,9 +186,27 @@ export function guideIdsForProject(
   includeGit: boolean,
   manager: import("./models").ProjectManager = "poetry",
   provider: import("./models").PythonProvider = "uv",
+  templateId?: string,
 ): GuideId[] {
   const selected = new Set(moduleIds);
+  const domainGuides: GuideId[] = [];
+  if (
+    templateId &&
+    [
+      "minimal",
+      "data-science",
+      "machine-learning",
+      "bayesian-marketing",
+      "package",
+    ].includes(templateId)
+  ) {
+    if (["machine-learning", "bayesian-marketing"].includes(templateId))
+      domainGuides.push("template-data-science");
+    domainGuides.push(("template-" + templateId) as GuideId);
+  }
   return [
+    "project-creator",
+    ...domainGuides,
     ...CORE_GUIDE_IDS.map((id) =>
       id === "poetry"
         ? ((manager === "uv" ? "uv-project" : manager) as GuideId)

@@ -1,0 +1,55 @@
+# Using Python Project Creator
+
+## Create a project
+
+In VS Code, run Python Project Creator: New Project. Select location, template,
+Python version, Python manager, project manager, setup actions, capabilities,
+development tooling and finally the editable project name. Conda supplies both
+manager roles and skips the second manager question.
+
+The Python manager supplies the interpreter. The project manager owns the
+project environment and dependencies. Existing Python accepts a full interpreter
+path. Tools in Windows and WSL are independent; SSH/cloud targets are not yet
+supported by the creator.
+
+## Extend this project
+
+Open the project root and run Python Project Creator: Add Modules to Current
+Project. Choose missing modules, then installation or files only. Required modules
+are included automatically. Add Modules preserves the recorded Python patch,
+existing constraints, manual settings and edited guides. It does not change the
+project manager or convert the domain template.
+
+A compatible PEP 621 project without a manifest can be adopted after consent.
+Review detected modules, manager and interpreter before proceeding. Reconcile
+conflicting pins instead of removing the manifest to bypass checks.
+
+## Files only
+
+This skips project-package installation, not every environment operation.
+The creator may still obtain Python, create the environment and produce a lock.
+Hatch defers locking because that operation also installs packages. Conda's
+snapshot describes installed packages, not the skipped dependencies.
+Use your manager guide when ready to install.
+
+## Tools and consent
+
+Run Python Project Creator: Configure Tool Installation to choose uv-based or
+direct installation of missing manager CLIs. Existing tools are reused.
+Direct installation of the manager is separate from the backend it uses for
+project synchronization. Conda distribution installation is not automated.
+Git, Quarto and extension-installation prompts depend on selected features.
+
+## Diagnose a problem
+
+Open View > Output and select Python Project Creator. Inspect the failed command
+and target environment. A malformed configuration stops updates. Review any
+reported conflicting or unrecovered file before retrying. Do not share logs
+containing credentials. Workspace Trust is required to execute commands.
+
+If the interpreter is missing, recreate the environment using its manager guide,
+then run Python Project Creator: Use Project Interpreter. A deliberately selected
+existing interpreter is preserved unless you request a forced selection.
+
+For adopted projects, retain the existing layout. Template guides describe the
+generated layout; adapt example paths to the adopted project when necessary.

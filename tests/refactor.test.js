@@ -173,6 +173,7 @@ const {
 
 test("project guides include core tools and selected modules in stable order", () => {
   assert.deepEqual(guideIdsForProject(["quarto", "jupyter", "ruff"], true), [
+    "project-creator",
     "poetry",
     "uv-python",
     "vscode",
@@ -207,4 +208,35 @@ test("tool guides contain executable quick-reference commands", () => {
   assert.match(quarto, /quarto render/);
   assert.match(quarto, /quarto check jupyter/);
   assert.match(preCommit, /pre-commit run --all-files/);
+});
+
+test("all template guides render for every manager and inherited DS guides are included", () => {
+  const { guideDescriptor } = require("../out/guideContent");
+  for (const template of [
+    "minimal",
+    "data-science",
+    "machine-learning",
+    "bayesian-marketing",
+    "package",
+  ]) {
+    for (const manager of ["uv", "poetry", "pdm", "hatch", "conda"]) {
+      const ids = guideIdsForProject([], false, manager, manager, template);
+      assert.ok(ids.includes("template-" + template));
+      if (["machine-learning", "bayesian-marketing"].includes(template))
+        assert.ok(ids.includes("template-data-science"));
+      const index = renderGuideIndex("demo", ids);
+      for (const id of ids) {
+        const body = renderGuide(id, {
+          projectName: "demo",
+          packageName: "demo",
+          pythonVersion: "3.11",
+          projectManager: manager,
+          pythonProvider: manager,
+        });
+        assert.doesNotMatch(body, /\{\{\w+\}\}/);
+        assert.match(body, /^# /);
+        assert.ok(index.includes(guideDescriptor(id).fileName));
+      }
+    }
+  }
 });

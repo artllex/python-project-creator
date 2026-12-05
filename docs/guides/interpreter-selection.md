@@ -2,59 +2,62 @@
 
 ## Existing Python
 
-Choose Existing Python in the Python manager step. On Windows choose Browse
-and select python.exe, or enter its full path. The Python version request must
-match that interpreter. The selected project manager still creates a separate
-local environment; the supplied interpreter is not used as a package destination.
+Choose Existing Python in the Python manager step. Type or paste the full path
+into the input field and press Enter. On Windows, Browse below the field opens
+a file picker. Matching detected installations can also be selected from the list.
+For WSL, enter a Linux path belonging to the selected distribution.
 
-For the current manual test, use Python 3.11 and the existing Hatch interpreter:
+Examples of path shapes, not installation locations to copy blindly:
 
-    C:\Users\arkad\AppData\Local\hatch\pythons\3.11\python\python.exe
+- Windows: C:/Python/python.exe
+- WSL: /usr/bin/python3
 
-Choose Project manager PDM, Minimal and Standard, install packages and Git.
-Name the project python-project-minimal-existing-pdm. Check that the manifest
-records pythonProvider=existing and that .venv uses the same resolved version.
-The source interpreter and the project's .venv interpreter should be different paths.
+The requested Python version must match the selected executable. The project
+manager creates a separate project environment; it does not install project
+libraries into the supplied source interpreter. The manifest records the exact
+resolved version and source path. Add Modules retains this pin.
 
-## Conda program selection
+## Conda executable
 
-Conda executable means conda.exe, not python.exe. Windows offers detected
-installations from configured paths, CONDA_EXE, common installation directories
-and the extension's isolated test Miniforge when present. Browse locates any
-other installation. A Linux path in the selected distribution is entered for WSL.
-Cancellation stops selection; a chosen executable is verified before use.
+Conda executable means conda.exe or bin/conda, not python.exe. Windows offers
+detected installations from configured paths, CONDA_EXE and common installation
+directories. Enter a full path or choose Browse for another installation.
+For WSL, enter its Linux executable path. The selected program is verified and
+reused within the extension session. For persistent paths use toolPaths in
+Extension Settings, keyed by windows.conda or wsl.DISTRO.conda.
+
+Choosing Conda as Python manager also selects it as project manager and skips
+the second manager question. Windows and each WSL distribution are independent.
 
 ## VS Code interpreter
 
-Generated settings point python.defaultInterpreterPath at the .venv or .conda
-directory. This is the documented folder form supported by the Python extension.
-For Conda, the selected conda executable is also supplied as python.condaPath.
-When a recognized local Windows project starts with a missing/invalid active
-interpreter, the creator tries the public Python environment API to select the
-project interpreter. A valid manual selection is preserved. WSL relies on its
-remote Python extension and generated settings; automatic local API repair is
-not applied to a remote interpreter.
+Generated settings point python.defaultInterpreterPath at .venv or .conda.
+Conda's executable is also supplied as python.condaPath. For a recognized local
+Windows project with a missing active interpreter, the creator tries the public
+Python environment API. An existing manual selection is preserved. If that API
+is unavailable, the Output panel reports it rather than claiming success.
 
-For a previously cached choice, run:
+Run Python Project Creator: Use Project Interpreter to explicitly select the
+project environment. If the Python extension still reports a problem, run
+Python: Select Interpreter and select the actual environment executable:
 
-    Python Project Creator: Use Project Interpreter
+- Windows virtualenv: .venv/Scripts/python.exe
+- Windows Conda: .conda/python.exe
+- WSL: .venv/bin/python or .conda/bin/python
 
-If the Python extension still reports an invalid interpreter, use Python:
-Select Interpreter and choose .venv/Scripts/python.exe or .conda/python.exe.
-Changing defaultInterpreterPath alone does not reset an already cached selection.
-The creator does not edit VS Code's private state databases or disable warnings.
+Check that this executable runs and that its version matches .python-version.
+Recreate a missing environment using the selected manager guide. Changing
+defaultInterpreterPath alone does not reset a cached active selection.
 
-## Validation and remaining check
+For WSL, open through Remote WSL and use its Python extension. Local automatic
+API repair is not applied to a remote interpreter. SSH and cloud backends are
+planned separately and are not currently supported by the creator.
 
-56 regression tests passed, including file browsing, detected entries, WSL
-typed paths, cancellation, generated settings, API repair of a missing selection
-and preservation of a valid manual choice. The real VS Code host test passed.
-These do not prove the absence of the user's intermittent Python-extension popup;
-that requires a fresh project-window check with the user's installed extensions.
+The creator does not edit VS Code's private databases or disable warnings.
+Test evidence and remaining GUI checks are in
+[the documentation and stability report](../DOCUMENTATION_AND_STABILITY.md).
 
-Known generated interpreter settings were updated in the six projects under
-C:\python creator\tests. Backups are under .runtime-tests/settings-backups in
-the extension repository. Other setting values and source files were preserved.
+## References
 
-https://code.visualstudio.com/docs/python/settings-reference
-https://github.com/microsoft/vscode-python/blob/main/pythonExtensionApi/src/main.ts
+- [Python settings](https://code.visualstudio.com/docs/python/settings-reference)
+- [Python extension API](https://github.com/microsoft/vscode-python/blob/main/pythonExtensionApi/src/main.ts)
