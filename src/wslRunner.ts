@@ -90,7 +90,12 @@ wait "$!"
             "--",
             groupFile,
           ],
-          { output, timeoutMs: 4000, stdin: 'for attempt in $(seq 1 40); do if [ -s "$1" ]; then group=$(cat "$1"); kill -KILL -- "-$group" 2>/dev/null || true; exit 0; fi; sleep 0.05; done' },
+          {
+            output,
+            timeoutMs: 4000,
+            stdin:
+              'for attempt in $(seq 1 40); do if [ -s "$1" ]; then group=$(cat "$1"); kill -KILL -- "-$group" 2>/dev/null || true; exit 0; fi; sleep 0.05; done',
+          },
         );
       },
       output,

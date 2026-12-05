@@ -18,3 +18,5 @@ foreach($manager in @('uv','poetry','pdm','hatch','conda')) {
   Write-Output "RESULT $label $manager / $provider : $success"
  }
 }
+
+if (@($results | Where-Object status -ne 'passed').Count -gt 0) { throw 'Some manager combinations failed. Inspect the result JSON and logs.' }

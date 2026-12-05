@@ -28,14 +28,21 @@ exports.run = async function () {
     const cancel = "workbench.action.closeQuickOpen";
     assert.ok(commands.includes(accept));
     assert.ok(commands.includes(cancel));
-    const accepted = chooseExecutable({kind:"wsl",distroName:"Ubuntu-22.04"},"PPC picker acceptance test",["/usr/bin/python3"]);
-    await new Promise(resolve=>setTimeout(resolve,200));
+    const accepted = chooseExecutable(
+      { kind: "wsl", distroName: "Ubuntu-22.04" },
+      "PPC picker acceptance test",
+      ["/usr/bin/python3"],
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
     await vscode.commands.executeCommand(accept);
-    assert.equal(await accepted,"/usr/bin/python3");
-    const cancelled = chooseExecutable({kind:"windows"},"PPC picker cancellation test");
-    await new Promise(resolve=>setTimeout(resolve,200));
+    assert.equal(await accepted, "/usr/bin/python3");
+    const cancelled = chooseExecutable(
+      { kind: "windows" },
+      "PPC picker cancellation test",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
     await vscode.commands.executeCommand(cancel);
-    assert.equal(await cancelled,undefined);
+    assert.equal(await cancelled, undefined);
     const { loadModules } = require("../out/moduleRepository");
     const { loadTemplates } = require("../out/templateRepository");
     const { createProjectFiles } = require("../out/projectFiles");
@@ -218,7 +225,7 @@ exports.run = async function () {
           checks: [
             "five manager file-generation paths",
             "extension activation",
-        "real QuickPick acceptance and cancellation",
+            "real QuickPick acceptance and cancellation",
             "three registered commands",
             "actual workspace.fs creation",
             "add all seven modules",

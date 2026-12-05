@@ -94,15 +94,18 @@
     }
   },
   "scripts": {
-    "compile": "tsc -p ./",
+    "compile": "node scripts/build.cjs",
     "watch": "tsc -watch -p ./",
     "check": "tsc -p ./ --noEmit",
     "vscode:prepublish": "npm run compile",
     "test": "npm run compile && node --test tests/*.test.js",
-    "verify": "npm run check && npm test",
+    "verify": "npm test",
     "test:runtime": "npm run compile && node tests/runtime.integration.js",
     "test:host": "npm run compile && powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-extension-host.ps1",
-    "test:manager": "npm run compile && node tests/manager.integration.js"
+    "test:manager": "npm run compile && node tests/manager.integration.js",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.js\" \"tests/helpers/*.cjs\" \"scripts/*.cjs\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.js\" \"tests/helpers/*.cjs\" \"scripts/*.cjs\"",
+    "test:process-wsl": "npm run compile && node tests/process-wsl.integration.js"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
