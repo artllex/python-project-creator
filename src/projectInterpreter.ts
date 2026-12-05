@@ -38,12 +38,18 @@ export async function useProjectInterpreter(
       }>("ms-python.python");
       if (!extension) continue;
       const api = await extension.activate();
-      const active = api.environments?.getActiveEnvironmentPath(
+      if (!api.environments) {
+        output.appendLine(
+          "Python environment selection API is unavailable; use Python: Select Interpreter.",
+        );
+        continue;
+      }
+      const active = api.environments.getActiveEnvironmentPath(
         folder.uri,
       )?.path;
       if (!force && active && (await uriExists(vscode.Uri.file(active))))
         continue;
-      await api.environments?.updateActiveEnvironmentPath(
+      await api.environments.updateActiveEnvironmentPath(
         executable,
         folder.uri,
       );

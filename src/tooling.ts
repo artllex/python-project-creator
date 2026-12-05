@@ -3,7 +3,7 @@ import * as vscode from "vscode";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { ProcessResult, ProjectManager, ProjectTarget } from "./models";
-import { runProcess, ProcessExecutionError } from "./processRunner";
+import { runProcess, isUnavailableTool } from "./processRunner";
 import { runWslScript } from "./wslRunner";
 import {
   installDirectTool,
@@ -12,12 +12,19 @@ import {
 import { toolInstallationMode } from "./toolInstallation";
 import { ensureUvAvailable } from "./uvRuntime";
 
-import { assertToolVersion, managerLabel } from "./managerPolicy";
-export { managers, managerLabel, runPrefix } from "./managerPolicy";
+import {
+  assertToolVersion,
+  managerLabel,
+  environmentFolder,
+} from "./managerPolicy";
+export {
+  managers,
+  managerLabel,
+  runPrefix,
+  environmentFolder,
+} from "./managerPolicy";
 export const projectPath = (target: ProjectTarget): string =>
   target.kind === "windows" ? target.projectPath : target.linuxPath;
-export const environmentFolder = (manager: ProjectManager): string =>
-  manager === "conda" ? ".conda" : ".venv";
 export function environmentPython(
   target: ProjectTarget,
   manager: ProjectManager,
@@ -40,6 +47,7 @@ export async function runTarget(
   token: vscode.CancellationToken,
   cwd?: string,
   env: Record<string, string> = {},
+  timeoutMs?: number,
 ): Promise<ProcessResult> {
   if (target.kind === "windows")
     return runProcess(command, args, {
@@ -47,6 +55,7 @@ export async function runTarget(
       output,
       token,
       env: { ...process.env, ...env },
+      timeoutMs,
     });
   return runWslScript(
     target,
@@ -59,6 +68,7 @@ export async function runTarget(
     ],
     output,
     token,
+    timeoutMs,
   );
 }
 
@@ -78,6 +88,9 @@ export async function ensureTool(
       ["--version"],
       output,
       token,
+      undefined,
+      {},
+      15_000,
     );
     assertToolVersion(id, version.stdout + version.stderr);
   };
@@ -98,7 +111,7 @@ export async function ensureTool(
       await verify(remembered);
       return remembered;
     } catch (error) {
-      if (!(error instanceof ProcessExecutionError)) throw error;
+      if (!isUnavailableTool(error)) throw error;
       selectedToolPaths.delete(key);
     }
   }
@@ -115,7 +128,7 @@ export async function ensureTool(
       await verify(executable);
       return executable;
     } catch (error) {
-      if (!(error instanceof ProcessExecutionError)) throw error;
+      if (!isUnavailableTool(error)) throw error;
     }
   }
   const candidates = [
@@ -130,7 +143,7 @@ export async function ensureTool(
       await verify(candidate);
       return candidate;
     } catch (error) {
-      if (!(error instanceof ProcessExecutionError)) throw error;
+      if (!isUnavailableTool(error)) throw error;
     }
   }
   const mode = toolInstallationMode();
