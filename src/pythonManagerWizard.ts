@@ -1,15 +1,11 @@
 import { chooseExecutable } from "./executablePicker";
 import * as vscode from "vscode";
-import { PythonProvider, ProjectManager, ProjectTarget } from "./models";
+import { PythonProvider, ProjectTarget } from "./models";
 import { managers, managerLabel } from "./tooling";
 
 export async function choosePythonProvider(
-  manager: ProjectManager | undefined,
   target: ProjectTarget,
-): Promise<
-  | { provider: PythonProvider; manager: ProjectManager; executable?: string }
-  | undefined
-> {
+): Promise<{ provider: PythonProvider; executable?: string } | undefined> {
   const items = [
     {
       label: "Existing Python",
@@ -34,17 +30,6 @@ export async function choosePythonProvider(
     ignoreFocusOut: true,
   });
   if (!selected) return undefined;
-  if (manager && (selected.id === "conda" || manager === "conda")) {
-    if (selected.id !== "conda" || manager !== "conda") {
-      const choice = await vscode.window.showWarningMessage(
-        "Conda must manage both Python and the project environment. Use Conda for both?",
-        { modal: true },
-        "Use Conda for both",
-      );
-      if (choice !== "Use Conda for both") return undefined;
-    }
-    return { provider: "conda", manager: "conda" };
-  }
   if (selected.id === "existing") {
     const executable = await chooseExecutable(
       target,
@@ -53,9 +38,8 @@ export async function choosePythonProvider(
     if (!executable?.trim()) return undefined;
     return {
       provider: "existing",
-      manager: manager ?? "uv",
       executable: executable.trim(),
     };
   }
-  return { provider: selected.id, manager: manager ?? "uv" };
+  return { provider: selected.id };
 }

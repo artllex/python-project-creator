@@ -1,8 +1,14 @@
-import { runPrefix, managerLabel } from "./managerPolicy";
+import {
+  runPrefix,
+  managerLabel,
+  installCommand,
+  environmentFolder,
+} from "./managerPolicy";
 import {
   ModuleId,
   ProjectManifest,
   ProjectOptions,
+  ProjectEnvironmentContext,
   ProjectTarget,
   QuartoRuntime,
 } from "./models";
@@ -24,27 +30,25 @@ export function renderReadme(
   const moduleList = options.modules.length
     ? options.modules.map((module) => `- ${module.label}`).join("\n")
     : "No optional modules selected.";
+  const manager = options.projectManager ?? "poetry";
+  const run = runPrefix(manager);
   const optionalCommands: string[] = [];
 
   if (hasModule(options.modules, "pytest")) {
-    optionalCommands.push("poetry run pytest");
+    optionalCommands.push(`${run} pytest`);
   }
   if (hasModule(options.modules, "ruff")) {
-    optionalCommands.push(
-      "poetry run ruff check .",
-      "poetry run ruff format .",
-    );
+    optionalCommands.push(`${run} ruff check .`, `${run} ruff format .`);
   }
   if (hasModule(options.modules, "mypy")) {
-    optionalCommands.push(`poetry run mypy src/${options.packageName}`);
+    optionalCommands.push(`${run} mypy src/${options.packageName}`);
   }
   if (hasModule(options.modules, "quarto")) {
     optionalCommands.push("quarto render");
   }
 
-  const manager = options.projectManager ?? "poetry";
   const commands = optionalCommands.length
-    ? `\n## Useful commands:\n\n${optionalCommands.map((command) => command.replaceAll("poetry run", runPrefix(manager))).join("\n")}\n`
+    ? `\n## Useful commands:\n\n${optionalCommands.join("\n")}\n`
     : "";
 
   return `# ${options.projectName}
@@ -67,7 +71,7 @@ ${moduleList}
 
 Install or synchronise the project and its dependencies:
 
-${{ uv: "uv sync", poetry: "poetry install", pdm: "pdm sync -G :all", hatch: "hatch env lock default\nhatch dep sync\nhatch run python -m pip install --no-deps --editable .", conda: "conda env update --prefix .conda --file environment.yml\nconda run --no-capture-output --prefix .conda python -m pip install --no-deps --editable ." }[manager]}
+${installCommand(manager)}
 
 
 # Documentation
@@ -139,6 +143,12 @@ export function renderPyproject(options: ProjectOptions): string {
   );
   const devDependencies = renderTomlArray(effectiveDevDependencies(options));
 
+  const poetry = (options.projectManager ?? "poetry") === "poetry";
+  const packageConfig = poetry
+    ? `[tool.poetry]\npackages = [\n  { include = "${options.packageName}", from = "src" }\n]`
+    : `[tool.hatch.build.targets.wheel]\npackages = ["src/${options.packageName}"]`;
+  const buildRequires = poetry ? "poetry-core>=2.0,<3.0" : "hatchling";
+  const buildBackend = poetry ? "poetry.core.masonry.api" : "hatchling.build";
   const rendered = `[project]
 name = "${options.projectName}"
 version = "0.1.0"
@@ -150,34 +160,17 @@ dependencies = ${runtimeDependencies}
 [dependency-groups]
 dev = ${devDependencies}
 
-[tool.poetry]
-packages = [
-  { include = "${options.packageName}", from = "src" }
-]
+${packageConfig}
 ${renderToolSections(options)}
 [build-system]
-requires = ["poetry-core>=2.0,<3.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["${buildRequires}"]
+build-backend = "${buildBackend}"
 `;
-  const portable = rendered
-    .replace(
-      /\[tool\.poetry\][\s\S]*?\n\]/,
-      '[tool.hatch.build.targets.wheel]\npackages = ["src/' +
-        options.packageName +
-        '"]',
-    )
-    .replace('requires = ["poetry-core>=2.0,<3.0"]', 'requires = ["hatchling"]')
-    .replace(
-      'build-backend = "poetry.core.masonry.api"',
-      'build-backend = "hatchling.build"',
-    );
   const hatchEnv =
     options.projectManager === "hatch"
       ? '\n[tool.hatch.envs.default]\npath = ".venv"\nlocked = true\ninstaller = "uv"\nlocker = "uv"\ndependency-groups = ["dev"]\n'
       : "";
-  return (options.projectManager ?? "poetry") === "poetry"
-    ? rendered
-    : portable + hatchEnv;
+  return rendered + hatchEnv;
 }
 
 export function renderToolSections(options: ProjectOptions): string {
@@ -257,7 +250,7 @@ export function renderManifest(
 
 export function renderVscodeSettings(
   target: ProjectTarget,
-  options: ProjectOptions,
+  options: ProjectOptions & ProjectEnvironmentContext,
   quarto: QuartoRuntime | undefined,
 ): string {
   const interpreterPath =
@@ -368,21 +361,20 @@ def test_package_imports() -> None:
 }
 
 export function renderPreCommitConfig(
-  manager: import("./models").ProjectManager = "poetry",
-  target?: ProjectTarget,
+  manager: import("./models").ProjectManager,
+  target: ProjectTarget,
 ): string {
-  const folder = manager === "conda" ? ".conda" : ".venv";
+  const folder = environmentFolder(manager);
   const interpreter =
-    target?.kind === "wsl"
+    target.kind === "wsl"
       ? folder + "/bin/python"
       : folder + (manager === "conda" ? "/python.exe" : "/Scripts/python.exe");
-  const prefix = target
-    ? manager === "conda"
+  const prefix =
+    manager === "conda"
       ? target.kind === "wsl"
         ? ".conda/bin/ruff"
         : ".conda/Library/bin/ruff.exe"
-      : interpreter + " -s -m ruff"
-    : runPrefix(manager) + " ruff";
+      : interpreter + " -s -m ruff";
   return `repos:
   - repo: local
     hooks:

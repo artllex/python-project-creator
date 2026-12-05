@@ -1,0 +1,155 @@
+module.exports = function createManagerHarness() {
+  const test = require("node:test");
+  const assert = require("node:assert/strict");
+  const fs = require("node:fs/promises");
+  const path = require("node:path");
+  const os = require("node:os");
+  const Module = require("node:module");
+  const {
+    dependencyName,
+    readTomlStringArray,
+    readTomlStringFromSection,
+    mergeTomlStringArrayInSection,
+    hasTomlSection,
+    insertBeforeBuildSystem,
+  } = require("../../out/tomlDocument.js");
+  const {
+    parseJsoncObject,
+    mergeJsoncDefaults,
+    mergeJsoncRecommendations,
+  } = require("../../out/jsoncDocument.js");
+
+  const { Uri, createVscodeMock, driveQuickPick } = require("./vscode.cjs");
+  const mockVscode = createVscodeMock();
+  const originalLoad = Module._load;
+  Module._load = function (request, ...args) {
+    return request === "vscode"
+      ? mockVscode
+      : originalLoad.call(this, request, ...args);
+  };
+  const {
+    createProjectTarget,
+    toVscodeWorkspaceUri,
+  } = require("../../out/platform.js");
+  const {
+    parseManifest,
+    assertCompatiblePyproject,
+  } = require("../../out/projectAdoption.js");
+  const { detectExistingModules } = require("../../out/moduleDetection.js");
+  const { createProjectFiles } = require("../../out/projectFiles.js");
+  const { updateGeneratedProject } = require("../../out/projectUpdater.js");
+  const { provisionProject } = require("../../out/projectProvisioner.js");
+  const { runProcess } = require("../../out/processRunner.js");
+  const { readOrAdoptManifest } = require("../../out/projectAdoption.js");
+  const { createProjectCommand } = require("../../out/createProjectCommand.js");
+  const { addModuleCommand } = require("../../out/addModuleCommand.js");
+  const { loadModules } = require("../../out/moduleRepository.js");
+  const { loadTemplates } = require("../../out/templateRepository.js");
+  const { resolveModuleDependencies } = require("../../out/moduleGraph.js");
+  const {
+    updateProjectStructure,
+    mergeStructureReadme,
+  } = require("../../out/projectStructure.js");
+  Module._load = originalLoad;
+  const resourceRoot = Uri.file(path.resolve(__dirname, "../.."));
+  const { managers, runPrefix } = require("../../out/managerPolicy");
+  const {
+    highestVersion,
+    compatibleManagers,
+    isInterpreterPath,
+    resolvePython,
+  } = require("../../out/pythonProviders");
+  const tooling = require("../../out/tooling");
+  const { choosePythonProvider } = require("../../out/pythonManagerWizard");
+  const {
+    planCondaSpecification,
+    nativeRequirement,
+    condaRequirements,
+  } = require("../../out/condaEnvironment");
+  const { renderGuide, guideIdsForProject } = require("../../out/guideContent");
+  const {
+    renderPyproject,
+    renderReadme,
+    renderVscodeSettings,
+    renderPreCommitConfig,
+  } = require("../../out/render");
+  const { runProjectWizard } = require("../../out/wizard");
+  const token = {
+    isCancellationRequested: false,
+    onCancellationRequested: () => ({ dispose() {} }),
+  };
+  const output = { append() {}, appendLine() {} };
+  const sample = {
+    schemaVersion: 1,
+    projectName: "demo",
+    packageName: "demo",
+    templateId: "minimal",
+    templateLabel: "Minimal",
+    profile: "custom",
+    modules: [],
+    pythonRequested: "3.11",
+    pythonResolved: "3.11.15",
+  };
+
+  return {
+    test,
+    assert,
+    fs,
+    path,
+    os,
+    Module,
+    dependencyName,
+    readTomlStringArray,
+    readTomlStringFromSection,
+    mergeTomlStringArrayInSection,
+    hasTomlSection,
+    insertBeforeBuildSystem,
+    parseJsoncObject,
+    mergeJsoncDefaults,
+    mergeJsoncRecommendations,
+    Uri,
+    createVscodeMock,
+    driveQuickPick,
+    mockVscode,
+    originalLoad,
+    createProjectTarget,
+    toVscodeWorkspaceUri,
+    parseManifest,
+    assertCompatiblePyproject,
+    detectExistingModules,
+    createProjectFiles,
+    updateGeneratedProject,
+    provisionProject,
+    runProcess,
+    readOrAdoptManifest,
+    createProjectCommand,
+    addModuleCommand,
+    loadModules,
+    loadTemplates,
+    resolveModuleDependencies,
+    updateProjectStructure,
+    mergeStructureReadme,
+    resourceRoot,
+    managers,
+    runPrefix,
+    highestVersion,
+    compatibleManagers,
+    isInterpreterPath,
+    resolvePython,
+    tooling,
+    choosePythonProvider,
+    planCondaSpecification,
+    nativeRequirement,
+    condaRequirements,
+    renderGuide,
+    guideIdsForProject,
+    renderPyproject,
+    renderReadme,
+    renderVscodeSettings,
+    renderPreCommitConfig,
+    runProjectWizard,
+    token,
+    output,
+    sample,
+  };
+};

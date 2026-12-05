@@ -1,21 +1,12 @@
+import { compatibleManagers } from "./managerPolicy";
+export { compatibleManagers } from "./managerPolicy";
 import * as vscode from "vscode";
 import { isAbsolute, win32 } from "node:path";
-import {
-  ProjectOptions,
-  ProjectTarget,
-  PythonRuntime,
-  PythonProvider,
-} from "./models";
+import { ProjectOptions, ProjectTarget, PythonRuntime } from "./models";
 import { preparePythonRuntime } from "./uvRuntime";
 import { ensureTool, environmentPython, runTarget } from "./tooling";
 import { versionMatchesRequest, pythonRequestKind } from "./pythonRequest";
 
-export function compatibleManagers(
-  provider: PythonProvider,
-  manager: string,
-): boolean {
-  return (provider === "conda") === (manager === "conda");
-}
 export function isInterpreterPath(
   path: string,
   target: ProjectTarget,
@@ -100,7 +91,6 @@ export async function resolvePython(
       requestedVersion: request,
       resolvedVersion: info.version,
       executable: info.executable,
-      uvExecutable: "",
     };
   }
   if (provider === "uv")
@@ -133,7 +123,6 @@ export async function resolvePython(
       requestedVersion: request,
       resolvedVersion: version,
       executable: environmentPython(target, "conda"),
-      uvExecutable: "",
     };
   }
   if (provider === "pdm") {
@@ -197,7 +186,6 @@ export async function resolvePython(
           requestedVersion: request,
           resolvedVersion: info.version,
           executable: info.executable,
-          uvExecutable: "",
         };
       } catch (error) {
         if (token.isCancellationRequested) throw error;
@@ -221,6 +209,5 @@ export async function resolvePython(
     requestedVersion: request,
     resolvedVersion: info.version,
     executable: info.executable,
-    uvExecutable: "",
   };
 }

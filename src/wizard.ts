@@ -109,14 +109,15 @@ export async function runProjectWizard(
     }
   }
 
-  let pythonSource = await choosePythonProvider(
-    undefined,
+  const selectedPython = await choosePythonProvider(
     createProjectTarget(parentUri),
   );
-  if (!pythonSource) return undefined;
-  if (pythonSource.provider === "conda") {
-    pythonSource = { provider: "conda", manager: "conda" };
-  } else {
+  if (!selectedPython) return undefined;
+  let projectManager: import("./models").ProjectManager;
+  let pythonProvider = selectedPython.provider;
+  let pythonExecutable = selectedPython.executable;
+  if (pythonProvider === "conda") projectManager = "conda";
+  else {
     const manager = await vscode.window.showQuickPick(
       managers.map((id) => ({ label: managerLabel(id), id })),
       {
@@ -126,15 +127,17 @@ export async function runProjectWizard(
       },
     );
     if (!manager) return undefined;
-    if (manager.id === "conda") {
+    projectManager = manager.id;
+    if (projectManager === "conda") {
       const choice = await vscode.window.showWarningMessage(
         "Conda must manage both Python and the project environment. Use Conda for both?",
         { modal: true },
         "Use Conda for both",
       );
       if (choice !== "Use Conda for both") return undefined;
-      pythonSource = { provider: "conda", manager: "conda" };
-    } else pythonSource = { ...pythonSource, manager: manager.id };
+      pythonProvider = "conda";
+      pythonExecutable = undefined;
+    }
   }
 
   const initialActions = await chooseActions(last);
@@ -189,9 +192,9 @@ export async function runProjectWizard(
   if (projectName === undefined) return undefined;
   const normalizedProjectName = projectName.trim();
   const options: ProjectOptions = {
-    projectManager: pythonSource.manager,
-    pythonProvider: pythonSource.provider,
-    pythonExecutable: pythonSource.executable,
+    projectManager: projectManager,
+    pythonProvider: pythonProvider,
+    pythonExecutable: pythonExecutable,
     parentUri,
     projectName: normalizedProjectName,
     packageName: toPackageName(normalizedProjectName),
@@ -204,8 +207,8 @@ export async function runProjectWizard(
 
   if (rememberLastSelection) {
     await context.globalState.update(LAST_SELECTIONS_KEY, {
-      projectManager: pythonSource.manager,
-      pythonProvider: pythonSource.provider,
+      projectManager: projectManager,
+      pythonProvider: pythonProvider,
       parentPath: parentUri.fsPath,
       templateId: template.id,
       pythonVersion,

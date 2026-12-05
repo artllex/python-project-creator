@@ -18,50 +18,12 @@ const {
   mergeJsoncRecommendations,
 } = require("../out/jsoncDocument.js");
 
-// A filesystem-backed VS Code API substitute: exercises the real generated-file
-// pipeline without launching an extension host or executing system installers.
-class Uri {
-  constructor(scheme, authority, p) {
-    this.scheme = scheme;
-    this.authority = authority;
-    this.path = p;
-    this.fsPath = p;
-  }
-  static file(p) {
-    return new Uri("file", "", p);
-  }
-  static from({ scheme, authority = "", path: p }) {
-    return new Uri(scheme, authority, p);
-  }
-  static joinPath(uri, ...parts) {
-    return new Uri(
-      uri.scheme,
-      uri.authority,
-      path.posix.join(uri.path, ...parts),
-    );
-  }
-  toString() {
-    return `${this.scheme}://${this.authority}${this.path}`;
-  }
-}
-class FileSystemError extends Error {}
-const mockVscode = {
+const {
   Uri,
-  FileSystemError,
-  workspace: {
-    isTrusted: true,
-    fs: {
-      readFile: (u) => fs.readFile(u.fsPath),
-      writeFile: (u, b) => fs.writeFile(u.fsPath, b),
-      stat: (u) => fs.stat(u.fsPath),
-      createDirectory: (u) => fs.mkdir(u.fsPath, { recursive: true }),
-      delete: (u, o) =>
-        fs.rm(u.fsPath, { recursive: o.recursive, force: true }),
-      rename: (a, b) => fs.rename(a.fsPath, b.fsPath),
-    },
-  },
-  window: { showErrorMessage: async () => undefined },
-};
+  createVscodeMock,
+  driveQuickPick,
+} = require("./helpers/vscode.cjs");
+const mockVscode = createVscodeMock();
 const originalLoad = Module._load;
 Module._load = function (request, ...args) {
   return request === "vscode"
@@ -291,7 +253,7 @@ const manifest = {
   pythonResolved: "3.11.14",
 };
 test("manifest validation rejects unknown/duplicate modules, bad versions, path traversal and incompatible profiles", () => {
-  assert.deepEqual(parseManifest(JSON.stringify(manifest)), manifest);
+  assert.deepEqual(parseManifest(JSON.stringify(manifest)), {...manifest, projectManager: "poetry", pythonProvider: "uv"});
   for (const invalid of [
     { modules: ["unknown"] },
     { modules: ["quarto"] },

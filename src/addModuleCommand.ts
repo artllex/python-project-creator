@@ -44,7 +44,11 @@ export async function addModuleCommand(
             pythonVersion: request.manifest.pythonResolved,
             lifecycleModuleIds: request.addedModuleIds,
             gitRepositoryExists: request.gitRepositoryExists,
-            writeFiles: async (resolvedPythonVersion, quarto) => {
+            writeFiles: async (
+              resolvedPythonVersion,
+              quarto,
+              resolvedOptions,
+            ) => {
               const normalizedManifest: ProjectManifest = {
                 ...request.manifest,
                 pythonResolved: resolvedPythonVersion,
@@ -52,7 +56,7 @@ export async function addModuleCommand(
               await updateGeneratedProject(
                 request.target,
                 normalizedManifest,
-                request.options,
+                resolvedOptions,
                 request.addedModuleIds,
                 quarto,
                 request.gitRepositoryExists,

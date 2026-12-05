@@ -1,3 +1,8 @@
+import {
+  managers,
+  managerDefinitions,
+  compatibleManagers,
+} from "./managerPolicy";
 import { win32, posix } from "node:path";
 import { createProjectTarget } from "./platform";
 import { environmentPython, environmentFolder } from "./tooling";
@@ -77,13 +82,8 @@ export async function readOrAdoptManifest(
   }
 
   const detectedManagers: import("./models").ProjectManager[] = [];
-  for (const [file, manager] of [
-    ["uv.lock", "uv"],
-    ["poetry.lock", "poetry"],
-    ["pdm.lock", "pdm"],
-    ["pylock.toml", "hatch"],
-    ["environment.yml", "conda"],
-  ] as const) {
+  for (const manager of managers) {
+    const file = managerDefinitions[manager].lockFile;
     if (await uriExists(vscode.Uri.joinPath(rootUri, file)))
       detectedManagers.push(manager);
   }
@@ -133,12 +133,17 @@ export async function readOrAdoptManifest(
 export function parseManifest(
   content: string,
   allModules?: readonly ProjectModuleDefinition[],
-): ProjectManifest {
+): ProjectManifest &
+  Required<Pick<ProjectManifest, "projectManager" | "pythonProvider">> {
   const value = JSON.parse(content) as unknown;
   if (!isProjectManifest(value, allModules)) {
     throw new Error("The Python Project Creator manifest is invalid.");
   }
-  return value;
+  return {
+    ...value,
+    projectManager: value.projectManager ?? "poetry",
+    pythonProvider: value.pythonProvider ?? "uv",
+  };
 }
 
 export function assertCompatiblePyproject(content: string): void {
@@ -236,9 +241,7 @@ function isProjectManifest(
     !isRecord(value) ||
     value.schemaVersion !== 1 ||
     (value.pythonProvider !== undefined &&
-      !["uv", "poetry", "pdm", "hatch", "conda", "existing"].includes(
-        String(value.pythonProvider),
-      )) ||
+      ![...managers, "existing"].includes(String(value.pythonProvider))) ||
     (value.pythonExecutable !== undefined &&
       (typeof value.pythonExecutable !== "string" ||
         !(
@@ -246,10 +249,13 @@ function isProjectManifest(
           posix.isAbsolute(value.pythonExecutable)
         ))) ||
     (value.pythonProvider === "existing" && !value.pythonExecutable) ||
-    (value.pythonProvider === "conda") !== (value.projectManager === "conda") ||
+    !compatibleManagers(
+      (value.pythonProvider ?? "uv") as import("./models").PythonProvider,
+      String(value.projectManager ?? "poetry"),
+    ) ||
     (value.projectManager !== undefined &&
-      !["uv", "poetry", "pdm", "hatch", "conda"].includes(
-        String(value.projectManager),
+      !managers.includes(
+        value.projectManager as import("./models").ProjectManager,
       )) ||
     !isProjectName(value.projectName) ||
     !isPackageName(value.packageName) ||

@@ -48,7 +48,6 @@ export type ProjectManager = "uv" | "poetry" | "pdm" | "hatch" | "conda";
 export type PythonProvider = ProjectManager | "existing";
 
 export interface ProjectOptions {
-  condaExecutable?: string;
   projectManager?: ProjectManager;
   pythonProvider?: PythonProvider;
   pythonExecutable?: string;
@@ -60,6 +59,18 @@ export interface ProjectOptions {
   profile: ToolingProfile;
   modules: ProjectModuleDefinition[];
   actions: ProjectActions;
+}
+
+export interface ProjectEnvironmentContext {
+  condaExecutable?: string;
+}
+
+export interface ResolvedProjectOptions
+  extends ProjectOptions,
+    ProjectEnvironmentContext {
+  projectManager: ProjectManager;
+  pythonProvider: PythonProvider;
+  pythonExecutable: string;
 }
 
 export interface WindowsTarget {
@@ -83,7 +94,6 @@ export interface PythonRuntime {
   requestedVersion: string;
   resolvedVersion: string;
   executable: string;
-  uvExecutable: string;
 }
 
 export interface QuartoRuntime {

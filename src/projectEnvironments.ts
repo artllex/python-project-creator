@@ -44,7 +44,8 @@ export async function createProjectEnvironment(
     await createUvProjectEnvironment(
       options,
       target,
-      { ...runtime, uvExecutable: executable },
+      runtime,
+      executable,
       output,
       token,
     );

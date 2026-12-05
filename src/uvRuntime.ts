@@ -59,7 +59,6 @@ export async function preparePythonRuntime(
     requestedVersion,
     resolvedVersion: python.version,
     executable: python.executable,
-    uvExecutable,
   };
 }
 

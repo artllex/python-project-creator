@@ -1,0 +1,85 @@
+const {
+  test,
+  assert,
+  fs,
+  path,
+  os,
+  Module,
+  Uri,
+  mockVscode,
+  renderVscodeSettings,
+  output,
+  sample,
+} = require("./helpers/managerHarness.cjs")();
+
+test("VS Code uses portable environment folders and receives the selected Conda executable", () => {
+  const options = { modules: [], projectManager: "pdm" };
+  assert.equal(
+    JSON.parse(renderVscodeSettings({ kind: "windows" }, options))[
+      "python.defaultInterpreterPath"
+    ],
+    "${workspaceFolder}/.venv",
+  );
+  assert.equal(
+    JSON.parse(
+      renderVscodeSettings(
+        { kind: "windows" },
+        {
+          ...options,
+          projectManager: "conda",
+          condaExecutable: "C:/Conda/conda.exe",
+        },
+      ),
+    )["python.condaPath"],
+    "C:/Conda/conda.exe",
+  );
+});
+
+test("project interpreter selection repairs missing choice and preserves valid manual selection", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "ppc-interpreter-api-"));
+  const folders = mockVscode.workspace.workspaceFolders,
+    extensions = mockVscode.extensions;
+  let active = "C:/missing-python/python.exe";
+  const selected = [];
+  mockVscode.extensions = {
+    getExtension: () => ({
+      activate: async () => ({
+        environments: {
+          getActiveEnvironmentPath: () => ({ path: active }),
+          updateActiveEnvironmentPath: async (executable) =>
+            selected.push(executable),
+        },
+      }),
+    }),
+  };
+  const previousLoader = Module._load;
+  Module._load = function (request, ...args) {
+    return request === "vscode"
+      ? mockVscode
+      : previousLoader.call(this, request, ...args);
+  };
+  const { useProjectInterpreter } = require("../out/projectInterpreter");
+  Module._load = previousLoader;
+  try {
+    await fs.mkdir(path.join(root, ".venv", "Scripts"), { recursive: true });
+    await fs.writeFile(path.join(root, ".venv", "Scripts", "python.exe"), "");
+    await fs.writeFile(
+      path.join(root, ".python-project-creator.json"),
+      JSON.stringify(sample),
+    );
+    mockVscode.workspace.workspaceFolders = [{ uri: Uri.file(root) }];
+    await useProjectInterpreter(output);
+    assert.equal(selected.length, 1);
+    const manual = path.join(root, "manual.exe");
+    await fs.writeFile(manual, "");
+    active = manual;
+    await useProjectInterpreter(output);
+    assert.equal(selected.length, 1);
+    await useProjectInterpreter(output, true);
+    assert.equal(selected.length, 2);
+  } finally {
+    mockVscode.workspace.workspaceFolders = folders;
+    mockVscode.extensions = extensions;
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});

@@ -8,6 +8,7 @@ import {
   GitRuntime,
   ModuleId,
   ProjectOptions,
+  ResolvedProjectOptions,
   ProjectTarget,
   PythonRuntime,
   QuartoRuntime,
@@ -32,6 +33,7 @@ export interface ProjectProvisionRequest {
   writeFiles: (
     resolvedPythonVersion: string,
     quarto: QuartoRuntime | undefined,
+    options: ResolvedProjectOptions,
   ) => Promise<ProjectTarget>;
 }
 
@@ -66,9 +68,14 @@ export async function provisionProject(
     token,
   );
 
-  request.options.pythonExecutable = runtime.executable;
-  request.options.pythonProvider = runtime.manager;
   const manager = request.options.projectManager ?? "poetry";
+  const options: ResolvedProjectOptions = {
+    ...request.options,
+    pythonExecutable: runtime.executable,
+    pythonProvider: runtime.manager,
+    projectManager: manager,
+  };
+  request = { ...request, options };
   report(
     progress,
     "Checking the selected project manager and system tools…",
@@ -80,7 +87,7 @@ export async function provisionProject(
     output,
     token,
   );
-  if (manager === "conda") request.options.condaExecutable = managerExecutable;
+  if (manager === "conda") options.condaExecutable = managerExecutable;
   let quarto =
     policy.configureQuarto && manager !== "conda"
       ? await ensureQuartoAvailable(request.target, runtime, output, token)
@@ -90,7 +97,11 @@ export async function provisionProject(
     : undefined;
 
   report(progress, "Writing project files…", 20);
-  const target = await request.writeFiles(runtime.resolvedVersion, quarto);
+  const target = await request.writeFiles(
+    runtime.resolvedVersion,
+    quarto,
+    options,
+  );
 
   report(progress, "Synchronising project environment…", 25);
   await createProjectEnvironment(

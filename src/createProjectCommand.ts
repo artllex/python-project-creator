@@ -47,8 +47,12 @@ export async function createProjectCommand(
             options,
             pythonVersion: options.pythonVersion,
             lifecycleModuleIds: moduleIds(options.modules),
-            writeFiles: (resolvedPythonVersion, quarto) =>
-              createProjectFiles(options, resolvedPythonVersion, quarto),
+            writeFiles: (resolvedPythonVersion, quarto, resolvedOptions) =>
+              createProjectFiles(
+                resolvedOptions,
+                resolvedPythonVersion,
+                quarto,
+              ),
           },
           progress,
           output,
