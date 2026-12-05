@@ -97,3 +97,18 @@ package installation has no shared short timeout. Output capture fails explicitl
 above 32 MiB instead of returning truncated structured data.
 
 See [cleanup validation](CLEANUP_REPORT.md) for the tested scope and limits.
+
+## Review VSIX
+
+Compile first, then run powershell -File scripts/package-review.ps1.
+The pinned vsce tool builds from an allowlisted staging tree. The review package
+keeps relative links and has no invented remote repository or publication action.
+Its development scripts are omitted; runtime dependencies are included.
+Use PPC_PACKAGE_ROOT with tests/run-extension-host.ps1 to validate an installed
+review package in an isolated profile. See DOCUMENTATION_AND_STABILITY.md.
+
+PPC_TEMPLATE selects a template in tests/manager.integration.js;
+PPC_TEMPLATE_DEFAULTS=1 also includes its default capabilities. Test CLIs must
+already exist. A missing Quarto CLI uses files only, without auto-installation.
+Run node tests/guide-examples.integration.js after the template scenarios to
+execute the examples and local package builds without uploads.

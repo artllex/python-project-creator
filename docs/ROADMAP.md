@@ -67,9 +67,9 @@ v0.3 Quarto → v0.4 Git/extensions/SQLAlchemy → v0.4.1 Minimal/Python 3.11 �
 v0.5 moduły/profile/manifest → v0.6 kolejność/adopcja → v0.6.1 latest patch →
 v0.7 refaktor → v0.8 przewodniki. Archiwum v13 odpowiada v0.8.0.
 
-## Documentation coverage — planned (MS-09)
+## Documentation coverage — completed (MS-09)
 
-Wszystkie siedem modułów ma generowany guide. Uzupełnić osobne przewodniki
+Wszystkie siedem modułów ma generowany guide. Dodano osobne przewodniki
 szablonów Minimal, Data Science, Machine Learning, Bayesian Marketing i Package
 (w tym build/twine). Nowe funkcje wymagają guide, indeksu, linków i zachowania
 ręcznych zmian. Dobierać instrukcje i polecenia do wybranego menedżera.
@@ -95,3 +95,11 @@ To plan, nie obecna funkcja. Obecny routing obsługuje Windows/WSL.
 - [Spark Connect](https://spark.apache.org/docs/latest/spark-connect-overview.html)
 - [Databricks Connect](https://docs.databricks.com/aws/en/dev-tools/databricks-connect/python/install)
 - [Official Colab extension](https://github.com/googlecolab/colab-vscode)
+## Stabilization progress — 6 December 2026
+
+MS-09: zamknięty. Przewodniki wszystkich szablonów i obsługi kreatora są
+generowane modularnie, zachowują ręczne zmiany i mają wykonane przykłady.
+MS-01: 97%, nadal aktywny. Szablony Windows/WSL oraz lokalny VSIX zostały
+zweryfikowane. Pozostało potwierdzenie pełnego GUI; automatyzacja interfejsu
+nie startuje, a próba natywnego wyboru folderu w hoście zwróciła anulowanie.
+Szczegóły: [documentation and stability](DOCUMENTATION_AND_STABILITY.md).

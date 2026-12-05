@@ -10,7 +10,8 @@ if (Test-Path -LiteralPath $resultPath) { Remove-Item -LiteralPath $resultPath }
 $codeCommand = (Get-Command code.cmd -ErrorAction Stop).Source
 $codeExecutable = Join-Path (Split-Path (Split-Path $codeCommand -Parent) -Parent) 'Code.exe'
 if (!(Test-Path -LiteralPath $codeExecutable)) { throw 'Installed Code.exe could not be located.' }
-$testArgs = @('--new-window','--skip-welcome','--skip-release-notes','--disable-extensions',('--user-data-dir="'+(Join-Path $testRoot 'vscode-user-data')+'"'),('--extensionDevelopmentPath="'+$repoRoot+'"'),('--extensionTestsPath="'+(Join-Path $repoRoot 'tests\extensionHost.js')+'"'))
+$extensionRoot = if($env:PPC_PACKAGE_ROOT){$env:PPC_PACKAGE_ROOT}else{$repoRoot}
+$testArgs = @('--new-window','--skip-welcome','--skip-release-notes','--disable-extensions',('--user-data-dir="'+(Join-Path $testRoot 'vscode-user-data')+'"'),('--extensionDevelopmentPath="'+$extensionRoot+'"'),('--extensionTestsPath="'+(Join-Path $repoRoot 'tests\extensionHost.js')+'"'))
 $hostProcess = Start-Process -FilePath $codeExecutable -ArgumentList $testArgs -WindowStyle Hidden -PassThru
 if (!$hostProcess.WaitForExit(60000)) { throw 'Extension host test did not finish within 60 seconds.' }
 if (!(Test-Path -LiteralPath $resultPath)) { throw 'Extension host did not produce its result.' }

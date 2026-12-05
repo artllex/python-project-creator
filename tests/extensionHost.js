@@ -5,6 +5,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
+let runtimeRoot = root;
 exports.run = async function () {
   const resultPath = path.join(
     root,
@@ -16,6 +17,7 @@ exports.run = async function () {
       "arkadiusz-pajda.python-project-creator",
     );
     assert.ok(extension, "Development extension is available");
+    runtimeRoot = extension.extensionPath;
     await extension.activate();
     const commands = await vscode.commands.getCommands(true);
     assert.ok(commands.includes("pythonProjectCreator.newProject"));
@@ -23,7 +25,9 @@ exports.run = async function () {
     assert.ok(
       commands.includes("pythonProjectCreator.configureToolInstallation"),
     );
-    const { chooseExecutable } = require("../out/executablePicker");
+    const { chooseExecutable } = require(
+      path.join(runtimeRoot, "out/executablePicker"),
+    );
     const accept = "workbench.action.acceptSelectedQuickOpenItem";
     const cancel = "workbench.action.closeQuickOpen";
     assert.ok(commands.includes(accept));
@@ -43,16 +47,30 @@ exports.run = async function () {
     await new Promise((resolve) => setTimeout(resolve, 200));
     await vscode.commands.executeCommand(cancel);
     assert.equal(await cancelled, undefined);
-    const { loadModules } = require("../out/moduleRepository");
-    const { loadTemplates } = require("../out/templateRepository");
-    const { createProjectFiles } = require("../out/projectFiles");
-    const { updateGeneratedProject } = require("../out/projectUpdater");
-    const { parseManifest } = require("../out/projectAdoption");
-    const { resolveModuleDependencies } = require("../out/moduleGraph");
-    const { parseJsoncObject } = require("../out/jsoncDocument");
+    const { loadModules } = require(
+      path.join(runtimeRoot, "out/moduleRepository"),
+    );
+    const { loadTemplates } = require(
+      path.join(runtimeRoot, "out/templateRepository"),
+    );
+    const { createProjectFiles } = require(
+      path.join(runtimeRoot, "out/projectFiles"),
+    );
+    const { updateGeneratedProject } = require(
+      path.join(runtimeRoot, "out/projectUpdater"),
+    );
+    const { parseManifest } = require(
+      path.join(runtimeRoot, "out/projectAdoption"),
+    );
+    const { resolveModuleDependencies } = require(
+      path.join(runtimeRoot, "out/moduleGraph"),
+    );
+    const { parseJsoncObject } = require(
+      path.join(runtimeRoot, "out/jsoncDocument"),
+    );
     const [modules, templates] = await Promise.all([
-      loadModules(vscode.Uri.file(root)),
-      loadTemplates(vscode.Uri.file(root)),
+      loadModules(vscode.Uri.file(runtimeRoot)),
+      loadTemplates(vscode.Uri.file(runtimeRoot)),
     ]);
 
     for (const manager of ["uv", "poetry", "pdm", "hatch", "conda"]) {
@@ -162,10 +180,9 @@ exports.run = async function () {
     );
     await vscode.workspace.fs.createDirectory(wslParent);
     try {
-      const {
-        toVscodeWorkspaceUri,
-        createProjectTarget,
-      } = require("../out/platform");
+      const { toVscodeWorkspaceUri, createProjectTarget } = require(
+        path.join(runtimeRoot, "out/platform"),
+      );
       const wslOptions = { ...options, parentUri: wslParent };
       const wslTarget = await createProjectFiles(
         wslOptions,
@@ -221,6 +238,7 @@ exports.run = async function () {
         {
           status: "passed",
           vscode: vscode.version,
+          extensionPath: runtimeRoot,
           isTrusted: vscode.workspace.isTrusted,
           checks: [
             "five manager file-generation paths",

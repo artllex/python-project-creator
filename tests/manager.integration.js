@@ -73,6 +73,14 @@ mockVscode.extensions = {
     "quarto.quarto",
   ].map((id) => ({ id })),
 };
+const withDefaultCapabilities = process.env.PPC_TEMPLATE_DEFAULTS === "1";
+const domainTemplate = process.env.PPC_TEMPLATE || "minimal";
+const matrixPrefix = process.env.PPC_TEMPLATE
+  ? "template-" +
+    (withDefaultCapabilities ? "defaults-" : "") +
+    domainTemplate +
+    "-"
+  : "matrix-";
 const matrixManager = process.argv[2] || "uv";
 const matrixProvider = process.argv[3] || matrixManager;
 const filesOnlyCheck = process.env.PPC_FILES_ONLY_CHECK === "1";
@@ -109,6 +117,8 @@ mockVscode.workspace.getConfiguration = () => ({
 });
 mockVscode.window.showInformationMessage = async () => "Not now";
 mockVscode.window.showWarningMessage = async (message) => {
+  if (message.startsWith("Quarto reporting was selected"))
+    return "Create files only";
   if (message.startsWith("These requirements need PyPI"))
     return "Use PyPI packages";
   throw Error("Unexpected installation prompt: " + message);
@@ -131,7 +141,7 @@ const output = {
     await fs.rm(
       path.join(
         testRoot,
-        "matrix-" +
+        matrixPrefix +
           (distro ? "wsl-" : "") +
           matrixManager +
           "-" +
@@ -143,14 +153,9 @@ const output = {
   const parent = distro
     ? path.win32.join(
         "\\\\wsl.localhost\\" + distro + "\\var\\tmp\\ppc-validation",
-        "matrix-" + matrixManager + "-" + matrixProvider + "-" + Date.now(),
+        matrixPrefix + matrixManager + "-" + matrixProvider + "-" + Date.now(),
       )
-    : await fs.mkdtemp(
-        path.join(
-          testRoot,
-          "matrix-" + matrixManager + "-" + matrixProvider + "-",
-        ),
-      );
+    : await fs.mkdtemp(path.join(os.tmpdir(), "ppc-template-"));
   await fs.mkdir(parent, { recursive: true });
   const [modules, templates] = await Promise.all([
     loadModules(resourceRoot),
@@ -163,9 +168,16 @@ const output = {
     pythonVersion: "3.11",
     projectManager: matrixManager,
     pythonProvider: matrixProvider,
-    template: templates.find((t) => t.id === "minimal"),
+    template: templates.find((t) => t.id === domainTemplate),
     profile: "custom",
-    modules: filesOnlyCheck ? resolveModuleDependencies(["ruff"], modules) : [],
+    modules: filesOnlyCheck
+      ? resolveModuleDependencies(["ruff"], modules)
+      : withDefaultCapabilities
+        ? resolveModuleDependencies(
+            templates.find((t) => t.id === domainTemplate).defaultModules,
+            modules,
+          )
+        : [],
     actions: {
       initializeGit: false,
       installPackages: false,
@@ -209,7 +221,7 @@ const output = {
       target: getPlannedProjectTarget(options),
       options,
       pythonVersion: options.pythonVersion,
-      lifecycleModuleIds: [],
+      lifecycleModuleIds: options.modules.map((m) => m.id),
       writeFiles: (version, quarto, resolvedOptions) =>
         createProjectFiles(resolvedOptions, version, quarto),
     },
@@ -291,7 +303,13 @@ const output = {
   const expanded = {
     ...options,
     modules: resolveModuleDependencies(
-      ["ruff", "pytest", "pre-commit", "mypy"],
+      [
+        ...options.modules.map((m) => m.id),
+        "ruff",
+        "pytest",
+        "pre-commit",
+        "mypy",
+      ],
       modules,
     ),
     profile: "strict",
@@ -301,7 +319,9 @@ const output = {
       openInVscode: false,
     },
   };
-  const ids = expanded.modules.map((module) => module.id);
+  const ids = expanded.modules
+    .map((module) => module.id)
+    .filter((id) => !manifest.modules.includes(id));
   if (process.env.PPC_TEST_EXTRAS === "1") {
     const file = path.join(base, "pyproject.toml");
     const { mergeTomlStringArrayInSection } = require("../out/tomlDocument");
@@ -430,10 +450,39 @@ const output = {
     output,
     token,
   );
+  if (withDefaultCapabilities)
+    await runProjectTool(
+      matrixManager,
+      tool,
+      initial.target,
+      ["python", "-c", "import jupyterlab,ipykernel,sqlalchemy"],
+      output,
+      token,
+    );
+  if (process.env.PPC_TEMPLATE) {
+    const imports = {
+      "data-science":
+        "pandas,numpy,scipy,pyarrow,openpyxl,matplotlib,seaborn,plotly,statsmodels",
+      "machine-learning":
+        "sklearn,xgboost,lightgbm,catboost,optuna,shap,pycaret",
+      "bayesian-marketing": "pymc,pymc_marketing,arviz",
+      package: "build,twine",
+    }[domainTemplate];
+    if (imports)
+      await runProjectTool(
+        matrixManager,
+        tool,
+        initial.target,
+        ["python", "-c", "import " + imports],
+        output,
+        token,
+      );
+    assert.ok(await read("docs/guides/template-" + domainTemplate + ".md"));
+  }
   await fs.writeFile(
     path.join(
       testRoot,
-      "matrix-" +
+      matrixPrefix +
         (distro ? "wsl-" : "") +
         matrixManager +
         "-" +
@@ -488,7 +537,7 @@ const output = {
         __dirname,
         "..",
         ".runtime-tests",
-        "matrix-" +
+        matrixPrefix +
           (distro ? "wsl-" : "") +
           matrixManager +
           "-" +
