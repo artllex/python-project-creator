@@ -66,3 +66,32 @@ v0.2 uv/Poetry/Windows/WSL → v0.2.1 open folder → v0.2.2 Bayesian →
 v0.3 Quarto → v0.4 Git/extensions/SQLAlchemy → v0.4.1 Minimal/Python 3.11 →
 v0.5 moduły/profile/manifest → v0.6 kolejność/adopcja → v0.6.1 latest patch →
 v0.7 refaktor → v0.8 przewodniki. Archiwum v13 odpowiada v0.8.0.
+
+## Documentation coverage — planned (MS-09)
+
+Wszystkie siedem modułów ma generowany guide. Uzupełnić osobne przewodniki
+szablonów Minimal, Data Science, Machine Learning, Bayesian Marketing i Package
+(w tym build/twine). Nowe funkcje wymagają guide, indeksu, linków i zachowania
+ręcznych zmian. Dobierać instrukcje i polecenia do wybranego menedżera.
+
+## Remote execution — planned (MS-10)
+
+Rozdzielić lokalizację plików, środowisko developerskie, dostawcę Pythona,
+menedżera bibliotek i backend obliczeń. Nie dodawać usług compute do Python manager.
+
+Kolejność: Remote SSH / ogólny zdalny Linux; Jupyter/JupyterHub; Spark Connect
+(wspólnie z MS-02); Databricks Connect; oficjalna integracja Colab; ocena
+Azure ML, SageMaker i Vertex AI Workbench. Wersja wydania do ustalenia.
+Kontenery i Codespaces pozostają osobnym późniejszym zakresem.
+
+Każdy backend wymaga przewodnika, testu połączenia, kontroli kompatybilności,
+autoryzacji poza manifestem, określenia miejsca instalacji i uruchamiania oraz
+zakresu New Project/Add Modules. Bez automatycznego tworzenia płatnych zasobów.
+To plan, nie obecna funkcja. Obecny routing obsługuje Windows/WSL.
+
+Źródła projektu integracji:
+- [Remote SSH](https://code.visualstudio.com/docs/remote/ssh)
+- [Jupyter kernels](https://code.visualstudio.com/docs/datascience/jupyter-kernel-management)
+- [Spark Connect](https://spark.apache.org/docs/latest/spark-connect-overview.html)
+- [Databricks Connect](https://docs.databricks.com/aws/en/dev-tools/databricks-connect/python/install)
+- [Official Colab extension](https://github.com/googlecolab/colab-vscode)
