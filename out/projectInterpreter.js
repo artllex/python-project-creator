@@ -60,10 +60,14 @@ async function useProjectInterpreter(output, force = false) {
             if (!extension)
                 continue;
             const api = await extension.activate();
-            const active = api.environments?.getActiveEnvironmentPath(folder.uri)?.path;
+            if (!api.environments) {
+                output.appendLine("Python environment selection API is unavailable; use Python: Select Interpreter.");
+                continue;
+            }
+            const active = api.environments.getActiveEnvironmentPath(folder.uri)?.path;
             if (!force && active && (await (0, workspaceFs_1.uriExists)(vscode.Uri.file(active))))
                 continue;
-            await api.environments?.updateActiveEnvironmentPath(executable, folder.uri);
+            await api.environments.updateActiveEnvironmentPath(executable, folder.uri);
             output.appendLine(`Selected project interpreter: ${executable}`);
         }
         catch (error) {

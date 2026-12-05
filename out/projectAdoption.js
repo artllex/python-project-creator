@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.readOrAdoptManifest = readOrAdoptManifest;
 exports.parseManifest = parseManifest;
 exports.assertCompatiblePyproject = assertCompatiblePyproject;
+const managerPolicy_1 = require("./managerPolicy");
 const node_path_1 = require("node:path");
 const platform_1 = require("./platform");
 const tooling_1 = require("./tooling");
@@ -50,7 +51,8 @@ async function readOrAdoptManifest(rootUri, allModules) {
     if (await (0, workspaceFs_1.uriExists)(manifestUri)) {
         const manifest = parseManifest(await (0, workspaceFs_1.readText)(manifestUri), allModules);
         const pinUri = vscode.Uri.joinPath(rootUri, ".python-version");
-        if (await (0, workspaceFs_1.uriExists)(pinUri) && (await (0, workspaceFs_1.readText)(pinUri)).trim() !== manifest.pythonResolved) {
+        if ((await (0, workspaceFs_1.uriExists)(pinUri)) &&
+            (await (0, workspaceFs_1.readText)(pinUri)).trim() !== manifest.pythonResolved) {
             throw new Error("The manifest Python version conflicts with .python-version. Reconcile the versions before adding modules.");
         }
         return manifest;
@@ -80,12 +82,14 @@ async function readOrAdoptManifest(rootUri, allModules) {
         return undefined;
     }
     const detectedManagers = [];
-    for (const [file, manager] of [["uv.lock", "uv"], ["poetry.lock", "poetry"], ["pdm.lock", "pdm"], ["pylock.toml", "hatch"], ["environment.yml", "conda"]]) {
+    for (const manager of managerPolicy_1.managers) {
+        const file = managerPolicy_1.managerDefinitions[manager].lockFile;
         if (await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(rootUri, file)))
             detectedManagers.push(manager);
     }
     if (!detectedManagers.length) {
-        if (await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(rootUri, "pdm.toml")) || (0, tomlDocument_1.hasTomlSection)(pyproject, "tool.pdm"))
+        if ((await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(rootUri, "pdm.toml"))) ||
+            (0, tomlDocument_1.hasTomlSection)(pyproject, "tool.pdm"))
             detectedManagers.push("pdm");
         if ((0, tomlDocument_1.hasTomlSection)(pyproject, "tool.hatch.envs.default"))
             detectedManagers.push("hatch");
@@ -100,7 +104,11 @@ async function readOrAdoptManifest(rootUri, allModules) {
     const hasEnvironment = await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(rootUri, (0, tooling_1.environmentFolder)(selectedManager)));
     return {
         projectManager: selectedManager,
-        pythonProvider: selectedManager === "conda" ? "conda" : hasEnvironment ? "existing" : "uv",
+        pythonProvider: selectedManager === "conda"
+            ? "conda"
+            : hasEnvironment
+                ? "existing"
+                : "uv",
         ...(hasEnvironment ? { pythonExecutable: interpreter } : {}),
         schemaVersion: 1,
         projectName,
@@ -118,7 +126,11 @@ function parseManifest(content, allModules) {
     if (!isProjectManifest(value, allModules)) {
         throw new Error("The Python Project Creator manifest is invalid.");
     }
-    return value;
+    return {
+        ...value,
+        projectManager: value.projectManager ?? "poetry",
+        pythonProvider: value.pythonProvider ?? "uv",
+    };
 }
 function assertCompatiblePyproject(content) {
     if (!(0, tomlDocument_1.hasTomlSection)(content, "project")) {
@@ -156,41 +168,81 @@ async function confirmPythonVersion(rootUri, pyproject) {
     });
     return selected?.trim();
 }
-const KNOWN_MODULES = ["ruff", "pytest", "mypy", "pre-commit", "jupyter", "quarto", "sqlalchemy"];
-const TEMPLATE_IDS = ["minimal", "data-science", "machine-learning", "bayesian-marketing", "package"];
+const KNOWN_MODULES = [
+    "ruff",
+    "pytest",
+    "mypy",
+    "pre-commit",
+    "jupyter",
+    "quarto",
+    "sqlalchemy",
+];
+const TEMPLATE_IDS = [
+    "minimal",
+    "data-science",
+    "machine-learning",
+    "bayesian-marketing",
+    "package",
+];
 function isProjectName(value) {
-    return typeof value === "string" && /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/.test(value);
+    return (typeof value === "string" &&
+        /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/.test(value));
 }
 function isPackageName(value) {
     return typeof value === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(value);
 }
 function validVersion(value) {
-    return typeof value === "string" && value === value.trim() && !(0, naming_1.validatePythonVersion)(value) && value.split(".").every(part => Number.isSafeInteger(Number(part)));
+    return (typeof value === "string" &&
+        value === value.trim() &&
+        !(0, naming_1.validatePythonVersion)(value) &&
+        value.split(".").every((part) => Number.isSafeInteger(Number(part))));
 }
 function isProjectManifest(value, allModules) {
-    if (!(0, workspaceFs_1.isRecord)(value) || value.schemaVersion !== 1 ||
-        (value.pythonProvider !== undefined && !["uv", "poetry", "pdm", "hatch", "conda", "existing"].includes(String(value.pythonProvider))) ||
-        (value.pythonExecutable !== undefined && (typeof value.pythonExecutable !== "string" || !(node_path_1.win32.isAbsolute(value.pythonExecutable) || node_path_1.posix.isAbsolute(value.pythonExecutable)))) ||
+    if (!(0, workspaceFs_1.isRecord)(value) ||
+        value.schemaVersion !== 1 ||
+        (value.pythonProvider !== undefined &&
+            ![...managerPolicy_1.managers, "existing"].includes(String(value.pythonProvider))) ||
+        (value.pythonExecutable !== undefined &&
+            (typeof value.pythonExecutable !== "string" ||
+                !(node_path_1.win32.isAbsolute(value.pythonExecutable) ||
+                    node_path_1.posix.isAbsolute(value.pythonExecutable)))) ||
         (value.pythonProvider === "existing" && !value.pythonExecutable) ||
-        ((value.pythonProvider === "conda") !== (value.projectManager === "conda")) ||
-        (value.projectManager !== undefined && !["uv", "poetry", "pdm", "hatch", "conda"].includes(String(value.projectManager))) ||
-        !isProjectName(value.projectName) || !isPackageName(value.packageName) ||
-        typeof value.templateId !== "string" || !TEMPLATE_IDS.includes(value.templateId) ||
-        typeof value.templateLabel !== "string" || !value.templateLabel.trim() ||
-        typeof value.profile !== "string" || !["quick", "standard", "strict", "custom"].includes(value.profile) ||
-        !Array.isArray(value.modules) || !validVersion(value.pythonRequested) ||
-        !validVersion(value.pythonResolved) || value.pythonResolved.split(".").length !== 3 ||
+        !(0, managerPolicy_1.compatibleManagers)((value.pythonProvider ?? "uv"), String(value.projectManager ?? "poetry")) ||
+        (value.projectManager !== undefined &&
+            !managerPolicy_1.managers.includes(value.projectManager)) ||
+        !isProjectName(value.projectName) ||
+        !isPackageName(value.packageName) ||
+        typeof value.templateId !== "string" ||
+        !TEMPLATE_IDS.includes(value.templateId) ||
+        typeof value.templateLabel !== "string" ||
+        !value.templateLabel.trim() ||
+        typeof value.profile !== "string" ||
+        !["quick", "standard", "strict", "custom"].includes(value.profile) ||
+        !Array.isArray(value.modules) ||
+        !validVersion(value.pythonRequested) ||
+        !validVersion(value.pythonResolved) ||
+        value.pythonResolved.split(".").length !== 3 ||
         !(0, pythonRequest_1.versionMatchesRequest)(value.pythonResolved, value.pythonRequested))
         return false;
-    const known = new Set(allModules?.map(module => module.id) ?? KNOWN_MODULES);
-    if (!value.modules.every(module => typeof module === "string" && known.has(module)) || new Set(value.modules).size !== value.modules.length)
+    const known = new Set(allModules?.map((module) => module.id) ?? KNOWN_MODULES);
+    if (!value.modules.every((module) => typeof module === "string" && known.has(module)) ||
+        new Set(value.modules).size !== value.modules.length)
         return false;
     const selected = new Set(value.modules);
-    const requiredByProfile = { quick: ["ruff"], standard: ["ruff", "pytest", "pre-commit"], strict: ["ruff", "pytest", "mypy", "pre-commit"], custom: [] };
-    if (!requiredByProfile[value.profile].every(module => selected.has(module)))
+    const requiredByProfile = {
+        quick: ["ruff"],
+        standard: ["ruff", "pytest", "pre-commit"],
+        strict: ["ruff", "pytest", "mypy", "pre-commit"],
+        custom: [],
+    };
+    if (!requiredByProfile[value.profile].every((module) => selected.has(module)))
         return false;
-    const dependencies = allModules?.map(module => [module.id, module.requiresModules]) ?? [["quarto", ["jupyter"]], ["pre-commit", ["ruff"]]];
-    return dependencies.every(([id, required]) => !selected.has(id) || required.every(dependency => selected.has(dependency)));
+    const dependencies = allModules?.map((module) => [module.id, module.requiresModules]) ?? [
+        ["quarto", ["jupyter"]],
+        ["pre-commit", ["ruff"]],
+    ];
+    return dependencies.every(([id, required]) => !selected.has(id) ||
+        required.every((dependency) => selected.has(dependency)));
 }
 function safePackageName(projectName) {
     const value = projectName

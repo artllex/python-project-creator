@@ -59,12 +59,13 @@ async function preparePythonRuntime(requestedVersion, target, output, token) {
         requestedVersion,
         resolvedVersion: python.version,
         executable: python.executable,
-        uvExecutable,
     };
 }
 async function ensureUvAvailable(target, output, token) {
     const key = target.kind === "windows" ? "windows.uv" : `wsl.${target.distroName}.uv`;
-    const configured = vscode.workspace.getConfiguration?.("pythonProjectCreator").get("toolPaths", {})[key];
+    const configured = vscode.workspace
+        .getConfiguration?.("pythonProjectCreator")
+        .get("toolPaths", {})[key];
     if (configured) {
         if (target.kind === "windows")
             await (0, processRunner_1.runProcess)(configured, ["--version"], { output, token });
@@ -102,10 +103,7 @@ async function ensureUvAvailable(target, output, token) {
     return installed;
 }
 async function findWindowsUv(output, token) {
-    const candidates = [
-        "uv",
-        (0, node_path_1.join)((0, node_os_1.homedir)(), ".local", "bin", "uv.exe"),
-    ];
+    const candidates = ["uv", (0, node_path_1.join)((0, node_os_1.homedir)(), ".local", "bin", "uv.exe")];
     for (const candidate of candidates) {
         if (candidate !== "uv" && !(0, node_fs_1.existsSync)(candidate)) {
             continue;
@@ -164,13 +162,7 @@ async function installWindowsPython(uvExecutable, requestedVersion, output, toke
     const installArguments = (0, pythonRequest_1.pythonInstallArguments)(requestedVersion);
     output.appendLine((0, pythonRequest_1.pythonResolutionMessage)(requestedVersion));
     await (0, processRunner_1.runProcess)(uvExecutable, installArguments, { output, token });
-    const findResult = await (0, processRunner_1.runProcess)(uvExecutable, [
-        "python",
-        "find",
-        "--managed-python",
-        "--no-config",
-        requestedVersion,
-    ], { output, token });
+    const findResult = await (0, processRunner_1.runProcess)(uvExecutable, ["python", "find", "--managed-python", "--no-config", requestedVersion], { output, token });
     const executable = (0, processOutput_1.lastNonEmptyLine)(findResult.stdout);
     return inspectWindowsPython(executable, output, token);
 }

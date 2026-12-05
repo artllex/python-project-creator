@@ -26,7 +26,7 @@ class FileSystemError extends Error {}
 function createVscodeMock() {
   return {
     ConfigurationTarget: { Global: 1 },
-    extensions: {all: [], getExtension: () => undefined},
+    extensions: { all: [], getExtension: () => undefined },
     Uri,
     FileSystemError,
     workspace: {

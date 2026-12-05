@@ -253,7 +253,11 @@ const manifest = {
   pythonResolved: "3.11.14",
 };
 test("manifest validation rejects unknown/duplicate modules, bad versions, path traversal and incompatible profiles", () => {
-  assert.deepEqual(parseManifest(JSON.stringify(manifest)), {...manifest, projectManager: "poetry", pythonProvider: "uv"});
+  assert.deepEqual(parseManifest(JSON.stringify(manifest)), {
+    ...manifest,
+    projectManager: "poetry",
+    pythonProvider: "uv",
+  });
   for (const invalid of [
     { modules: ["unknown"] },
     { modules: ["quarto"] },

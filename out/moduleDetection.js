@@ -39,22 +39,35 @@ const workspaceFs_1 = require("./workspaceFs");
 const tomlDocument_1 = require("./tomlDocument");
 const DETECTORS = [
     { id: "ruff", packages: ["ruff"], sections: ["tool.ruff", "tool.ruff.lint"] },
-    { id: "pytest", packages: ["pytest", "pytest-cov"], sections: ["tool.pytest.ini_options"] },
+    {
+        id: "pytest",
+        packages: ["pytest", "pytest-cov"],
+        sections: ["tool.pytest.ini_options"],
+    },
     { id: "mypy", packages: ["mypy"], sections: ["tool.mypy"] },
-    { id: "pre-commit", packages: ["pre-commit"], markerFiles: [".pre-commit-config.yaml"] },
+    {
+        id: "pre-commit",
+        packages: ["pre-commit"],
+        markerFiles: [".pre-commit-config.yaml"],
+    },
     { id: "jupyter", packages: ["jupyterlab", "ipykernel"] },
     { id: "quarto", markerFiles: ["_quarto.yml"] },
     { id: "sqlalchemy", packages: ["sqlalchemy"] },
 ];
 async function detectExistingModules(rootUri, pyproject, allModules) {
     const available = new Set(allModules.map((module) => module.id));
-    const names = new Set([...(0, tomlDocument_1.readTomlStringArray)(pyproject, "project", "dependencies"), ...(0, tomlDocument_1.readTomlStringArray)(pyproject, "dependency-groups", "dev")].map(tomlDocument_1.dependencyName));
+    const names = new Set([
+        ...(0, tomlDocument_1.readTomlStringArray)(pyproject, "project", "dependencies"),
+        ...(0, tomlDocument_1.readTomlStringArray)(pyproject, "dependency-groups", "dev"),
+    ].map(tomlDocument_1.dependencyName));
     const detected = [];
     for (const detector of DETECTORS) {
         if (!available.has(detector.id)) {
             continue;
         }
-        const pyprojectMatch = (detector.packages?.some(pkg => names.has(pkg)) ?? false) || (detector.sections?.some(section => (0, tomlDocument_1.hasTomlSection)(pyproject, section)) ?? false);
+        const pyprojectMatch = (detector.packages?.some((pkg) => names.has(pkg)) ?? false) ||
+            (detector.sections?.some((section) => (0, tomlDocument_1.hasTomlSection)(pyproject, section)) ??
+                false);
         const fileMatch = await anyMarkerExists(rootUri, detector.markerFiles ?? []);
         if (pyprojectMatch || fileMatch) {
             detected.push(detector.id);

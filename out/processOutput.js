@@ -8,9 +8,7 @@ function markerPayload(stdout, marker) {
     return markerLine(stdout, marker).slice(marker.length);
 }
 function markerLine(stdout, marker) {
-    const lines = stdout
-        .split(/\r?\n/)
-        .map((value) => value.trim());
+    const lines = stdout.split(/\r?\n/).map((value) => value.trim());
     for (let index = lines.length - 1; index >= 0; index -= 1) {
         if (lines[index].startsWith(marker)) {
             return lines[index];

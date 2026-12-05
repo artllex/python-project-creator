@@ -80,3 +80,20 @@ the input and preserves manual configuration.
 - [Roadmap](ROADMAP.md)
 - [Earlier stability evidence](STABILITY_REPORT.md)
 - [Language support](LOCALIZATION.md)
+
+## Cleanup architecture
+
+managerPolicy.ts owns shared manager metadata and compatibility. Provisioning
+passes ResolvedProjectOptions without mutating wizard input. filePlan.ts plans
+updates, checks concurrent changes and skips unchanged writes. Guide templates
+are resources/guides/*.md; target guides retain manual edits.
+
+verify builds once; compile removes stale outputs after successful compilation.
+Use npm run format:check for formatting and npm run test:process-wsl for the
+opt-in Linux process-group cancellation test. WSL uses setsid (util-linux).
+
+Process diagnostics include elapsed time. Version checks allow 15 seconds;
+package installation has no shared short timeout. Output capture fails explicitly
+above 32 MiB instead of returning truncated structured data.
+
+See [cleanup validation](CLEANUP_REPORT.md) for the tested scope and limits.

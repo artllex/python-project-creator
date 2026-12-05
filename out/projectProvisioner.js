@@ -53,13 +53,18 @@ async function provisionProject(request, progress, output, token) {
     const policy = (0, provisioningPolicy_1.buildProvisioningPolicy)(request.lifecycleModuleIds, request.options.actions, request.gitRepositoryExists ?? false);
     report(progress, "Resolving the selected Python interpreter…", 15);
     const runtime = await (0, pythonProviders_1.resolvePython)(request.options, request.pythonVersion, request.target, output, token);
-    request.options.pythonExecutable = runtime.executable;
-    request.options.pythonProvider = runtime.manager;
     const manager = request.options.projectManager ?? "poetry";
+    const options = {
+        ...request.options,
+        pythonExecutable: runtime.executable,
+        pythonProvider: runtime.manager,
+        projectManager: manager,
+    };
+    request = { ...request, options };
     report(progress, "Checking the selected project manager and system tools…", 15);
     const managerExecutable = await (0, tooling_1.ensureTool)(manager, request.target, output, token);
     if (manager === "conda")
-        request.options.condaExecutable = managerExecutable;
+        options.condaExecutable = managerExecutable;
     let quarto = policy.configureQuarto && manager !== "conda"
         ? await (0, quartoRuntime_1.ensureQuartoAvailable)(request.target, runtime, output, token)
         : undefined;
@@ -67,7 +72,7 @@ async function provisionProject(request, progress, output, token) {
         ? await (0, gitRepository_1.ensureGitAvailable)(request.target, output, token)
         : undefined;
     report(progress, "Writing project files…", 20);
-    const target = await request.writeFiles(runtime.resolvedVersion, quarto);
+    const target = await request.writeFiles(runtime.resolvedVersion, quarto, options);
     report(progress, "Synchronising project environment…", 25);
     await (0, projectEnvironments_1.createProjectEnvironment)(request.options, target, runtime, managerExecutable, output, token);
     if (manager === "conda" && policy.configureQuarto) {

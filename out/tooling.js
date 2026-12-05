@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.environmentFolder = exports.projectPath = exports.runPrefix = exports.managerLabel = exports.managers = void 0;
+exports.projectPath = exports.environmentFolder = exports.runPrefix = exports.managerLabel = exports.managers = void 0;
 exports.environmentPython = environmentPython;
 exports.runTarget = runTarget;
 exports.ensureTool = ensureTool;
@@ -52,36 +52,36 @@ var managerPolicy_2 = require("./managerPolicy");
 Object.defineProperty(exports, "managers", { enumerable: true, get: function () { return managerPolicy_2.managers; } });
 Object.defineProperty(exports, "managerLabel", { enumerable: true, get: function () { return managerPolicy_2.managerLabel; } });
 Object.defineProperty(exports, "runPrefix", { enumerable: true, get: function () { return managerPolicy_2.runPrefix; } });
+Object.defineProperty(exports, "environmentFolder", { enumerable: true, get: function () { return managerPolicy_2.environmentFolder; } });
 const projectPath = (target) => target.kind === "windows" ? target.projectPath : target.linuxPath;
 exports.projectPath = projectPath;
-const environmentFolder = (manager) => manager === "conda" ? ".conda" : ".venv";
-exports.environmentFolder = environmentFolder;
 function environmentPython(target, manager) {
     return target.kind === "windows"
-        ? (0, node_path_1.join)(target.projectPath, (0, exports.environmentFolder)(manager), ...(manager === "conda" ? [] : ["Scripts"]), "python.exe")
-        : `${target.linuxPath}/${(0, exports.environmentFolder)(manager)}/bin/python`;
+        ? (0, node_path_1.join)(target.projectPath, (0, managerPolicy_1.environmentFolder)(manager), ...(manager === "conda" ? [] : ["Scripts"]), "python.exe")
+        : `${target.linuxPath}/${(0, managerPolicy_1.environmentFolder)(manager)}/bin/python`;
 }
-async function runTarget(target, command, args, output, token, cwd, env = {}) {
+async function runTarget(target, command, args, output, token, cwd, env = {}, timeoutMs) {
     if (target.kind === "windows")
         return (0, processRunner_1.runProcess)(command, args, {
             cwd,
             output,
             token,
             env: { ...process.env, ...env },
+            timeoutMs,
         });
     return (0, wslRunner_1.runWslScript)(target, 'set -euo pipefail\nexport PATH="$HOME/.local/bin:$PATH"\ncwd="$1"; shift\nif [ -n "$cwd" ]; then cd "$cwd"; fi\nexec env "$@"\n', [
         cwd ?? "",
         ...Object.entries(env).map(([key, value]) => `${key}=${value}`),
         command,
         ...args,
-    ], output, token);
+    ], output, token, timeoutMs);
 }
 const selectedToolPaths = new Map();
 async function ensureTool(id, target, output, token) {
     if (id === "uv")
         return (0, uvRuntime_1.ensureUvAvailable)(target, output, token);
     const verify = async (executable) => {
-        const version = await runTarget(target, executable, ["--version"], output, token);
+        const version = await runTarget(target, executable, ["--version"], output, token, undefined, {}, 15_000);
         (0, managerPolicy_1.assertToolVersion)(id, version.stdout + version.stderr);
     };
     const key = target.kind === "windows"
@@ -101,7 +101,7 @@ async function ensureTool(id, target, output, token) {
             return remembered;
         }
         catch (error) {
-            if (!(error instanceof processRunner_1.ProcessExecutionError))
+            if (!(0, processRunner_1.isUnavailableTool)(error))
                 throw error;
             selectedToolPaths.delete(key);
         }
@@ -114,7 +114,7 @@ async function ensureTool(id, target, output, token) {
             return executable;
         }
         catch (error) {
-            if (!(error instanceof processRunner_1.ProcessExecutionError))
+            if (!(0, processRunner_1.isUnavailableTool)(error))
                 throw error;
         }
     }
@@ -131,7 +131,7 @@ async function ensureTool(id, target, output, token) {
             return candidate;
         }
         catch (error) {
-            if (!(error instanceof processRunner_1.ProcessExecutionError))
+            if (!(0, processRunner_1.isUnavailableTool)(error))
                 throw error;
         }
     }
@@ -149,7 +149,13 @@ async function ensureTool(id, target, output, token) {
         return installed;
     }
     if (choice === "Select executable") {
-        const executable = id === "conda" ? await (0, executablePicker_1.chooseExecutable)(target, "Conda executable", target.kind === "windows" ? (0, executablePicker_1.condaCandidates)() : []) : await vscode.window.showInputBox({ title: `${(0, managerPolicy_1.managerLabel)(id)} executable`, prompt: "Full path in the target environment", ignoreFocusOut: true });
+        const executable = id === "conda"
+            ? await (0, executablePicker_1.chooseExecutable)(target, "Conda executable", target.kind === "windows" ? (0, executablePicker_1.condaCandidates)() : [])
+            : await vscode.window.showInputBox({
+                title: `${(0, managerPolicy_1.managerLabel)(id)} executable`,
+                prompt: "Full path in the target environment",
+                ignoreFocusOut: true,
+            });
         if (!executable?.trim())
             throw new Error("Tool selection cancelled.");
         await verify(executable.trim());

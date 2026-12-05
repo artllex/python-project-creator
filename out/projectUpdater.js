@@ -34,44 +34,60 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateGeneratedProject = updateGeneratedProject;
+const condaEnvironment_1 = require("./condaEnvironment");
 const vscode = __importStar(require("vscode"));
 const pythonRequest_1 = require("./pythonRequest");
 const moduleGraph_1 = require("./moduleGraph");
 const projectDocumentation_1 = require("./projectDocumentation");
 const render_1 = require("./render");
 const tomlDocument_1 = require("./tomlDocument");
-const workspaceFs_1 = require("./workspaceFs");
+const filePlan_1 = require("./filePlan");
+const yaml_1 = require("yaml");
 const jsoncDocument_1 = require("./jsoncDocument");
 async function updateGeneratedProject(target, previousManifest, options, addedModuleIds, quarto, gitRepositoryExists) {
+    const io = new filePlan_1.ProjectFilePlan();
     const pinUri = vscode.Uri.joinPath(target.projectUri, ".python-version");
-    const previousPin = await (0, workspaceFs_1.uriExists)(pinUri) ? (await (0, workspaceFs_1.readText)(pinUri)).trim() : undefined;
-    if (previousPin && !(0, pythonRequest_1.versionMatchesRequest)(previousManifest.pythonResolved, previousPin))
+    const previousPin = (await io.uriExists(pinUri))
+        ? (await io.readText(pinUri)).trim()
+        : undefined;
+    if (previousPin &&
+        !(0, pythonRequest_1.versionMatchesRequest)(previousManifest.pythonResolved, previousPin))
         throw new Error("Python pin conflicts with the resolved interpreter. No configuration was updated.");
-    const vscodeFiles = await planVscodeFiles(target, options, quarto);
-    const pyproject = await planPyproject(target.projectUri, options, addedModuleIds);
-    await (0, workspaceFs_1.writeText)(pyproject.uri, pyproject.content);
-    await createModuleFiles(target, options, addedModuleIds);
-    await updateGitignore(target.projectUri, options);
-    await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(target.projectUri, ".vscode"));
+    const vscodeFiles = await planVscodeFiles(target, options, quarto, io);
+    const pyproject = await planPyproject(target.projectUri, options, addedModuleIds, io);
+    if (options.projectManager === "conda") {
+        (0, condaEnvironment_1.condaRequirements)(pyproject.content);
+        const uri = vscode.Uri.joinPath(target.projectUri, "environment.yml");
+        if (await io.uriExists(uri))
+            (0, condaEnvironment_1.validateCondaSpecification)(await io.readText(uri), previousManifest.pythonResolved);
+    }
+    await io.writeText(pyproject.uri, pyproject.content);
+    await createModuleFiles(target, options, addedModuleIds, io);
+    await updateGitignore(target.projectUri, options, io);
+    await io.createDirectory(vscode.Uri.joinPath(target.projectUri, ".vscode"));
     for (const file of vscodeFiles) {
         if (file.changed)
-            await (0, workspaceFs_1.writeText)(file.uri, file.content);
+            await io.writeText(file.uri, file.content);
     }
-    await updateManifest(target.projectUri, previousManifest, options);
+    await updateManifest(target.projectUri, previousManifest, options, io);
     if (previousPin !== previousManifest.pythonResolved)
-        await (0, workspaceFs_1.writeText)(pinUri, previousManifest.pythonResolved + "\n");
+        await io.writeText(pinUri, previousManifest.pythonResolved + "\n");
     await (0, projectDocumentation_1.updateProjectDocumentation)(target.projectUri, options, gitRepositoryExists ||
         options.actions.initializeGit ||
-        (0, moduleGraph_1.hasModule)(options.modules, "pre-commit"));
+        (0, moduleGraph_1.hasModule)(options.modules, "pre-commit"), io);
+    await io.apply();
 }
-async function planPyproject(rootUri, options, addedModuleIds) {
+async function planPyproject(rootUri, options, addedModuleIds, io) {
     const uri = vscode.Uri.joinPath(rootUri, "pyproject.toml");
-    let content = await (0, workspaceFs_1.readText)(uri);
-    const added = options.modules.filter(module => addedModuleIds.includes(module.id));
-    const runtime = added.flatMap(module => module.runtimeDependencies);
-    const dev = added.flatMap(module => module.devDependencies);
+    let content = await io.readText(uri);
+    const added = options.modules.filter((module) => addedModuleIds.includes(module.id));
+    const runtime = added.flatMap((module) => module.runtimeDependencies);
+    const dev = added.flatMap((module) => module.devDependencies);
     if (addedModuleIds.includes("mypy") &&
-        [...(0, tomlDocument_1.readTomlStringArray)(content, "project", "dependencies"), ...runtime].some(requirement => (0, tomlDocument_1.dependencyName)(requirement) === "pandas")) {
+        [
+            ...(0, tomlDocument_1.readTomlStringArray)(content, "project", "dependencies"),
+            ...runtime,
+        ].some((requirement) => (0, tomlDocument_1.dependencyName)(requirement) === "pandas")) {
         dev.push("pandas-stubs", "types-python-dateutil");
     }
     content = (0, tomlDocument_1.mergeTomlStringArrayInSection)(content, "project", "dependencies", runtime);
@@ -88,8 +104,18 @@ async function planPyproject(rootUri, options, addedModuleIds) {
     }
     return { uri, content };
 }
-async function createModuleFiles(target, options, addedModuleIds) {
+async function createModuleFiles(target, options, addedModuleIds, io) {
     const rootUri = target.projectUri;
+    for (const name of [".pre-commit-config.yaml", "_quarto.yml"]) {
+        const uri = vscode.Uri.joinPath(rootUri, name);
+        if (await io.uriExists(uri)) {
+            const document = (0, yaml_1.parseDocument)(await io.readText(uri), {
+                uniqueKeys: true,
+            });
+            if (document.errors.length)
+                throw new Error(`Invalid YAML in ${name}; no project files were updated.`);
+        }
+    }
     const added = new Set(addedModuleIds);
     for (const module of options.modules) {
         if (!added.has(module.id)) {
@@ -97,42 +123,45 @@ async function createModuleFiles(target, options, addedModuleIds) {
         }
         for (const folder of module.folders) {
             const folderUri = vscode.Uri.joinPath(rootUri, ...folder.split("/"));
-            await vscode.workspace.fs.createDirectory(folderUri);
+            await io.createDirectory(folderUri);
         }
     }
     if (added.has("pytest")) {
         const testsUri = vscode.Uri.joinPath(rootUri, "tests");
-        await vscode.workspace.fs.createDirectory(testsUri);
+        await io.createDirectory(testsUri);
         const testUri = vscode.Uri.joinPath(testsUri, "test_smoke.py");
-        if (!(await (0, workspaceFs_1.uriExists)(testUri))) {
-            await (0, workspaceFs_1.writeText)(testUri, (0, render_1.renderPytestSmokeTest)(options));
+        if (!(await io.uriExists(testUri))) {
+            await io.writeText(testUri, (0, render_1.renderPytestSmokeTest)(options));
         }
     }
     if (added.has("pre-commit")) {
         const uri = vscode.Uri.joinPath(rootUri, ".pre-commit-config.yaml");
-        if (!(await (0, workspaceFs_1.uriExists)(uri))) {
-            await (0, workspaceFs_1.writeText)(uri, (0, render_1.renderPreCommitConfig)(options.projectManager ?? "poetry", target));
+        if (!(await io.uriExists(uri))) {
+            await io.writeText(uri, (0, render_1.renderPreCommitConfig)(options.projectManager ?? "poetry", target));
         }
     }
     if (added.has("quarto")) {
         const reportsUri = vscode.Uri.joinPath(rootUri, "reports");
-        await vscode.workspace.fs.createDirectory(reportsUri);
+        await io.createDirectory(reportsUri);
         const configUri = vscode.Uri.joinPath(rootUri, "_quarto.yml");
         const reportUri = vscode.Uri.joinPath(reportsUri, "index.qmd");
-        if (!(await (0, workspaceFs_1.uriExists)(configUri))) {
-            await (0, workspaceFs_1.writeText)(configUri, (0, render_1.renderQuartoConfig)());
+        if (!(await io.uriExists(configUri))) {
+            await io.writeText(configUri, (0, render_1.renderQuartoConfig)());
         }
-        if (!(await (0, workspaceFs_1.uriExists)(reportUri))) {
-            await (0, workspaceFs_1.writeText)(reportUri, (0, render_1.renderQuartoReport)(options));
+        if (!(await io.uriExists(reportUri))) {
+            await io.writeText(reportUri, (0, render_1.renderQuartoReport)(options));
         }
     }
 }
-async function updateGitignore(rootUri, options) {
+async function updateGitignore(rootUri, options, io) {
     const uri = vscode.Uri.joinPath(rootUri, ".gitignore");
-    let content = (await (0, workspaceFs_1.uriExists)(uri)) ? await (0, workspaceFs_1.readText)(uri) : "";
+    let content = (await io.uriExists(uri)) ? await io.readText(uri) : "";
     const entries = [
         [(0, moduleGraph_1.hasModule)(options.modules, "ruff"), [".ruff_cache/"]],
-        [(0, moduleGraph_1.hasModule)(options.modules, "pytest"), [".pytest_cache/", ".coverage", "coverage.xml", "htmlcov/"]],
+        [
+            (0, moduleGraph_1.hasModule)(options.modules, "pytest"),
+            [".pytest_cache/", ".coverage", "coverage.xml", "htmlcov/"],
+        ],
         [(0, moduleGraph_1.hasModule)(options.modules, "mypy"), [".mypy_cache/"]],
         [(0, moduleGraph_1.hasModule)(options.modules, "jupyter"), [".ipynb_checkpoints/"]],
         [(0, moduleGraph_1.hasModule)(options.modules, "quarto"), [".quarto/", "_output/"]],
@@ -143,27 +172,39 @@ async function updateGitignore(rootUri, options) {
         .filter((entry) => !content.split(/\r?\n/).includes(entry));
     if (missing.length > 0) {
         content = `${content.trimEnd()}\n\n# Added by Python Project Creator\n${missing.join("\n")}\n`;
-        await (0, workspaceFs_1.writeText)(uri, content);
+        await io.writeText(uri, content);
     }
 }
-async function planVscodeFiles(target, options, quarto) {
+async function planVscodeFiles(target, options, quarto, io) {
     const vscodeUri = vscode.Uri.joinPath(target.projectUri, ".vscode");
     const settingsUri = vscode.Uri.joinPath(vscodeUri, "settings.json");
     const extensionsUri = vscode.Uri.joinPath(vscodeUri, "extensions.json");
-    const settingsExists = await (0, workspaceFs_1.uriExists)(settingsUri);
-    const extensionsExists = await (0, workspaceFs_1.uriExists)(extensionsUri);
-    const currentSettings = settingsExists ? await (0, workspaceFs_1.readText)(settingsUri) : "{}\n";
-    const currentExtensions = extensionsExists ? await (0, workspaceFs_1.readText)(extensionsUri) : "{}\n";
+    const settingsExists = await io.uriExists(settingsUri);
+    const extensionsExists = await io.uriExists(extensionsUri);
+    const currentSettings = settingsExists
+        ? await io.readText(settingsUri)
+        : "{}\n";
+    const currentExtensions = extensionsExists
+        ? await io.readText(extensionsUri)
+        : "{}\n";
     const desiredSettings = JSON.parse((0, render_1.renderVscodeSettings)(target, options, quarto));
     const desiredExtensions = JSON.parse((0, render_1.renderVscodeExtensions)(options));
     const settings = (0, jsoncDocument_1.mergeJsoncDefaults)(currentSettings, desiredSettings);
     const extensions = (0, jsoncDocument_1.mergeJsoncRecommendations)(currentExtensions, desiredExtensions.recommendations);
     return [
-        { uri: settingsUri, content: settings, changed: !settingsExists || settings !== currentSettings },
-        { uri: extensionsUri, content: extensions, changed: !extensionsExists || extensions !== currentExtensions },
+        {
+            uri: settingsUri,
+            content: settings,
+            changed: !settingsExists || settings !== currentSettings,
+        },
+        {
+            uri: extensionsUri,
+            content: extensions,
+            changed: !extensionsExists || extensions !== currentExtensions,
+        },
     ];
 }
-async function updateManifest(rootUri, previousManifest, options) {
+async function updateManifest(rootUri, previousManifest, options, io) {
     const updated = {
         ...previousManifest,
         projectManager: options.projectManager ?? previousManifest.projectManager ?? "poetry",
@@ -172,6 +213,6 @@ async function updateManifest(rootUri, previousManifest, options) {
         profile: options.profile,
         modules: (0, moduleGraph_1.moduleIds)(options.modules),
     };
-    await (0, workspaceFs_1.writeText)(vscode.Uri.joinPath(rootUri, ".python-project-creator.json"), `${JSON.stringify(updated, null, 2)}\n`);
+    await io.writeText(vscode.Uri.joinPath(rootUri, ".python-project-creator.json"), `${JSON.stringify(updated, null, 2)}\n`);
 }
 //# sourceMappingURL=projectUpdater.js.map

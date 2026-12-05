@@ -33,92 +33,169 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ProcessExecutionError = void 0;
+exports.ProcessOutputLimitError = exports.ProcessTimeoutError = exports.ProcessCancelledError = exports.ProcessExecutionError = void 0;
+exports.isUnavailableTool = isUnavailableTool;
 exports.runProcess = runProcess;
 const node_child_process_1 = require("node:child_process");
+const node_perf_hooks_1 = require("node:perf_hooks");
 const vscode = __importStar(require("vscode"));
 class ProcessExecutionError extends Error {
     result;
-    constructor(message, result) {
+    reason;
+    constructor(message, result, reason = "exit") {
         super(message);
         this.result = result;
+        this.reason = reason;
         this.name = "ProcessExecutionError";
     }
 }
 exports.ProcessExecutionError = ProcessExecutionError;
+class ProcessCancelledError extends Error {
+    constructor() {
+        super("Project creation was cancelled.");
+        this.name = "ProcessCancelledError";
+    }
+}
+exports.ProcessCancelledError = ProcessCancelledError;
+class ProcessTimeoutError extends Error {
+    constructor(command) {
+        super(`Command timed out: ${command}`);
+        this.name = "ProcessTimeoutError";
+    }
+}
+exports.ProcessTimeoutError = ProcessTimeoutError;
+class ProcessOutputLimitError extends Error {
+    constructor(command) {
+        super(`Command output exceeded its capture limit: ${command}`);
+        this.name = "ProcessOutputLimitError";
+    }
+}
+exports.ProcessOutputLimitError = ProcessOutputLimitError;
+function isUnavailableTool(error) {
+    return (error instanceof ProcessExecutionError &&
+        (error.reason === "missing" ||
+            error.result.exitCode === 127 ||
+            error.result.exitCode === 9009));
+}
+function terminateTree(child) {
+    if (!child.pid)
+        return;
+    if (process.platform === "win32") {
+        const killer = (0, node_child_process_1.spawn)("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+            windowsHide: true,
+            stdio: "ignore",
+        });
+        killer.on("error", () => child.kill());
+    }
+    else {
+        try {
+            process.kill(-child.pid, "SIGKILL");
+        }
+        catch {
+            child.kill();
+        }
+    }
+}
 async function runProcess(command, args, options) {
     if (!vscode.workspace.isTrusted)
         throw new Error("Python Project Creator requires a trusted workspace.");
     if (options.token?.isCancellationRequested)
-        throw new Error("Project creation was cancelled.");
+        throw new ProcessCancelledError();
     const { cwd, stdin, output, token, env } = options;
     output.appendLine(`\n> ${formatCommand(command, args)}`);
-    if (cwd) {
+    if (cwd)
         output.appendLine(`  cwd: ${cwd}`);
-    }
+    const started = node_perf_hooks_1.performance.now();
     return new Promise((resolve, reject) => {
         const child = (0, node_child_process_1.spawn)(command, args, {
             cwd,
             env: env ?? process.env,
             shell: false,
             windowsHide: true,
+            detached: process.platform !== "win32",
             stdio: ["pipe", "pipe", "pipe"],
         });
-        let stdout = "";
-        let stderr = "";
-        let settled = false;
-        const cancellation = token?.onCancellationRequested(() => {
-            if (!settled) {
-                output.appendLine("Cancellation requested; terminating process.");
-                child.kill();
+        let stdout = "", stderr = "", bytes = 0, settled = false, stopping;
+        let timer;
+        const stop = (error) => {
+            if (settled || stopping)
+                return;
+            stopping = error;
+            output.appendLine(error.message);
+            if (options.terminate) {
+                // WSL must stop the Linux process group before its Windows transport is closed.
+                const fallback = setTimeout(() => terminateTree(child), 5000);
+                fallback.unref();
+                void options
+                    .terminate()
+                    .catch((e) => output.appendLine(`Process cleanup: ${String(e)}`))
+                    .finally(() => {
+                    clearTimeout(fallback);
+                    if (!settled)
+                        terminateTree(child);
+                });
             }
-        });
+            else
+                terminateTree(child);
+        };
+        const cancellation = token?.onCancellationRequested(() => stop(new ProcessCancelledError()));
+        if (options.timeoutMs)
+            timer = setTimeout(() => stop(new ProcessTimeoutError(command)), options.timeoutMs);
+        const cleanup = () => {
+            settled = true;
+            cancellation?.dispose();
+            if (timer)
+                clearTimeout(timer);
+            output.appendLine(`  elapsed: ${Math.round(node_perf_hooks_1.performance.now() - started)} ms`);
+        };
+        const capture = (stream, chunk) => {
+            if (stopping)
+                return;
+            bytes += Buffer.byteLength(chunk);
+            // Complete JSON/snapshots are either returned intact or rejected explicitly.
+            if (bytes > (options.maxOutputBytes ?? 32 * 1024 * 1024)) {
+                stop(new ProcessOutputLimitError(command));
+                return;
+            }
+            if (stream === "stdout")
+                stdout += chunk;
+            else
+                stderr += chunk;
+            output.append(chunk);
+        };
         child.stdout.setEncoding("utf8");
         child.stderr.setEncoding("utf8");
-        child.stdout.on("data", (chunk) => {
-            stdout += chunk;
-            output.append(chunk);
-        });
-        child.stderr.on("data", (chunk) => {
-            stderr += chunk;
-            output.append(chunk);
-        });
+        child.stdout.on("data", (chunk) => capture("stdout", chunk));
+        child.stderr.on("data", (chunk) => capture("stderr", chunk));
         child.on("error", (error) => {
-            settled = true;
-            cancellation?.dispose();
-            const result = {
-                stdout,
-                stderr: `${stderr}${error.message}`,
-                exitCode: -1,
-            };
-            reject(new ProcessExecutionError(`Could not start '${command}'. Ensure it is installed and available in PATH.`, result));
+            if (settled)
+                return;
+            cleanup();
+            reject(stopping ??
+                new ProcessExecutionError(`Could not start '${command}': ${error.message}`, { stdout, stderr: stderr + error.message, exitCode: -1 }, error.code === "ENOENT" ? "missing" : "exit"));
         });
         child.on("close", (code, signal) => {
-            if (settled) {
+            if (settled)
+                return;
+            cleanup();
+            if (stopping || token?.isCancellationRequested) {
+                reject(stopping ?? new ProcessCancelledError());
                 return;
             }
-            settled = true;
-            cancellation?.dispose();
-            const result = {
-                stdout,
-                stderr,
-                exitCode: code ?? -1,
-            };
-            if (token?.isCancellationRequested) {
-                reject(new Error("Project creation was cancelled."));
-                return;
-            }
-            if (code === 0) {
+            const result = { stdout, stderr, exitCode: code ?? -1 };
+            if (code === 0)
                 resolve(result);
-                return;
-            }
-            const signalText = signal ? ` (signal: ${signal})` : "";
-            reject(new ProcessExecutionError(`Command failed with exit code ${code ?? "unknown"}${signalText}: ${command}`, result));
+            else
+                reject(new ProcessExecutionError(`Command failed with exit code ${code ?? "unknown"}${signal ? ` (signal: ${signal})` : ""}: ${command}`, result));
         });
-        if (stdin !== undefined) {
-            child.stdin.write(stdin);
-        }
-        child.stdin.end();
+        // A child that exits without reading input must not cause an unhandled EPIPE.
+        child.stdin.on("error", (error) => {
+            if (error.code !== "EPIPE")
+                stop(error);
+        });
+        child.stdin.end(stdin);
+        if (token?.isCancellationRequested)
+            stop(new ProcessCancelledError());
     });
 }
 function formatCommand(command, args) {

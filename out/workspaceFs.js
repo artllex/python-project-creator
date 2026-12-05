@@ -35,9 +35,11 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.readText = readText;
 exports.writeText = writeText;
+exports.statIfExists = statIfExists;
 exports.uriExists = uriExists;
 exports.deleteIfExists = deleteIfExists;
 exports.isRecord = isRecord;
+exports.isNotFoundError = isNotFoundError;
 const vscode = __importStar(require("vscode"));
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -47,17 +49,18 @@ async function readText(uri) {
 async function writeText(uri, content) {
     await vscode.workspace.fs.writeFile(uri, encoder.encode(content));
 }
-async function uriExists(uri) {
+async function statIfExists(uri) {
     try {
-        await vscode.workspace.fs.stat(uri);
-        return true;
+        return await vscode.workspace.fs.stat(uri);
     }
     catch (error) {
-        if (isNotFoundError(error)) {
-            return false;
-        }
+        if (isNotFoundError(error))
+            return undefined;
         throw error;
     }
+}
+async function uriExists(uri) {
+    return (await statIfExists(uri)) !== undefined;
 }
 async function deleteIfExists(uri) {
     try {

@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.nativeRequirement = nativeRequirement;
 exports.condaRequirements = condaRequirements;
+exports.validateCondaSpecification = validateCondaSpecification;
 exports.planCondaSpecification = planCondaSpecification;
 exports.createCondaEnvironment = createCondaEnvironment;
 const vscode = __importStar(require("vscode"));
@@ -69,7 +70,7 @@ function condaRequirements(pyproject) {
     }
     return [...parsed.project.dependencies, ...expand("dev", [])];
 }
-async function planCondaSpecification(current, requirements, resolvedVersion, isAvailable, approvePyPi) {
+function validateCondaSpecification(current, resolvedVersion) {
     const doc = (0, yaml_1.parseDocument)(current, { uniqueKeys: true });
     if (doc.errors.length || !(0, yaml_1.isMap)(doc.contents))
         throw new Error("Invalid environment.yml; no environment configuration was overwritten.");
@@ -117,6 +118,10 @@ async function planCondaSpecification(current, requirements, resolvedVersion, is
         dependencies.add(`python=${resolvedVersion}`);
     if (!existing.has("pip"))
         dependencies.add("pip");
+    return { doc, dependencies, existing };
+}
+async function planCondaSpecification(current, requirements, resolvedVersion, isAvailable, approvePyPi) {
+    const { doc, dependencies, existing } = validateCondaSpecification(current, resolvedVersion);
     const pyPI = [];
     for (const requirement of requirements) {
         const name = (0, tomlDocument_1.dependencyName)(requirement);
@@ -240,15 +245,16 @@ async function createCondaEnvironment(options, target, runtime, executable, outp
         await (0, workspaceFs_1.writeText)(uri, planned);
         output.appendLine("Conda created Python only. Run conda env update --prefix .conda --file environment.yml to install the declared packages. The current lock snapshot covers installed packages, not the uninstalled specification.");
     }
-    await run([
-        "env",
-        "config",
-        "vars",
-        "set",
-        "--prefix",
-        prefix,
-        "PYTHONNOUSERSITE=1",
-    ]);
+    if (!options.actions.installPackages)
+        await run([
+            "env",
+            "config",
+            "vars",
+            "set",
+            "--prefix",
+            prefix,
+            "PYTHONNOUSERSITE=1",
+        ]);
     const snapshot = await run(["list", "--prefix", prefix, "--explicit"]);
     const pipSnapshot = await run([
         "run",

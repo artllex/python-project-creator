@@ -38,55 +38,57 @@ exports.updateProjectDocumentation = updateProjectDocumentation;
 const vscode = __importStar(require("vscode"));
 const guideContent_1 = require("./guideContent");
 const moduleGraph_1 = require("./moduleGraph");
-const workspaceFs_1 = require("./workspaceFs");
+const filePlan_1 = require("./filePlan");
 const projectStructure_1 = require("./projectStructure");
 const GUIDE_INDEX_LINK = "docs/guides/README.md";
-async function createProjectDocumentation(rootUri, options, includeGit) {
+async function createProjectDocumentation(rootUri, options, includeGit, io = filePlan_1.workspaceAccess) {
     const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit, options.projectManager ?? "poetry", options.pythonProvider ?? "uv");
-    await writeGuides(rootUri, options, ids, true);
-    await (0, projectStructure_1.updateProjectStructure)(rootUri, options);
+    await writeGuides(rootUri, options, ids, true, io);
+    await (0, projectStructure_1.updateProjectStructure)(rootUri, options, io);
 }
-async function updateProjectDocumentation(rootUri, options, includeGit) {
+async function updateProjectDocumentation(rootUri, options, includeGit, io = filePlan_1.workspaceAccess) {
     const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit, options.projectManager ?? "poetry", options.pythonProvider ?? "uv");
-    await writeGuides(rootUri, options, ids, false);
-    await ensureReadmeGuideLink(rootUri);
-    await (0, projectStructure_1.updateProjectStructure)(rootUri, options);
+    await writeGuides(rootUri, options, ids, false, io);
+    await ensureReadmeGuideLink(rootUri, io);
+    await (0, projectStructure_1.updateProjectStructure)(rootUri, options, io);
 }
-async function writeGuides(rootUri, options, ids, overwriteGuides) {
+async function writeGuides(rootUri, options, ids, overwriteGuides, io) {
     const guidesUri = vscode.Uri.joinPath(rootUri, "docs", "guides");
-    await vscode.workspace.fs.createDirectory(guidesUri);
+    await io.createDirectory(guidesUri);
     await Promise.all(ids.map(async (id) => {
         const descriptor = (0, guideContent_1.guideDescriptor)(id);
         const uri = vscode.Uri.joinPath(guidesUri, descriptor.fileName);
-        if (!overwriteGuides && await (0, workspaceFs_1.uriExists)(uri)) {
+        if (!overwriteGuides && (await io.uriExists(uri))) {
             return;
         }
-        await (0, workspaceFs_1.writeText)(uri, (0, guideContent_1.renderGuide)(id, options));
+        await io.writeText(uri, (0, guideContent_1.renderGuide)(id, options));
     }));
     const indexUri = vscode.Uri.joinPath(guidesUri, "README.md");
-    if (!overwriteGuides && await (0, workspaceFs_1.uriExists)(indexUri)) {
-        const current = await (0, workspaceFs_1.readText)(indexUri);
-        const missing = ids.map(guideContent_1.guideDescriptor)
-            .filter(guide => !current.includes(`](${guide.fileName})`))
-            .map(guide => `- [${guide.title}](${guide.fileName})`);
+    if (!overwriteGuides && (await io.uriExists(indexUri))) {
+        const current = await io.readText(indexUri);
+        const missing = ids
+            .map(guideContent_1.guideDescriptor)
+            .filter((guide) => !current.includes(`](${guide.fileName})`) &&
+            !current.includes(`](./${guide.fileName})`))
+            .map((guide) => `- [${guide.title}](${guide.fileName})`);
         if (missing.length)
-            await (0, workspaceFs_1.writeText)(indexUri, current + "\n\n" + missing.join("\n") + "\n");
+            await io.writeText(indexUri, current + "\n\n" + missing.join("\n") + "\n");
     }
     else {
-        await (0, workspaceFs_1.writeText)(indexUri, (0, guideContent_1.renderGuideIndex)(options.projectName, ids));
+        await io.writeText(indexUri, (0, guideContent_1.renderGuideIndex)(options.projectName, ids));
     }
 }
-async function ensureReadmeGuideLink(rootUri) {
+async function ensureReadmeGuideLink(rootUri, io) {
     const readmeUri = vscode.Uri.joinPath(rootUri, "README.md");
-    if (!(await (0, workspaceFs_1.uriExists)(readmeUri))) {
-        await (0, workspaceFs_1.writeText)(readmeUri, renderGuideLinkSection());
+    if (!(await io.uriExists(readmeUri))) {
+        await io.writeText(readmeUri, renderGuideLinkSection());
         return;
     }
-    const current = await (0, workspaceFs_1.readText)(readmeUri);
+    const current = await io.readText(readmeUri);
     if (current.includes(GUIDE_INDEX_LINK)) {
         return;
     }
-    await (0, workspaceFs_1.writeText)(readmeUri, `${current.trimEnd()}\n\n\n${renderGuideLinkSection()}`);
+    await io.writeText(readmeUri, `${current.trimEnd()}\n\n\n${renderGuideLinkSection()}`);
 }
 function renderGuideLinkSection() {
     return `# Documentation\n\n## Project guides\n\nPractical guides: ${GUIDE_INDEX_LINK}\n`;

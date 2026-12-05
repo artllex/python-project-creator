@@ -29,7 +29,8 @@ function tree(text) {
     return root;
 }
 function property(node, key) {
-    return node.children?.find(child => child.children?.[0].value === key)?.children?.[1];
+    return node.children?.find((child) => child.children?.[0].value === key)
+        ?.children?.[1];
 }
 function parseJsoncObject(text) {
     return (0, jsonc_parser_1.getNodeValue)(tree(text));
@@ -46,8 +47,11 @@ function insert(text, node, values) {
         ? text.slice(0, end) + "," + text.slice(end, close)
         : text.slice(0, close);
     const nl = text.includes("\r\n") ? "\r\n" : "\n";
-    const result = prefix + (prefix.endsWith("\n") ? "" : nl) +
-        values.map(value => `  ${value},`).join(nl) + nl + text.slice(close);
+    const result = prefix +
+        (prefix.endsWith("\n") ? "" : nl) +
+        values.map((value) => `  ${value},`).join(nl) +
+        nl +
+        text.slice(close);
     tree(result);
     return result;
 }
@@ -60,10 +64,14 @@ function mergeJsoncDefaults(text, desired) {
                 parent = property(parent, part);
             const current = property(parent, key);
             if (!current) {
-                text = insert(text, parent, [`${JSON.stringify(key)}: ${JSON.stringify(value)}`]);
+                text = insert(text, parent, [
+                    `${JSON.stringify(key)}: ${JSON.stringify(value)}`,
+                ]);
             }
-            else if (current.type === "object" && value !== null &&
-                typeof value === "object" && !Array.isArray(value)) {
+            else if (current.type === "object" &&
+                value !== null &&
+                typeof value === "object" &&
+                !Array.isArray(value)) {
                 merge([...keys, key], value);
             }
             // Manual values, including null, arrays and false, always win.
@@ -79,21 +87,23 @@ function mergeJsoncRecommendations(text, desired) {
     const strings = (node, label) => {
         if (!node)
             return [];
-        if (node.type !== "array" || node.children?.some(child => child.type !== "string")) {
+        if (node.type !== "array" ||
+            node.children?.some((child) => child.type !== "string")) {
             throw new Error(`Invalid ${label} array.`);
         }
         return (0, jsonc_parser_1.getNodeValue)(node);
     };
-    const have = new Set(strings(current, "recommendations").map(value => value.toLowerCase()));
-    const blocked = new Set(strings(unwanted, "unwantedRecommendations").map(value => value.toLowerCase()));
-    const added = desired.filter(value => {
+    const have = new Set(strings(current, "recommendations").map((value) => value.toLowerCase()));
+    const blocked = new Set(strings(unwanted, "unwantedRecommendations").map((value) => value.toLowerCase()));
+    const added = desired.filter((value) => {
         const key = value.toLowerCase();
         if (have.has(key) || blocked.has(key))
             return false;
         have.add(key);
         return true;
     });
-    return current ? insert(text, current, added.map(value => JSON.stringify(value)))
+    return current
+        ? insert(text, current, added.map((value) => JSON.stringify(value)))
         : mergeJsoncDefaults(text, { recommendations: added });
 }
 //# sourceMappingURL=jsoncDocument.js.map

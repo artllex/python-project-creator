@@ -56,21 +56,45 @@ function condaCandidates() {
 async function chooseExecutable(target, title, known = []) {
     const picker = vscode.window.createQuickPick();
     picker.title = title;
-    picker.placeholder = target.kind === "windows" ? "Type or paste the full executable path, then press Enter" : "Type or paste the Linux executable path, then press Enter";
+    picker.placeholder =
+        target.kind === "windows"
+            ? "Type or paste the full executable path, then press Enter"
+            : "Type or paste the Linux executable path, then press Enter";
     picker.ignoreFocusOut = true;
     picker.items = [
-        ...(target.kind === "windows" ? [{ label: "Browse…", description: "Select the executable file", action: "browse", alwaysShow: true }] : []),
-        ...known.map(path => ({ label: path, description: "Detected installation", path, action: "known" })),
+        ...(target.kind === "windows"
+            ? [
+                {
+                    label: "Browse…",
+                    description: "Select the executable file",
+                    action: "browse",
+                    alwaysShow: true,
+                },
+            ]
+            : []),
+        ...known.map((path) => ({
+            label: path,
+            description: "Detected installation",
+            path,
+            action: "known",
+        })),
     ];
-    const selected = await new Promise(resolve => {
+    const selected = await new Promise((resolve) => {
         let done = false;
-        const finish = (value) => { if (done)
-            return; done = true; resolve(value); picker.dispose(); };
+        const finish = (value) => {
+            if (done)
+                return;
+            done = true;
+            resolve(value);
+            picker.dispose();
+        };
         picker.onDidHide(() => finish(undefined));
         picker.onDidAccept(() => {
             const value = picker.value.trim().replace(/^"(.*)"$/, "$1");
             if (value) {
-                const valid = target.kind === "windows" ? node_path_1.win32.isAbsolute(value) : node_path_1.posix.isAbsolute(value);
+                const valid = target.kind === "windows"
+                    ? node_path_1.win32.isAbsolute(value)
+                    : node_path_1.posix.isAbsolute(value);
                 if (!valid) {
                     picker.title = title + " — enter a full path";
                     return;
@@ -88,7 +112,14 @@ async function chooseExecutable(target, title, known = []) {
         return undefined;
     if (selected.action !== "browse")
         return selected.path;
-    const files = await vscode.window.showOpenDialog({ title, canSelectFiles: true, canSelectFolders: false, canSelectMany: false, openLabel: "Select executable", filters: { Executables: ["exe"] } });
+    const files = await vscode.window.showOpenDialog({
+        title,
+        canSelectFiles: true,
+        canSelectFolders: false,
+        canSelectMany: false,
+        openLabel: "Select executable",
+        filters: { Executables: ["exe"] },
+    });
     return files?.[0]?.fsPath;
 }
 //# sourceMappingURL=executablePicker.js.map

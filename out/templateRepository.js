@@ -164,8 +164,7 @@ function validateTemplateSource(value, sourceName) {
     }
     if (value.defaultModules !== undefined &&
         (!Array.isArray(value.defaultModules) ||
-            value.defaultModules.some((item) => typeof item !== "string" ||
-                !KNOWN_MODULE_IDS.has(item)))) {
+            value.defaultModules.some((item) => typeof item !== "string" || !KNOWN_MODULE_IDS.has(item)))) {
         throw new Error(`Template ${sourceName} has invalid 'defaultModules'.`);
     }
     if (value.quartoRecommended !== undefined &&

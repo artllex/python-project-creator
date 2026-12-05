@@ -51,7 +51,7 @@ async function createProjectEnvironment(options, target, runtime, executable, ou
         await (0, poetryEnvironment_1.createPoetryEnvironment)(options, target, runtime, executable, output, token);
     }
     else if (manager === "uv") {
-        await (0, uvProjectEnvironment_1.createUvProjectEnvironment)(options, target, { ...runtime, uvExecutable: executable }, output, token);
+        await (0, uvProjectEnvironment_1.createUvProjectEnvironment)(options, target, runtime, executable, output, token);
     }
     else if (manager === "conda") {
         await (0, condaEnvironment_1.createCondaEnvironment)(options, target, runtime, executable, output, token);

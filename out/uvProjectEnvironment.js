@@ -36,22 +36,14 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.createUvProjectEnvironment = createUvProjectEnvironment;
 const vscode = __importStar(require("vscode"));
 const workspaceFs_1 = require("./workspaceFs");
-const processRunner_1 = require("./processRunner");
-const wslRunner_1 = require("./wslRunner");
-async function createUvProjectEnvironment(options, target, runtime, output, token) {
-    const run = async (args) => target.kind === "windows"
-        ? (0, processRunner_1.runProcess)(runtime.uvExecutable, args, { cwd: target.projectPath, output, token })
-        : (0, wslRunner_1.runWslScript)(target, 'set -euo pipefail\ncd "$1"\nshift\nexec "$@"\n', [target.linuxPath, runtime.uvExecutable, ...args], output, token);
+const tooling_1 = require("./tooling");
+async function createUvProjectEnvironment(options, target, runtime, executable, output, token) {
+    const run = (args) => (0, tooling_1.runTarget)(target, executable, args, output, token, (0, tooling_1.projectPath)(target));
     if (!(await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(target.projectUri, ".venv"))))
         await run(["venv", "--python", runtime.executable, ".venv"]);
     await run(["lock", "--python", runtime.executable]);
     if (options.actions.installPackages)
         await run(["sync", "--locked", "--python", runtime.executable]);
-    const code = "import sys; print('.'.join(map(str, sys.version_info[:3])))";
-    const result = target.kind === "windows"
-        ? await (0, processRunner_1.runProcess)(target.projectPath + "\\.venv\\Scripts\\python.exe", ["-c", code], { output, token })
-        : await (0, wslRunner_1.runWslScript)(target, 'set -euo pipefail\n"$1/.venv/bin/python" -c "$2"\n', [target.linuxPath, code], output, token);
-    if (result.stdout.trim() !== runtime.resolvedVersion)
-        throw new Error("uv environment Python version differs from the resolved interpreter.");
+    // The shared environment adapter verifies the exact Python version after synchronization.
 }
 //# sourceMappingURL=uvProjectEnvironment.js.map

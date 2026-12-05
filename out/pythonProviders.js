@@ -1,17 +1,17 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.compatibleManagers = compatibleManagers;
+exports.compatibleManagers = void 0;
 exports.isInterpreterPath = isInterpreterPath;
 exports.highestVersion = highestVersion;
 exports.inspectInterpreter = inspectInterpreter;
 exports.resolvePython = resolvePython;
+const managerPolicy_1 = require("./managerPolicy");
+var managerPolicy_2 = require("./managerPolicy");
+Object.defineProperty(exports, "compatibleManagers", { enumerable: true, get: function () { return managerPolicy_2.compatibleManagers; } });
 const node_path_1 = require("node:path");
 const uvRuntime_1 = require("./uvRuntime");
 const tooling_1 = require("./tooling");
 const pythonRequest_1 = require("./pythonRequest");
-function compatibleManagers(provider, manager) {
-    return (provider === "conda") === (manager === "conda");
-}
 function isInterpreterPath(path, target) {
     return target.kind === "windows"
         ? node_path_1.win32.isAbsolute(path)
@@ -45,7 +45,7 @@ async function inspectInterpreter(path, request, target, output, token) {
 }
 async function resolvePython(options, request, target, output, token) {
     const provider = options.pythonProvider ?? "uv";
-    if (!compatibleManagers(provider, options.projectManager ?? "poetry"))
+    if (!(0, managerPolicy_1.compatibleManagers)(provider, options.projectManager ?? "poetry"))
         throw new Error("Conda must own both Python and its project environment.");
     if (options.pythonExecutable) {
         const info = await inspectInterpreter(options.pythonExecutable, request, target, output, token);
@@ -54,7 +54,6 @@ async function resolvePython(options, request, target, output, token) {
             requestedVersion: request,
             resolvedVersion: info.version,
             executable: info.executable,
-            uvExecutable: "",
         };
     }
     if (provider === "uv")
@@ -80,7 +79,6 @@ async function resolvePython(options, request, target, output, token) {
             requestedVersion: request,
             resolvedVersion: version,
             executable: (0, tooling_1.environmentPython)(target, "conda"),
-            uvExecutable: "",
         };
     }
     if (provider === "pdm") {
@@ -131,7 +129,6 @@ async function resolvePython(options, request, target, output, token) {
                     requestedVersion: request,
                     resolvedVersion: info.version,
                     executable: info.executable,
-                    uvExecutable: "",
                 };
             }
             catch (error) {
@@ -151,7 +148,6 @@ async function resolvePython(options, request, target, output, token) {
         requestedVersion: request,
         resolvedVersion: info.version,
         executable: info.executable,
-        uvExecutable: "",
     };
 }
 //# sourceMappingURL=pythonProviders.js.map

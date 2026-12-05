@@ -67,7 +67,7 @@ async function createProjectCommand(context, output) {
             options,
             pythonVersion: options.pythonVersion,
             lifecycleModuleIds: (0, moduleGraph_1.moduleIds)(options.modules),
-            writeFiles: (resolvedPythonVersion, quarto) => (0, projectFiles_1.createProjectFiles)(options, resolvedPythonVersion, quarto),
+            writeFiles: (resolvedPythonVersion, quarto, resolvedOptions) => (0, projectFiles_1.createProjectFiles)(resolvedOptions, resolvedPythonVersion, quarto),
         }, progress, output, token));
         const summary = creationSummary(options, result);
         if (options.actions.openInVscode) {
@@ -119,7 +119,9 @@ function creationSummary(options, result) {
 async function openProject(target, output) {
     const workspaceUri = (0, platform_1.toVscodeWorkspaceUri)(target);
     output.appendLine(`Opening project in VS Code: ${workspaceUri.toString()}`);
-    await vscode.commands.executeCommand("vscode.openFolder", workspaceUri, { forceNewWindow: true });
+    await vscode.commands.executeCommand("vscode.openFolder", workspaceUri, {
+        forceNewWindow: true,
+    });
     output.appendLine("VS Code open-folder command completed.");
 }
 //# sourceMappingURL=createProjectCommand.js.map

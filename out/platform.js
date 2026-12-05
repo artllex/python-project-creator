@@ -44,8 +44,13 @@ function createProjectTarget(projectUri) {
             throw new Error("Only Remote WSL workspaces are supported.");
         }
         return {
-            kind: "wsl", projectUri, distroName: match[1], linuxPath: projectUri.path,
-            uncPath: "\\\\wsl.localhost\\" + match[1] + projectUri.path.replaceAll("/", "\\"),
+            kind: "wsl",
+            projectUri,
+            distroName: match[1],
+            linuxPath: projectUri.path,
+            uncPath: "\\\\wsl.localhost\\" +
+                match[1] +
+                projectUri.path.replaceAll("/", "\\"),
         };
     }
     if (projectUri.scheme !== "file") {

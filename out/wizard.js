@@ -87,24 +87,30 @@ async function runProjectWizard(context, templates, modules) {
             return undefined;
         }
     }
-    let pythonSource = await (0, pythonManagerWizard_1.choosePythonProvider)(undefined, (0, platform_1.createProjectTarget)(parentUri), last.pythonProvider);
-    if (!pythonSource)
+    const selectedPython = await (0, pythonManagerWizard_1.choosePythonProvider)((0, platform_1.createProjectTarget)(parentUri));
+    if (!selectedPython)
         return undefined;
-    if (pythonSource.provider === "conda") {
-        pythonSource = { provider: "conda", manager: "conda" };
-    }
+    let projectManager;
+    let pythonProvider = selectedPython.provider;
+    let pythonExecutable = selectedPython.executable;
+    if (pythonProvider === "conda")
+        projectManager = "conda";
     else {
-        const manager = await vscode.window.showQuickPick(tooling_1.managers.map(id => ({ label: (0, tooling_1.managerLabel)(id), id })), { title: "Python Project Creator — Step 5: Project manager", placeHolder: "Who manages dependencies and the project environment?", ignoreFocusOut: true });
+        const manager = await vscode.window.showQuickPick(tooling_1.managers.map((id) => ({ label: (0, tooling_1.managerLabel)(id), id })), {
+            title: "Python Project Creator — Step 5: Project manager",
+            placeHolder: "Who manages dependencies and the project environment?",
+            ignoreFocusOut: true,
+        });
         if (!manager)
             return undefined;
-        if (manager.id === "conda") {
+        projectManager = manager.id;
+        if (projectManager === "conda") {
             const choice = await vscode.window.showWarningMessage("Conda must manage both Python and the project environment. Use Conda for both?", { modal: true }, "Use Conda for both");
             if (choice !== "Use Conda for both")
                 return undefined;
-            pythonSource = { provider: "conda", manager: "conda" };
+            pythonProvider = "conda";
+            pythonExecutable = undefined;
         }
-        else
-            pythonSource = { ...pythonSource, manager: manager.id };
     }
     const initialActions = await chooseActions(last);
     if (!initialActions) {
@@ -130,16 +136,19 @@ async function runProjectWizard(context, templates, modules) {
         return undefined;
     }
     const projectName = await vscode.window.showInputBox({
-        title: "Python Project Creator — Step 9: Project name", prompt: "Confirm or edit the suggested project name",
-        value: await suggestProjectName(parentUri, template.id), validateInput: naming_1.validateProjectName, ignoreFocusOut: true,
+        title: "Python Project Creator — Step 9: Project name",
+        prompt: "Confirm or edit the suggested project name",
+        value: await suggestProjectName(parentUri, template.id),
+        validateInput: naming_1.validateProjectName,
+        ignoreFocusOut: true,
     });
     if (projectName === undefined)
         return undefined;
     const normalizedProjectName = projectName.trim();
     const options = {
-        projectManager: pythonSource.manager,
-        pythonProvider: pythonSource.provider,
-        pythonExecutable: pythonSource.executable,
+        projectManager: projectManager,
+        pythonProvider: pythonProvider,
+        pythonExecutable: pythonExecutable,
         parentUri,
         projectName: normalizedProjectName,
         packageName: (0, naming_1.toPackageName)(normalizedProjectName),
@@ -151,8 +160,8 @@ async function runProjectWizard(context, templates, modules) {
     };
     if (rememberLastSelection) {
         await context.globalState.update(LAST_SELECTIONS_KEY, {
-            projectManager: pythonSource.manager,
-            pythonProvider: pythonSource.provider,
+            projectManager: projectManager,
+            pythonProvider: pythonProvider,
             parentPath: parentUri.fsPath,
             templateId: template.id,
             pythonVersion,
@@ -282,9 +291,7 @@ async function chooseProfile(lastProfile) {
     ];
     const items = definitions.map((definition) => ({
         label: definition.label,
-        description: definition.profile === lastProfile
-            ? "$(history) Last used"
-            : undefined,
+        description: definition.profile === lastProfile ? "$(history) Last used" : undefined,
         detail: definition.detail,
         profile: definition.profile,
     }));

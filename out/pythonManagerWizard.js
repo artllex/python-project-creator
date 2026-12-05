@@ -37,7 +37,7 @@ exports.choosePythonProvider = choosePythonProvider;
 const executablePicker_1 = require("./executablePicker");
 const vscode = __importStar(require("vscode"));
 const tooling_1 = require("./tooling");
-async function choosePythonProvider(manager, target, last) {
+async function choosePythonProvider(target) {
     const items = [
         {
             label: "Existing Python",
@@ -61,24 +61,15 @@ async function choosePythonProvider(manager, target, last) {
     });
     if (!selected)
         return undefined;
-    if (manager && (selected.id === "conda" || manager === "conda")) {
-        if (selected.id !== "conda" || manager !== "conda") {
-            const choice = await vscode.window.showWarningMessage("Conda must manage both Python and the project environment. Use Conda for both?", { modal: true }, "Use Conda for both");
-            if (choice !== "Use Conda for both")
-                return undefined;
-        }
-        return { provider: "conda", manager: "conda" };
-    }
     if (selected.id === "existing") {
         const executable = await (0, executablePicker_1.chooseExecutable)(target, "Existing Python interpreter");
         if (!executable?.trim())
             return undefined;
         return {
             provider: "existing",
-            manager: manager ?? "uv",
             executable: executable.trim(),
         };
     }
-    return { provider: selected.id, manager: manager ?? "uv" };
+    return { provider: selected.id };
 }
 //# sourceMappingURL=pythonManagerWizard.js.map

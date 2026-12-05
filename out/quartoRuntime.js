@@ -210,13 +210,7 @@ async function runWindowsQuarto(executable, args, cwd, env, output, token) {
     const invocation = [executable, ...args]
         .map(quotePowerShellLiteral)
         .join(" ");
-    return (0, processRunner_1.runProcess)("powershell.exe", [
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "ByPass",
-        "-Command",
-        `& ${invocation}`,
-    ], { cwd, env, output, token });
+    return (0, processRunner_1.runProcess)("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "ByPass", "-Command", `& ${invocation}`], { cwd, env, output, token });
 }
 function quartoInstallerPython() {
     return String.raw `import ctypes
