@@ -30,7 +30,10 @@ export function renderReadme(
     optionalCommands.push("poetry run pytest");
   }
   if (hasModule(options.modules, "ruff")) {
-    optionalCommands.push("poetry run ruff check .", "poetry run ruff format .");
+    optionalCommands.push(
+      "poetry run ruff check .",
+      "poetry run ruff format .",
+    );
   }
   if (hasModule(options.modules, "mypy")) {
     optionalCommands.push(`poetry run mypy src/${options.packageName}`);
@@ -41,7 +44,7 @@ export function renderReadme(
 
   const manager = options.projectManager ?? "poetry";
   const commands = optionalCommands.length
-    ? `\n## Useful commands:\n\n${optionalCommands.map(command=>command.replaceAll("poetry run",runPrefix(manager))).join("\n")}\n`
+    ? `\n## Useful commands:\n\n${optionalCommands.map((command) => command.replaceAll("poetry run", runPrefix(manager))).join("\n")}\n`
     : "";
 
   return `# ${options.projectName}
@@ -64,7 +67,7 @@ ${moduleList}
 
 Install or synchronise the project and its dependencies:
 
-${({uv:"uv sync",poetry:"poetry install",pdm:"pdm sync -G :all",hatch:"hatch env lock default\nhatch dep sync\nhatch run python -m pip install --no-deps --editable .",conda:"conda env update --prefix .conda --file environment.yml\nconda run --no-capture-output --prefix .conda python -m pip install --no-deps --editable ."})[manager]}
+${{ uv: "uv sync", poetry: "poetry install", pdm: "pdm sync -G :all", hatch: "hatch env lock default\nhatch dep sync\nhatch run python -m pip install --no-deps --editable .", conda: "conda env update --prefix .conda --file environment.yml\nconda run --no-capture-output --prefix .conda python -m pip install --no-deps --editable ." }[manager]}
 
 
 # Documentation
@@ -120,7 +123,13 @@ export function renderGitignore(options: ProjectOptions): string {
     entries.push("", "# Quarto", ".quarto/", "_output/");
   }
 
-  entries.push("", "# Local operating-system files", ".DS_Store", "Thumbs.db", "");
+  entries.push(
+    "",
+    "# Local operating-system files",
+    ".DS_Store",
+    "Thumbs.db",
+    "",
+  );
   return entries.join("\n");
 }
 
@@ -150,11 +159,25 @@ ${renderToolSections(options)}
 requires = ["poetry-core>=2.0,<3.0"]
 build-backend = "poetry.core.masonry.api"
 `;
-  const portable = rendered.replace(/\[tool\.poetry\][\s\S]*?\n\]/, '[tool.hatch.build.targets.wheel]\npackages = ["src/'+options.packageName+'"]')
-    .replace('requires = ["poetry-core>=2.0,<3.0"]','requires = ["hatchling"]')
-    .replace('build-backend = "poetry.core.masonry.api"','build-backend = "hatchling.build"');
-  const hatchEnv = options.projectManager === "hatch" ? '\n[tool.hatch.envs.default]\npath = ".venv"\nlocked = true\ninstaller = "uv"\nlocker = "uv"\ndependency-groups = ["dev"]\n' : "";
-  return (options.projectManager ?? "poetry") === "poetry" ? rendered : portable + hatchEnv;
+  const portable = rendered
+    .replace(
+      /\[tool\.poetry\][\s\S]*?\n\]/,
+      '[tool.hatch.build.targets.wheel]\npackages = ["src/' +
+        options.packageName +
+        '"]',
+    )
+    .replace('requires = ["poetry-core>=2.0,<3.0"]', 'requires = ["hatchling"]')
+    .replace(
+      'build-backend = "poetry.core.masonry.api"',
+      'build-backend = "hatchling.build"',
+    );
+  const hatchEnv =
+    options.projectManager === "hatch"
+      ? '\n[tool.hatch.envs.default]\npath = ".venv"\nlocked = true\ninstaller = "uv"\nlocker = "uv"\ndependency-groups = ["dev"]\n'
+      : "";
+  return (options.projectManager ?? "poetry") === "poetry"
+    ? rendered
+    : portable + hatchEnv;
 }
 
 export function renderToolSections(options: ProjectOptions): string {
@@ -237,13 +260,19 @@ export function renderVscodeSettings(
   options: ProjectOptions,
   quarto: QuartoRuntime | undefined,
 ): string {
-  const interpreterPath = options.projectManager === "conda" ? "${workspaceFolder}/.conda" : "${workspaceFolder}/.venv";
+  const interpreterPath =
+    options.projectManager === "conda"
+      ? "${workspaceFolder}/.conda"
+      : "${workspaceFolder}/.venv";
   const settings: Record<string, unknown> = {
     "python.defaultInterpreterPath": interpreterPath,
-    "python-envs.workspaceSearchPaths": [options.projectManager === "conda" ? "./.conda" : "./.venv"],
+    "python-envs.workspaceSearchPaths": [
+      options.projectManager === "conda" ? "./.conda" : "./.venv",
+    ],
   };
 
-  if(options.projectManager === "conda" && options.condaExecutable) settings["python.condaPath"]=options.condaExecutable;
+  if (options.projectManager === "conda" && options.condaExecutable)
+    settings["python.condaPath"] = options.condaExecutable;
 
   if (hasModule(options.modules, "ruff")) {
     settings["[python]"] = {
@@ -257,16 +286,22 @@ export function renderVscodeSettings(
   }
 
   if (hasModule(options.modules, "quarto")) {
-    if(quarto) settings["quarto.path"] = quarto.executable;
+    if (quarto) settings["quarto.path"] = quarto.executable;
     const binDir = quartoBinDirectory(quarto);
     if (target.kind === "windows") {
       settings["terminal.integrated.env.windows"] = {
-        QUARTO_PYTHON: options.projectManager === "conda" ? "${workspaceFolder}\\.conda\\python.exe" : "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+        QUARTO_PYTHON:
+          options.projectManager === "conda"
+            ? "${workspaceFolder}\\.conda\\python.exe"
+            : "${workspaceFolder}\\.venv\\Scripts\\python.exe",
         ...(binDir ? { PATH: `${binDir};${"${env:PATH}"}` } : {}),
       };
     } else {
       settings["terminal.integrated.env.linux"] = {
-        QUARTO_PYTHON: options.projectManager === "conda" ? "${workspaceFolder}/.conda/bin/python" : "${workspaceFolder}/.venv/bin/python",
+        QUARTO_PYTHON:
+          options.projectManager === "conda"
+            ? "${workspaceFolder}/.conda/bin/python"
+            : "${workspaceFolder}/.venv/bin/python",
         ...(binDir ? { PATH: `${binDir}:${"${env:PATH}"}` } : {}),
       };
     }
@@ -332,10 +367,22 @@ def test_package_imports() -> None:
 `;
 }
 
-export function renderPreCommitConfig(manager: import("./models").ProjectManager = "poetry", target?:ProjectTarget): string {
-  const folder=manager === "conda" ? ".conda" : ".venv";
-  const interpreter=target?.kind === "wsl" ? folder+"/bin/python" : folder+(manager === "conda" ? "/python.exe" : "/Scripts/python.exe");
-  const prefix=target ? manager === "conda" ? target.kind === "wsl" ? ".conda/bin/ruff" : ".conda/Library/bin/ruff.exe" : interpreter+" -s -m ruff" : runPrefix(manager)+" ruff";
+export function renderPreCommitConfig(
+  manager: import("./models").ProjectManager = "poetry",
+  target?: ProjectTarget,
+): string {
+  const folder = manager === "conda" ? ".conda" : ".venv";
+  const interpreter =
+    target?.kind === "wsl"
+      ? folder + "/bin/python"
+      : folder + (manager === "conda" ? "/python.exe" : "/Scripts/python.exe");
+  const prefix = target
+    ? manager === "conda"
+      ? target.kind === "wsl"
+        ? ".conda/bin/ruff"
+        : ".conda/Library/bin/ruff.exe"
+      : interpreter + " -s -m ruff"
+    : runPrefix(manager) + " ruff";
   return `repos:
   - repo: local
     hooks:

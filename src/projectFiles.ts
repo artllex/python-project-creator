@@ -3,19 +3,11 @@ import { randomUUID } from "node:crypto";
 import * as vscode from "vscode";
 
 import { unique } from "./collections";
-import {
-  ProjectOptions,
-  ProjectTarget,
-  QuartoRuntime,
-} from "./models";
+import { ProjectOptions, ProjectTarget, QuartoRuntime } from "./models";
 import { hasModule } from "./moduleGraph";
 import { createProjectTarget } from "./platform";
 import { createProjectDocumentation } from "./projectDocumentation";
-import {
-  deleteIfExists,
-  uriExists,
-  writeText,
-} from "./workspaceFs";
+import { deleteIfExists, uriExists, writeText } from "./workspaceFs";
 import {
   renderGitignore,
   renderManifest,
@@ -30,7 +22,6 @@ import {
   renderVscodeExtensions,
   renderVscodeSettings,
 } from "./render";
-
 
 export function getPlannedProjectTarget(
   options: ProjectOptions,
@@ -88,11 +79,7 @@ async function writeProject(
   resolvedPythonVersion: string,
   quarto: QuartoRuntime | undefined,
 ): Promise<void> {
-  const packageUri = vscode.Uri.joinPath(
-    rootUri,
-    "src",
-    options.packageName,
-  );
+  const packageUri = vscode.Uri.joinPath(rootUri, "src", options.packageName);
   const vscodeUri = vscode.Uri.joinPath(rootUri, ".vscode");
 
   await vscode.workspace.fs.createDirectory(packageUri);
@@ -159,7 +146,7 @@ async function writeProject(
     writes.push(
       writeText(
         vscode.Uri.joinPath(rootUri, ".pre-commit-config.yaml"),
-        renderPreCommitConfig(options.projectManager ?? "poetry",target),
+        renderPreCommitConfig(options.projectManager ?? "poetry", target),
       ),
     );
   }
@@ -187,7 +174,6 @@ async function writeProject(
   );
 }
 
-
 function validateRelativeFolder(folder: string): void {
   const normalized = folder.replaceAll("\\", "/");
   if (
@@ -199,4 +185,3 @@ function validateRelativeFolder(folder: string): void {
     throw new Error(`Unsafe folder path in template or module: ${folder}`);
   }
 }
-

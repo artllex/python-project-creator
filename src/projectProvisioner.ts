@@ -48,7 +48,8 @@ export async function provisionProject(
   output: vscode.OutputChannel,
   token: vscode.CancellationToken,
 ): Promise<ProjectProvisionResult> {
-  if (!vscode.workspace.isTrusted) throw new Error("Python Project Creator requires a trusted workspace.");
+  if (!vscode.workspace.isTrusted)
+    throw new Error("Python Project Creator requires a trusted workspace.");
   const activeModules = new Set(request.lifecycleModuleIds);
   const policy = buildProvisioningPolicy(
     request.lifecycleModuleIds,
@@ -68,12 +69,22 @@ export async function provisionProject(
   request.options.pythonExecutable = runtime.executable;
   request.options.pythonProvider = runtime.manager;
   const manager = request.options.projectManager ?? "poetry";
-  report(progress, "Checking the selected project manager and system tools…",15);
-  const managerExecutable = await ensureTool(manager,request.target,output,token);
-  if(manager === "conda") request.options.condaExecutable=managerExecutable;
-  let quarto = policy.configureQuarto && manager !== "conda"
-    ? await ensureQuartoAvailable(request.target, runtime, output, token)
-    : undefined;
+  report(
+    progress,
+    "Checking the selected project manager and system tools…",
+    15,
+  );
+  const managerExecutable = await ensureTool(
+    manager,
+    request.target,
+    output,
+    token,
+  );
+  if (manager === "conda") request.options.condaExecutable = managerExecutable;
+  let quarto =
+    policy.configureQuarto && manager !== "conda"
+      ? await ensureQuartoAvailable(request.target, runtime, output, token)
+      : undefined;
   const git = policy.requireGitRuntime
     ? await ensureGitAvailable(request.target, output, token)
     : undefined;
@@ -82,14 +93,28 @@ export async function provisionProject(
   const target = await request.writeFiles(runtime.resolvedVersion, quarto);
 
   report(progress, "Synchronising project environment…", 25);
-  await createProjectEnvironment(request.options,target,runtime,managerExecutable,output,token);
-  if(manager === "conda" && policy.configureQuarto) {
-    quarto = await ensureQuartoAvailable(target,runtime,output,token);
-    if(quarto) {
-      const settingsUri = vscode.Uri.joinPath(target.projectUri,".vscode","settings.json");
+  await createProjectEnvironment(
+    request.options,
+    target,
+    runtime,
+    managerExecutable,
+    output,
+    token,
+  );
+  if (manager === "conda" && policy.configureQuarto) {
+    quarto = await ensureQuartoAvailable(target, runtime, output, token);
+    if (quarto) {
+      const settingsUri = vscode.Uri.joinPath(
+        target.projectUri,
+        ".vscode",
+        "settings.json",
+      );
       const current = await readText(settingsUri);
-      const merged = mergeJsoncDefaults(current,JSON.parse(renderVscodeSettings(target,request.options,quarto)));
-      if(merged !== current) await writeText(settingsUri,merged);
+      const merged = mergeJsoncDefaults(
+        current,
+        JSON.parse(renderVscodeSettings(target, request.options, quarto)),
+      );
+      if (merged !== current) await writeText(settingsUri, merged);
     }
   }
 
@@ -125,7 +150,6 @@ export async function provisionProject(
   return { target, runtime, quarto, git };
 }
 
-
 async function runModuleLifecycleActions(
   request: ProjectProvisionRequest,
   target: ProjectTarget,
@@ -142,7 +166,14 @@ async function runModuleLifecycleActions(
   if (activeModules.has("pre-commit")) {
     if (git && installPackages) {
       report(progress, "Installing pre-commit hook…", 5);
-      await runProjectTool(request.options.projectManager ?? "poetry",managerExecutable,target,["pre-commit","install"],output,token);
+      await runProjectTool(
+        request.options.projectManager ?? "poetry",
+        managerExecutable,
+        target,
+        ["pre-commit", "install"],
+        output,
+        token,
+      );
     } else {
       output.appendLine(
         "pre-commit configuration was generated, but the Git hook was not " +
@@ -154,7 +185,13 @@ async function runModuleLifecycleActions(
   if (activeModules.has("quarto")) {
     if (quarto && installPackages) {
       report(progress, "Checking Quarto and Jupyter integration…", 5);
-      await verifyQuartoIntegration(target, quarto, output, token,request.options.projectManager ?? "poetry");
+      await verifyQuartoIntegration(
+        target,
+        quarto,
+        output,
+        token,
+        request.options.projectManager ?? "poetry",
+      );
     } else if (!quarto) {
       output.appendLine(
         "Quarto project files were added without installing the Quarto CLI.",
@@ -175,4 +212,3 @@ function report(
 ): void {
   progress.report({ message, increment });
 }
-

@@ -103,8 +103,7 @@ function resolveTemplate(
     description: source.description,
     recommendedPython: source.recommendedPython,
     compatibilityNote: source.compatibilityNote,
-    quartoRecommended:
-      source.quartoRecommended ?? parent.quartoRecommended,
+    quartoRecommended: source.quartoRecommended ?? parent.quartoRecommended,
     runtimeDependencies: unique([
       ...parent.runtimeDependencies,
       ...source.runtimeDependencies,
@@ -193,8 +192,7 @@ function validateTemplateSource(
     (!Array.isArray(value.defaultModules) ||
       value.defaultModules.some(
         (item) =>
-          typeof item !== "string" ||
-          !KNOWN_MODULE_IDS.has(item as ModuleId),
+          typeof item !== "string" || !KNOWN_MODULE_IDS.has(item as ModuleId),
       ))
   ) {
     throw new Error(`Template ${sourceName} has invalid 'defaultModules'.`);
@@ -204,9 +202,7 @@ function validateTemplateSource(
     value.quartoRecommended !== undefined &&
     typeof value.quartoRecommended !== "boolean"
   ) {
-    throw new Error(
-      `Template ${sourceName} has invalid 'quartoRecommended'.`,
-    );
+    throw new Error(`Template ${sourceName} has invalid 'quartoRecommended'.`);
   }
 
   if (value.extends !== undefined && typeof value.extends !== "string") {
@@ -217,9 +213,7 @@ function validateTemplateSource(
     value.compatibilityNote !== undefined &&
     typeof value.compatibilityNote !== "string"
   ) {
-    throw new Error(
-      `Template ${sourceName} has invalid 'compatibilityNote'.`,
-    );
+    throw new Error(`Template ${sourceName} has invalid 'compatibilityNote'.`);
   }
 
   return value as unknown as TemplateSource;

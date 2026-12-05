@@ -1,7 +1,4 @@
-import {
-  ModuleId,
-  ProjectModuleDefinition,
-} from "./models";
+import { ModuleId, ProjectModuleDefinition } from "./models";
 
 export function resolveModuleDependencies(
   requestedIds: readonly ModuleId[],

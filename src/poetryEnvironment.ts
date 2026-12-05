@@ -1,10 +1,6 @@
 import * as vscode from "vscode";
 
-import {
-  ProjectOptions,
-  ProjectTarget,
-  PythonRuntime,
-} from "./models";
+import { ProjectOptions, ProjectTarget, PythonRuntime } from "./models";
 import { runProcess } from "./processRunner";
 import { markerLine } from "./processOutput";
 import { runWslScript } from "./wslRunner";
@@ -36,7 +32,9 @@ export async function createPoetryEnvironment(
     });
 
     await runProcess(poetryExecutable, ["lock"], {
-      cwd: target.projectPath, output, token,
+      cwd: target.projectPath,
+      output,
+      token,
     });
 
     if (options.actions.installPackages) {
@@ -128,15 +126,14 @@ async function verifyWindowsEnvironment(
 
 function parseVerifiedVersion(stdout: string): string {
   const line = markerLine(stdout, POETRY_VERIFY_MARKER);
-  const parsed = JSON.parse(
-    line.slice(POETRY_VERIFY_MARKER.length),
-  ) as { version?: unknown };
+  const parsed = JSON.parse(line.slice(POETRY_VERIFY_MARKER.length)) as {
+    version?: unknown;
+  };
   if (typeof parsed.version !== "string") {
     throw new Error("Poetry environment verification returned invalid data.");
   }
   return parsed.version;
 }
-
 
 function assertExactVersion(actual: string, expected: string): void {
   if (actual !== expected) {

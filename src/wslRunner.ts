@@ -27,14 +27,7 @@ export async function runWslScriptAsRoot(
   output: vscode.OutputChannel,
   token?: vscode.CancellationToken,
 ): Promise<ProcessResult> {
-  return runWslScriptAsUser(
-    target,
-    "root",
-    script,
-    scriptArgs,
-    output,
-    token,
-  );
+  return runWslScriptAsUser(target, "root", script, scriptArgs, output, token);
 }
 
 async function runWslScriptAsUser(

@@ -20,7 +20,12 @@ export async function createProjectDocumentation(
   options: ProjectOptions,
   includeGit: boolean,
 ): Promise<void> {
-  const ids = guideIdsForProject(moduleIds(options.modules), includeGit, options.projectManager ?? "poetry",options.pythonProvider ?? "uv");
+  const ids = guideIdsForProject(
+    moduleIds(options.modules),
+    includeGit,
+    options.projectManager ?? "poetry",
+    options.pythonProvider ?? "uv",
+  );
   await writeGuides(rootUri, options, ids, true);
   await updateProjectStructure(rootUri, options);
 }
@@ -30,7 +35,12 @@ export async function updateProjectDocumentation(
   options: ProjectOptions,
   includeGit: boolean,
 ): Promise<void> {
-  const ids = guideIdsForProject(moduleIds(options.modules), includeGit, options.projectManager ?? "poetry",options.pythonProvider ?? "uv");
+  const ids = guideIdsForProject(
+    moduleIds(options.modules),
+    includeGit,
+    options.projectManager ?? "poetry",
+    options.pythonProvider ?? "uv",
+  );
   await writeGuides(rootUri, options, ids, false);
   await ensureReadmeGuideLink(rootUri);
   await updateProjectStructure(rootUri, options);
@@ -49,7 +59,7 @@ async function writeGuides(
     ids.map(async (id) => {
       const descriptor = guideDescriptor(id);
       const uri = vscode.Uri.joinPath(guidesUri, descriptor.fileName);
-      if (!overwriteGuides && await uriExists(uri)) {
+      if (!overwriteGuides && (await uriExists(uri))) {
         return;
       }
       await writeText(uri, renderGuide(id, options));
@@ -57,12 +67,14 @@ async function writeGuides(
   );
 
   const indexUri = vscode.Uri.joinPath(guidesUri, "README.md");
-  if (!overwriteGuides && await uriExists(indexUri)) {
+  if (!overwriteGuides && (await uriExists(indexUri))) {
     const current = await readText(indexUri);
-    const missing = ids.map(guideDescriptor)
-      .filter(guide => !current.includes(`](${guide.fileName})`))
-      .map(guide => `- [${guide.title}](${guide.fileName})`);
-    if (missing.length) await writeText(indexUri, current + "\n\n" + missing.join("\n") + "\n");
+    const missing = ids
+      .map(guideDescriptor)
+      .filter((guide) => !current.includes(`](${guide.fileName})`))
+      .map((guide) => `- [${guide.title}](${guide.fileName})`);
+    if (missing.length)
+      await writeText(indexUri, current + "\n\n" + missing.join("\n") + "\n");
   } else {
     await writeText(indexUri, renderGuideIndex(options.projectName, ids));
   }

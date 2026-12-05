@@ -109,19 +109,32 @@ export async function runProjectWizard(
     }
   }
 
-  let pythonSource = await choosePythonProvider(undefined,createProjectTarget(parentUri));
-  if(!pythonSource) return undefined;
-  if(pythonSource.provider === "conda") {
-    pythonSource={provider:"conda",manager:"conda"};
+  let pythonSource = await choosePythonProvider(
+    undefined,
+    createProjectTarget(parentUri),
+  );
+  if (!pythonSource) return undefined;
+  if (pythonSource.provider === "conda") {
+    pythonSource = { provider: "conda", manager: "conda" };
   } else {
-  const manager = await vscode.window.showQuickPick(managers.map(id=>({label:managerLabel(id),id})),{title:"Python Project Creator — Step 5: Project manager",placeHolder:"Who manages dependencies and the project environment?",ignoreFocusOut:true});
-  if(!manager) return undefined;
-  if(manager.id === "conda") {
-    const choice=await vscode.window.showWarningMessage("Conda must manage both Python and the project environment. Use Conda for both?",{modal:true},"Use Conda for both");
-    if(choice !== "Use Conda for both") return undefined;
-    pythonSource={provider:"conda",manager:"conda"};
-  } else pythonSource={...pythonSource,manager:manager.id};
-
+    const manager = await vscode.window.showQuickPick(
+      managers.map((id) => ({ label: managerLabel(id), id })),
+      {
+        title: "Python Project Creator — Step 5: Project manager",
+        placeHolder: "Who manages dependencies and the project environment?",
+        ignoreFocusOut: true,
+      },
+    );
+    if (!manager) return undefined;
+    if (manager.id === "conda") {
+      const choice = await vscode.window.showWarningMessage(
+        "Conda must manage both Python and the project environment. Use Conda for both?",
+        { modal: true },
+        "Use Conda for both",
+      );
+      if (choice !== "Use Conda for both") return undefined;
+      pythonSource = { provider: "conda", manager: "conda" };
+    } else pythonSource = { ...pythonSource, manager: manager.id };
   }
 
   const initialActions = await chooseActions(last);
@@ -167,8 +180,11 @@ export async function runProjectWizard(
   }
 
   const projectName = await vscode.window.showInputBox({
-    title:"Python Project Creator — Step 9: Project name",prompt:"Confirm or edit the suggested project name",
-    value:await suggestProjectName(parentUri,template.id),validateInput:validateProjectName,ignoreFocusOut:true,
+    title: "Python Project Creator — Step 9: Project name",
+    prompt: "Confirm or edit the suggested project name",
+    value: await suggestProjectName(parentUri, template.id),
+    validateInput: validateProjectName,
+    ignoreFocusOut: true,
   });
   if (projectName === undefined) return undefined;
   const normalizedProjectName = projectName.trim();
@@ -344,7 +360,8 @@ async function chooseProfile(
     {
       profile: "strict",
       label: "Strict",
-      detail: "Ruff, pytest with coverage, pre-commit, and mypy static type checking.",
+      detail:
+        "Ruff, pytest with coverage, pre-commit, and mypy static type checking.",
     },
     {
       profile: "custom",
@@ -356,9 +373,7 @@ async function chooseProfile(
   const items: ProfileQuickPickItem[] = definitions.map((definition) => ({
     label: definition.label,
     description:
-      definition.profile === lastProfile
-        ? "$(history) Last used"
-        : undefined,
+      definition.profile === lastProfile ? "$(history) Last used" : undefined,
     detail: definition.detail,
     profile: definition.profile,
   }));
@@ -392,8 +407,7 @@ async function chooseCustomDevelopmentModules(
     }));
 
   const selected = await vscode.window.showQuickPick(items, {
-    title:
-      "Python Project Creator — Step 8: Development tooling — Custom",
+    title: "Python Project Creator — Step 8: Development tooling — Custom",
     placeHolder: "Select the final development modules",
     canPickMany: true,
     ignoreFocusOut: true,
@@ -407,7 +421,9 @@ async function ensureModuleActionRequirements(
   actions: ProjectActions,
   modules: ProjectModuleDefinition[],
 ): Promise<ProjectActions | undefined> {
-  const preCommitSelected = modules.some((module) => module.id === "pre-commit");
+  const preCommitSelected = modules.some(
+    (module) => module.id === "pre-commit",
+  );
   if (!preCommitSelected || actions.initializeGit) {
     return actions;
   }
@@ -433,15 +449,19 @@ function displayList(values: readonly string[]): string {
   return values.length > 0 ? values.join(", ") : "none";
 }
 
-export async function suggestProjectName(parent:vscode.Uri,templateId:string):Promise<string> {
-  const prefix="python-project-"+templateId+"-";
-  let max=0;
+export async function suggestProjectName(
+  parent: vscode.Uri,
+  templateId: string,
+): Promise<string> {
+  const prefix = "python-project-" + templateId + "-";
+  let max = 0;
   for (const [name] of await vscode.workspace.fs.readDirectory(parent)) {
-    if(name.startsWith(prefix) && /^\d+$/.test(name.slice(prefix.length))) {
-      const number=Number(name.slice(prefix.length));
-      if(Number.isSafeInteger(number)) max=Math.max(max,number);
+    if (name.startsWith(prefix) && /^\d+$/.test(name.slice(prefix.length))) {
+      const number = Number(name.slice(prefix.length));
+      if (Number.isSafeInteger(number)) max = Math.max(max, number);
     }
   }
-  if(!Number.isSafeInteger(max+1)) throw new Error("Project sequence limit reached.");
-  return prefix+String(max+1).padStart(2,"0");
+  if (!Number.isSafeInteger(max + 1))
+    throw new Error("Project sequence limit reached.");
+  return prefix + String(max + 1).padStart(2, "0");
 }

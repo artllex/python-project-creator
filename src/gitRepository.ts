@@ -212,4 +212,3 @@ fi
 
   await runWslScriptAsRoot(target, script, [], output, token);
 }
-

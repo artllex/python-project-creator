@@ -1,9 +1,6 @@
 import * as vscode from "vscode";
 
-import {
-  ModuleId,
-  ProjectModuleDefinition,
-} from "./models";
+import { ModuleId, ProjectModuleDefinition } from "./models";
 
 const MODULE_SOURCE_FILES = [
   "ruff.json",
@@ -72,11 +69,7 @@ function validateModuleSource(
       "runtimeDependencies",
       sourceName,
     ),
-    devDependencies: requireStringArray(
-      value,
-      "devDependencies",
-      sourceName,
-    ),
+    devDependencies: requireStringArray(value, "devDependencies", sourceName),
     folders: requireStringArray(value, "folders", sourceName),
     recommendedExtensions: requireStringArray(
       value,

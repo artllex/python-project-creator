@@ -39,10 +39,7 @@ test("module graph resolves transitive dependencies in registry order", () => {
     moduleDefinition("pre-commit", ["ruff"]),
   ];
 
-  const resolved = resolveModuleDependencies(
-    ["quarto", "pre-commit"],
-    modules,
-  );
+  const resolved = resolveModuleDependencies(["quarto", "pre-commit"], modules);
 
   assert.deepEqual(
     resolved.map((module) => module.id),
@@ -57,24 +54,24 @@ test("module graph reports only newly added transitive modules", () => {
   ];
   const resolved = resolveModuleDependencies(["quarto"], modules);
 
-  assert.deepEqual(
-    newlyAddedModuleIds(["jupyter"], resolved),
-    ["quarto"],
-  );
+  assert.deepEqual(newlyAddedModuleIds(["jupyter"], resolved), ["quarto"]);
 });
 
 test("minor Python request upgrades while exact request stays pinned", () => {
   assert.equal(pythonRequestKind("3.11"), "minor");
-  assert.deepEqual(
-    pythonInstallArguments("3.11"),
-    ["python", "install", "--upgrade", "3.11"],
-  );
+  assert.deepEqual(pythonInstallArguments("3.11"), [
+    "python",
+    "install",
+    "--upgrade",
+    "3.11",
+  ]);
 
   assert.equal(pythonRequestKind("3.11.8"), "exact");
-  assert.deepEqual(
-    pythonInstallArguments("3.11.8"),
-    ["python", "install", "3.11.8"],
-  );
+  assert.deepEqual(pythonInstallArguments("3.11.8"), [
+    "python",
+    "install",
+    "3.11.8",
+  ]);
   assert.equal(versionMatchesRequest("3.11.13", "3.11"), true);
   assert.equal(versionMatchesRequest("3.11.13", "3.11.8"), false);
 });
@@ -106,19 +103,14 @@ requires = ["poetry-core"]
   assert.match(updated, /"psycopg\[binary\]"/);
   assert.match(updated, /"sqlalchemy"/);
   assert.equal((updated.match(/"pandas"/g) ?? []).length, 1);
-  assert.equal(
-    readTomlStringFromSection(updated, "project", "name"),
-    "demo",
-  );
+  assert.equal(readTomlStringFromSection(updated, "project", "name"), "demo");
   assert.equal(
     hasTomlArrayInSection(updated, "dependency-groups", "dev"),
     true,
   );
 });
 
-const {
-  buildProvisioningPolicy,
-} = require("../out/provisioningPolicy.js");
+const { buildProvisioningPolicy } = require("../out/provisioningPolicy.js");
 
 test("provisioning policy requests Git only when setup or a hook needs it", () => {
   assert.deepEqual(
@@ -170,9 +162,7 @@ test("module resource registry has unique IDs and valid dependencies", () => {
     }
   }
 
-  assert.doesNotThrow(() =>
-    resolveModuleDependencies(ids, modules),
-  );
+  assert.doesNotThrow(() => resolveModuleDependencies(ids, modules));
 });
 
 const {
@@ -182,10 +172,15 @@ const {
 } = require("../out/guideContent.js");
 
 test("project guides include core tools and selected modules in stable order", () => {
-  assert.deepEqual(
-    guideIdsForProject(["quarto", "jupyter", "ruff"], true),
-    ["poetry", "uv-python", "vscode", "git", "jupyter", "quarto", "ruff"],
-  );
+  assert.deepEqual(guideIdsForProject(["quarto", "jupyter", "ruff"], true), [
+    "poetry",
+    "uv-python",
+    "vscode",
+    "git",
+    "jupyter",
+    "quarto",
+    "ruff",
+  ]);
 });
 
 test("generated guide index links every selected guide", () => {

@@ -4,11 +4,7 @@ import { dirname, join } from "node:path";
 import * as vscode from "vscode";
 
 import { unique } from "./collections";
-import {
-  ProjectTarget,
-  PythonRuntime,
-  QuartoRuntime,
-} from "./models";
+import { ProjectTarget, PythonRuntime, QuartoRuntime } from "./models";
 import { ProcessExecutionError, runProcess } from "./processRunner";
 import { lastNonEmptyLineOrUndefined, markerPayload } from "./processOutput";
 import { runWslScript } from "./wslRunner";
@@ -52,12 +48,7 @@ export async function ensureQuartoAvailable(
     throw new Error("Quarto setup was cancelled.");
   }
 
-  const installed = await installQuarto(
-    target,
-    runtime,
-    output,
-    token,
-  );
+  const installed = await installQuarto(target, runtime, output, token);
   output.appendLine(
     `Installed Quarto ${installed.version}: ${installed.executable}`,
   );
@@ -74,7 +65,7 @@ export async function verifyQuartoIntegration(
   manager: import("./models").ProjectManager = "poetry",
 ): Promise<void> {
   if (target.kind === "windows") {
-    const pythonPath = environmentPython(target,manager);
+    const pythonPath = environmentPython(target, manager);
     await runWindowsQuarto(
       quarto.executable,
       ["check", "jupyter"],
@@ -96,7 +87,7 @@ cd "$project_dir"
   await runWslScript(
     target,
     script,
-    [quarto.executable, target.linuxPath,environmentPython(target,manager)],
+    [quarto.executable, target.linuxPath, environmentPython(target, manager)],
     output,
     token,
   );
@@ -147,11 +138,7 @@ async function findWindowsQuarto(
       continue;
     }
     try {
-      const version = await getWindowsQuartoVersion(
-        candidate,
-        output,
-        token,
-      );
+      const version = await getWindowsQuartoVersion(candidate, output, token);
       return {
         executable: candidate,
         version,
@@ -256,13 +243,7 @@ encoded="$2"
     const script = String.raw`set -euo pipefail
 "$1" --version
 `;
-    await runWslScript(
-      target,
-      script,
-      [installed.executable],
-      output,
-      token,
-    );
+    await runWslScript(target, script, [installed.executable], output, token);
   }
 
   return installed;
@@ -301,13 +282,7 @@ async function runWindowsQuarto(
     .join(" ");
   return runProcess(
     "powershell.exe",
-    [
-      "-NoProfile",
-      "-ExecutionPolicy",
-      "ByPass",
-      "-Command",
-      `& ${invocation}`,
-    ],
+    ["-NoProfile", "-ExecutionPolicy", "ByPass", "-Command", `& ${invocation}`],
     { cwd, env, output, token },
   );
 }
@@ -450,7 +425,6 @@ print(MARKER + json.dumps({"executable": str(executable), "version": version}))
 function quotePowerShellLiteral(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
-
 
 function isExplicitPath(value: string): boolean {
   return value.includes("\\") || value.includes("/");

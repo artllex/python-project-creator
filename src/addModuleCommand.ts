@@ -14,7 +14,8 @@ export async function addModuleCommand(
   output: vscode.OutputChannel,
 ): Promise<void> {
   try {
-    if (!vscode.workspace.isTrusted) throw new Error("Python Project Creator requires a trusted workspace.");
+    if (!vscode.workspace.isTrusted)
+      throw new Error("Python Project Creator requires a trusted workspace.");
     const [templates, modules] = await Promise.all([
       loadTemplates(context.extensionUri),
       loadModules(context.extensionUri),
@@ -71,11 +72,7 @@ export async function addModuleCommand(
         `${request.addedModuleIds.join(", ")}.`,
     );
   } catch (error: unknown) {
-    await showCommandError(
-      output,
-      "Could not add project modules",
-      error,
-    );
+    await showCommandError(output, "Could not add project modules", error);
   }
 }
 
@@ -93,8 +90,5 @@ function logRequest(
   output.appendLine(
     `Install packages: ${actions.installPackages ? "yes" : "no"}`,
   );
-  output.appendLine(
-    `Initialize Git: ${actions.initializeGit ? "yes" : "no"}`,
-  );
+  output.appendLine(`Initialize Git: ${actions.initializeGit ? "yes" : "no"}`);
 }
-

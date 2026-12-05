@@ -52,9 +52,7 @@ export async function preparePythonRuntime(
     );
   }
 
-  output.appendLine(
-    `Resolved Python ${python.version}: ${python.executable}`,
-  );
+  output.appendLine(`Resolved Python ${python.version}: ${python.executable}`);
 
   return {
     manager: "uv",
@@ -70,11 +68,22 @@ export async function ensureUvAvailable(
   output: vscode.OutputChannel,
   token: vscode.CancellationToken,
 ): Promise<string> {
-  const key=target.kind === "windows" ? "windows.uv" : `wsl.${target.distroName}.uv`;
-  const configured=vscode.workspace.getConfiguration?.("pythonProjectCreator").get<Record<string,string>>("toolPaths",{})[key];
-  if(configured) {
-    if(target.kind === "windows") await runProcess(configured,["--version"],{output,token});
-    else await runWslScript(target,'set -euo pipefail\nexec "$1" --version\n',[configured],output,token);
+  const key =
+    target.kind === "windows" ? "windows.uv" : `wsl.${target.distroName}.uv`;
+  const configured = vscode.workspace
+    .getConfiguration?.("pythonProjectCreator")
+    .get<Record<string, string>>("toolPaths", {})[key];
+  if (configured) {
+    if (target.kind === "windows")
+      await runProcess(configured, ["--version"], { output, token });
+    else
+      await runWslScript(
+        target,
+        'set -euo pipefail\nexec "$1" --version\n',
+        [configured],
+        output,
+        token,
+      );
     return configured;
   }
   const existing =
@@ -128,10 +137,7 @@ async function findWindowsUv(
   output: vscode.OutputChannel,
   token: vscode.CancellationToken,
 ): Promise<string | undefined> {
-  const candidates = [
-    "uv",
-    join(homedir(), ".local", "bin", "uv.exe"),
-  ];
+  const candidates = ["uv", join(homedir(), ".local", "bin", "uv.exe")];
 
   for (const candidate of candidates) {
     if (candidate !== "uv" && !existsSync(candidate)) {
@@ -221,13 +227,7 @@ async function installWindowsPython(
 
   const findResult = await runProcess(
     uvExecutable,
-    [
-      "python",
-      "find",
-      "--managed-python",
-      "--no-config",
-      requestedVersion,
-    ],
+    ["python", "find", "--managed-python", "--no-config", requestedVersion],
     { output, token },
   );
   const executable = lastNonEmptyLine(findResult.stdout);
@@ -316,4 +316,3 @@ function parsePythonInfo(value: string): PythonInfo {
     version: parsed.version,
   };
 }
-

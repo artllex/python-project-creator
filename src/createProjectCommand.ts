@@ -19,7 +19,8 @@ export async function createProjectCommand(
   output: vscode.OutputChannel,
 ): Promise<void> {
   try {
-    if (!vscode.workspace.isTrusted) throw new Error("Python Project Creator requires a trusted workspace.");
+    if (!vscode.workspace.isTrusted)
+      throw new Error("Python Project Creator requires a trusted workspace.");
     const [templates, modules] = await Promise.all([
       loadTemplates(context.extensionUri),
       loadModules(context.extensionUri),
@@ -127,11 +128,8 @@ async function openProject(
 ): Promise<void> {
   const workspaceUri = toVscodeWorkspaceUri(target);
   output.appendLine(`Opening project in VS Code: ${workspaceUri.toString()}`);
-  await vscode.commands.executeCommand(
-    "vscode.openFolder",
-    workspaceUri,
-    { forceNewWindow: true },
-  );
+  await vscode.commands.executeCommand("vscode.openFolder", workspaceUri, {
+    forceNewWindow: true,
+  });
   output.appendLine("VS Code open-folder command completed.");
 }
-

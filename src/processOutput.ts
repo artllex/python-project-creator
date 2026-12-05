@@ -3,9 +3,7 @@ export function markerPayload(stdout: string, marker: string): string {
 }
 
 export function markerLine(stdout: string, marker: string): string {
-  const lines = stdout
-    .split(/\r?\n/)
-    .map((value) => value.trim());
+  const lines = stdout.split(/\r?\n/).map((value) => value.trim());
   for (let index = lines.length - 1; index >= 0; index -= 1) {
     if (lines[index].startsWith(marker)) {
       return lines[index];

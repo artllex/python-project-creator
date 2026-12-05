@@ -27,7 +27,6 @@ export async function choosePythonProvider(
             ? "Download Python (Poetry marks this feature experimental)"
             : "Download and manage Python versions",
     })),
-
   ];
   const selected = await vscode.window.showQuickPick(items, {
     title: "Python Project Creator — Step 4: Python manager",

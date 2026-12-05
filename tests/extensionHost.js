@@ -1,75 +1,233 @@
 // Run with VS Code --extensionDevelopmentPath and --extensionTestsPath.
 // Uses the real VS Code extension host and workspace.fs; no API substitutes.
-const vscode = require('vscode');
-const fs = require('node:fs/promises');
-const path = require('node:path');
-const assert = require('node:assert/strict');
-const root = path.resolve(__dirname,'..');
+const vscode = require("vscode");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const root = path.resolve(__dirname, "..");
 exports.run = async function () {
-  const resultPath = path.join(root,'.runtime-tests','extension-host-result.json');
+  const resultPath = path.join(
+    root,
+    ".runtime-tests",
+    "extension-host-result.json",
+  );
   try {
-    const extension = vscode.extensions.getExtension('arkadiusz-pajda.python-project-creator');
-    assert.ok(extension,'Development extension is available');
+    const extension = vscode.extensions.getExtension(
+      "arkadiusz-pajda.python-project-creator",
+    );
+    assert.ok(extension, "Development extension is available");
     await extension.activate();
     const commands = await vscode.commands.getCommands(true);
-    assert.ok(commands.includes('pythonProjectCreator.newProject'));
-    assert.ok(commands.includes('pythonProjectCreator.addModule'));
-    assert.ok(commands.includes('pythonProjectCreator.configureToolInstallation'));
-    const {loadModules}=require('../out/moduleRepository');
-    const {loadTemplates}=require('../out/templateRepository');
-    const {createProjectFiles}=require('../out/projectFiles');
-    const {updateGeneratedProject}=require('../out/projectUpdater');
-    const {parseManifest}=require('../out/projectAdoption');
-    const {resolveModuleDependencies}=require('../out/moduleGraph');
-    const {parseJsoncObject}=require('../out/jsoncDocument');
-    const [modules,templates]=await Promise.all([loadModules(vscode.Uri.file(root)),loadTemplates(vscode.Uri.file(root))]);
+    assert.ok(commands.includes("pythonProjectCreator.newProject"));
+    assert.ok(commands.includes("pythonProjectCreator.addModule"));
+    assert.ok(
+      commands.includes("pythonProjectCreator.configureToolInstallation"),
+    );
+    const { loadModules } = require("../out/moduleRepository");
+    const { loadTemplates } = require("../out/templateRepository");
+    const { createProjectFiles } = require("../out/projectFiles");
+    const { updateGeneratedProject } = require("../out/projectUpdater");
+    const { parseManifest } = require("../out/projectAdoption");
+    const { resolveModuleDependencies } = require("../out/moduleGraph");
+    const { parseJsoncObject } = require("../out/jsoncDocument");
+    const [modules, templates] = await Promise.all([
+      loadModules(vscode.Uri.file(root)),
+      loadTemplates(vscode.Uri.file(root)),
+    ]);
 
-    for(const manager of ['uv','poetry','pdm','hatch','conda']) {
-      const folder=await fs.mkdtemp(path.join(root,'.runtime-tests','manager-host-'));
-      const config={parentUri:vscode.Uri.file(folder),projectName:'host-demo',packageName:'host_demo',pythonVersion:'3.11',projectManager:manager,pythonProvider:manager,template:templates.find(t=>t.id==='minimal'),profile:'custom',modules,actions:{initializeGit:false,installPackages:false,openInVscode:false}};
-      const generated=await createProjectFiles(config,'3.11.15',undefined);
-      const settings=JSON.parse(await fs.readFile(path.join(generated.projectPath,'.vscode/settings.json'),'utf8'));
-      assert.ok(settings['python.defaultInterpreterPath'].includes(manager==='conda'?'.conda':'.venv'));
-      assert.ok(await fs.readFile(path.join(generated.projectPath,'docs/guides',manager+'.md'),'utf8'));
+    for (const manager of ["uv", "poetry", "pdm", "hatch", "conda"]) {
+      const folder = await fs.mkdtemp(
+        path.join(root, ".runtime-tests", "manager-host-"),
+      );
+      const config = {
+        parentUri: vscode.Uri.file(folder),
+        projectName: "host-demo",
+        packageName: "host_demo",
+        pythonVersion: "3.11",
+        projectManager: manager,
+        pythonProvider: manager,
+        template: templates.find((t) => t.id === "minimal"),
+        profile: "custom",
+        modules,
+        actions: {
+          initializeGit: false,
+          installPackages: false,
+          openInVscode: false,
+        },
+      };
+      const generated = await createProjectFiles(config, "3.11.15", undefined);
+      const settings = JSON.parse(
+        await fs.readFile(
+          path.join(generated.projectPath, ".vscode/settings.json"),
+          "utf8",
+        ),
+      );
+      assert.ok(
+        settings["python.defaultInterpreterPath"].includes(
+          manager === "conda" ? ".conda" : ".venv",
+        ),
+      );
+      assert.ok(
+        await fs.readFile(
+          path.join(generated.projectPath, "docs/guides", manager + ".md"),
+          "utf8",
+        ),
+      );
     }
-    const parent=await fs.mkdtemp(path.join(root,'.runtime-tests','extension-host-'));
-    const options={parentUri:vscode.Uri.file(parent),projectName:'host-demo',packageName:'host_demo',pythonVersion:'3.11',template:templates.find(t=>t.id==='minimal'),profile:'custom',modules:[],actions:{initializeGit:false,installPackages:false,openInVscode:false}};
-    const target=await createProjectFiles(options,'3.11.15',undefined);
-    const base=target.projectPath;
-    const manifest=parseManifest(await fs.readFile(path.join(base,'.python-project-creator.json'),'utf8'));
-    await fs.writeFile(path.join(base,'.vscode/settings.json'),'{ // real host manual settings\n"editor.fontSize":21,\n}\n');
-    const expanded={...options,modules:resolveModuleDependencies(modules.map(m=>m.id),modules)};
-    await updateGeneratedProject(target,manifest,expanded,expanded.modules.map(m=>m.id),undefined,false);
-    const settings=await fs.readFile(path.join(base,'.vscode/settings.json'),'utf8');
-    assert.match(settings,/real host manual settings/);assert.equal(parseJsoncObject(settings)['editor.fontSize'],21);
-    const first=await fs.readFile(path.join(base,'pyproject.toml'),'utf8');
-    await updateGeneratedProject(target,manifest,expanded,expanded.modules.map(m=>m.id),undefined,false);
-    assert.equal(await fs.readFile(path.join(base,'pyproject.toml'),'utf8'),first);
-    const wslParent=vscode.Uri.file(String.raw`\\wsl.localhost\Ubuntu-22.04\var\tmp\ppc-host-`+Date.now());
+    const parent = await fs.mkdtemp(
+      path.join(root, ".runtime-tests", "extension-host-"),
+    );
+    const options = {
+      parentUri: vscode.Uri.file(parent),
+      projectName: "host-demo",
+      packageName: "host_demo",
+      pythonVersion: "3.11",
+      template: templates.find((t) => t.id === "minimal"),
+      profile: "custom",
+      modules: [],
+      actions: {
+        initializeGit: false,
+        installPackages: false,
+        openInVscode: false,
+      },
+    };
+    const target = await createProjectFiles(options, "3.11.15", undefined);
+    const base = target.projectPath;
+    const manifest = parseManifest(
+      await fs.readFile(
+        path.join(base, ".python-project-creator.json"),
+        "utf8",
+      ),
+    );
+    await fs.writeFile(
+      path.join(base, ".vscode/settings.json"),
+      '{ // real host manual settings\n"editor.fontSize":21,\n}\n',
+    );
+    const expanded = {
+      ...options,
+      modules: resolveModuleDependencies(
+        modules.map((m) => m.id),
+        modules,
+      ),
+    };
+    await updateGeneratedProject(
+      target,
+      manifest,
+      expanded,
+      expanded.modules.map((m) => m.id),
+      undefined,
+      false,
+    );
+    const settings = await fs.readFile(
+      path.join(base, ".vscode/settings.json"),
+      "utf8",
+    );
+    assert.match(settings, /real host manual settings/);
+    assert.equal(parseJsoncObject(settings)["editor.fontSize"], 21);
+    const first = await fs.readFile(path.join(base, "pyproject.toml"), "utf8");
+    await updateGeneratedProject(
+      target,
+      manifest,
+      expanded,
+      expanded.modules.map((m) => m.id),
+      undefined,
+      false,
+    );
+    assert.equal(
+      await fs.readFile(path.join(base, "pyproject.toml"), "utf8"),
+      first,
+    );
+    const wslParent = vscode.Uri.file(
+      String.raw`\\wsl.localhost\Ubuntu-22.04\var\tmp\ppc-host-` + Date.now(),
+    );
     await vscode.workspace.fs.createDirectory(wslParent);
     try {
-      const {toVscodeWorkspaceUri,createProjectTarget}=require('../out/platform');
-      const wslOptions={...options,parentUri:wslParent};
-      const wslTarget=await createProjectFiles(wslOptions,'3.11.15',undefined);
-      assert.equal(wslTarget.kind,'wsl');assert.equal(wslTarget.distroName,'Ubuntu-22.04');
-      const remote=toVscodeWorkspaceUri(wslTarget);
-      assert.equal(remote.scheme,'vscode-remote');
-      assert.equal(createProjectTarget(remote).linuxPath,wslTarget.linuxPath);
-      const wslExpanded={...expanded,parentUri:wslParent};
-      await updateGeneratedProject(wslTarget,manifest,wslExpanded,wslExpanded.modules.map(m=>m.id),undefined,false);
-      const wslRead=async name=>new TextDecoder().decode(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(wslTarget.projectUri,name)));
-      const wslFirst=await wslRead('pyproject.toml');
-      await updateGeneratedProject(wslTarget,manifest,wslExpanded,wslExpanded.modules.map(m=>m.id),undefined,false);
-      assert.equal(await wslRead('pyproject.toml'),wslFirst);
-      assert.equal((await wslRead('.python-version')).trim(),'3.11.15');
+      const {
+        toVscodeWorkspaceUri,
+        createProjectTarget,
+      } = require("../out/platform");
+      const wslOptions = { ...options, parentUri: wslParent };
+      const wslTarget = await createProjectFiles(
+        wslOptions,
+        "3.11.15",
+        undefined,
+      );
+      assert.equal(wslTarget.kind, "wsl");
+      assert.equal(wslTarget.distroName, "Ubuntu-22.04");
+      const remote = toVscodeWorkspaceUri(wslTarget);
+      assert.equal(remote.scheme, "vscode-remote");
+      assert.equal(createProjectTarget(remote).linuxPath, wslTarget.linuxPath);
+      const wslExpanded = { ...expanded, parentUri: wslParent };
+      await updateGeneratedProject(
+        wslTarget,
+        manifest,
+        wslExpanded,
+        wslExpanded.modules.map((m) => m.id),
+        undefined,
+        false,
+      );
+      const wslRead = async (name) =>
+        new TextDecoder().decode(
+          await vscode.workspace.fs.readFile(
+            vscode.Uri.joinPath(wslTarget.projectUri, name),
+          ),
+        );
+      const wslFirst = await wslRead("pyproject.toml");
+      await updateGeneratedProject(
+        wslTarget,
+        manifest,
+        wslExpanded,
+        wslExpanded.modules.map((m) => m.id),
+        undefined,
+        false,
+      );
+      assert.equal(await wslRead("pyproject.toml"), wslFirst);
+      assert.equal((await wslRead(".python-version")).trim(), "3.11.15");
     } finally {
-      assert.ok(wslParent.fsPath.startsWith(String.raw`\\wsl.localhost\Ubuntu-22.04\var\tmp\ppc-host-`));
-      await vscode.workspace.fs.delete(wslParent,{recursive:true,useTrash:false});
+      assert.ok(
+        wslParent.fsPath.startsWith(
+          String.raw`\\wsl.localhost\Ubuntu-22.04\var\tmp\ppc-host-`,
+        ),
+      );
+      await vscode.workspace.fs.delete(wslParent, {
+        recursive: true,
+        useTrash: false,
+      });
     }
 
-    await fs.writeFile(resultPath,JSON.stringify({status:'passed',vscode:vscode.version,isTrusted:vscode.workspace.isTrusted,checks:['five manager file-generation paths','extension activation','three registered commands','actual workspace.fs creation','add all seven modules','manual JSONC preservation','idempotence','WSL UNC file creation and all-module addition','real Remote WSL URI roundtrip'],base},null,2));
-  } catch(error) {
-    await fs.writeFile(resultPath,JSON.stringify({status:'failed',error:String(error),stack:error.stack},null,2));
+    await fs.writeFile(
+      resultPath,
+      JSON.stringify(
+        {
+          status: "passed",
+          vscode: vscode.version,
+          isTrusted: vscode.workspace.isTrusted,
+          checks: [
+            "five manager file-generation paths",
+            "extension activation",
+            "three registered commands",
+            "actual workspace.fs creation",
+            "add all seven modules",
+            "manual JSONC preservation",
+            "idempotence",
+            "WSL UNC file creation and all-module addition",
+            "real Remote WSL URI roundtrip",
+          ],
+          base,
+        },
+        null,
+        2,
+      ),
+    );
+  } catch (error) {
+    await fs.writeFile(
+      resultPath,
+      JSON.stringify(
+        { status: "failed", error: String(error), stack: error.stack },
+        null,
+        2,
+      ),
+    );
     throw error;
   }
 };

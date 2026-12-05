@@ -64,19 +64,53 @@ const mockVscode = {
   window: { showErrorMessage: async () => undefined },
 };
 // Adapt existing wizard test choices to QuickPick input events.
-mockVscode.window.createQuickPick=()=>{
- let accept,hide;
- const picker={items:[],selectedItems:[],value:'',onDidAccept:f=>{accept=f;},onDidHide:f=>{hide=f;},dispose(){},show(){
-   Promise.resolve().then(async()=>{
-     const chosen=await mockVscode.window.showQuickPick([...picker.items,{action:'type'}],{title:picker.title});
-     if(!chosen){hide();return;}
-     if(chosen.action==='type' || chosen.id==='existing'){
-       picker.value=await mockVscode.window.showInputBox({title:picker.title,validateInput:v=>(v==='python' || (picker.placeholder?.includes('Linux') && !v.startsWith('/')))?'Enter the full path in the target environment.':undefined});
-       if(!picker.value){hide();return;}
-     }else picker.selectedItems=[chosen];
-     accept();
-   }).catch(error=>{hide();throw error;});
- }};return picker;
+mockVscode.window.createQuickPick = () => {
+  let accept, hide;
+  const picker = {
+    items: [],
+    selectedItems: [],
+    value: "",
+    onDidAccept: (f) => {
+      accept = f;
+    },
+    onDidHide: (f) => {
+      hide = f;
+    },
+    dispose() {},
+    show() {
+      Promise.resolve()
+        .then(async () => {
+          const chosen = await mockVscode.window.showQuickPick(
+            [...picker.items, { action: "type" }],
+            { title: picker.title },
+          );
+          if (!chosen) {
+            hide();
+            return;
+          }
+          if (chosen.action === "type" || chosen.id === "existing") {
+            picker.value = await mockVscode.window.showInputBox({
+              title: picker.title,
+              validateInput: (v) =>
+                v === "python" ||
+                (picker.placeholder?.includes("Linux") && !v.startsWith("/"))
+                  ? "Enter the full path in the target environment."
+                  : undefined,
+            });
+            if (!picker.value) {
+              hide();
+              return;
+            }
+          } else picker.selectedItems = [chosen];
+          accept();
+        })
+        .catch((error) => {
+          hide();
+          throw error;
+        });
+    },
+  };
+  return picker;
 };
 const originalLoad = Module._load;
 Module._load = function (request, ...args) {
@@ -912,7 +946,8 @@ test("executable picker supports detected entries, Windows browsing and WSL type
     open = mockVscode.window.showOpenDialog,
     input = mockVscode.window.showInputBox;
   try {
-    mockVscode.window.showQuickPick = async (items) => items.find(item=>item.action === "known");
+    mockVscode.window.showQuickPick = async (items) =>
+      items.find((item) => item.action === "known");
     assert.equal(
       await chooseExecutable({ kind: "windows" }, "Conda", [
         "C:/Conda/Scripts/conda.exe",
@@ -1024,26 +1059,57 @@ test("project interpreter selection repairs missing choice and preserves valid m
   }
 });
 
-test('Existing Python stays first, followed by uv and the fixed manager order',async()=>{
- const original=mockVscode.window.showQuickPick;
- try {
-   for(const last of [undefined,'conda','hatch','uv','existing']) {
-     mockVscode.window.showQuickPick=async items=>{assert.deepEqual(items.map(item=>item.id),['existing','uv','poetry','pdm','hatch','conda']);return undefined;};
-     assert.equal(await choosePythonProvider(undefined,{kind:'windows'},last),undefined);
-   }
- }finally{mockVscode.window.showQuickPick=original;}
+test("Existing Python stays first, followed by uv and the fixed manager order", async () => {
+  const original = mockVscode.window.showQuickPick;
+  try {
+    for (const last of [undefined, "conda", "hatch", "uv", "existing"]) {
+      mockVscode.window.showQuickPick = async (items) => {
+        assert.deepEqual(
+          items.map((item) => item.id),
+          ["existing", "uv", "poetry", "pdm", "hatch", "conda"],
+        );
+        return undefined;
+      };
+      assert.equal(
+        await choosePythonProvider(undefined, { kind: "windows" }, last),
+        undefined,
+      );
+    }
+  } finally {
+    mockVscode.window.showQuickPick = original;
+  }
 });
 
-test('executable field accepts pasted paths directly and keeps Browse below it',async()=>{
- const {chooseExecutable}=require('../out/executablePicker');const original=mockVscode.window.createQuickPick;
- try {
-   mockVscode.window.createQuickPick=()=>{
-     let accept;const picker={items:[],value:'',selectedItems:[],onDidAccept:f=>{accept=f;},onDidHide(){},dispose(){},show(){
-       assert.equal(picker.items[0].action,'browse');assert.equal(picker.items[0].alwaysShow,true);
-       assert.ok(!picker.items.some(x=>x.action==='type'));
-       picker.value='"C:/My Python/python.exe"';accept();
-     }};return picker;
-   };
-   assert.equal(await chooseExecutable({kind:'windows'},'Python'),'C:/My Python/python.exe');
- }finally{mockVscode.window.createQuickPick=original;}
+test("executable field accepts pasted paths directly and keeps Browse below it", async () => {
+  const { chooseExecutable } = require("../out/executablePicker");
+  const original = mockVscode.window.createQuickPick;
+  try {
+    mockVscode.window.createQuickPick = () => {
+      let accept;
+      const picker = {
+        items: [],
+        value: "",
+        selectedItems: [],
+        onDidAccept: (f) => {
+          accept = f;
+        },
+        onDidHide() {},
+        dispose() {},
+        show() {
+          assert.equal(picker.items[0].action, "browse");
+          assert.equal(picker.items[0].alwaysShow, true);
+          assert.ok(!picker.items.some((x) => x.action === "type"));
+          picker.value = '"C:/My Python/python.exe"';
+          accept();
+        },
+      };
+      return picker;
+    };
+    assert.equal(
+      await chooseExecutable({ kind: "windows" }, "Python"),
+      "C:/My Python/python.exe",
+    );
+  } finally {
+    mockVscode.window.createQuickPick = original;
+  }
 });

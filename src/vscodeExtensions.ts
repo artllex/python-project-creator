@@ -17,13 +17,13 @@ const EXTENSION_LABELS: Record<string, string> = {
   "quarto.quarto": "Quarto",
 };
 
-export function recommendedExtensionIds(
-  options: ProjectOptions,
-): string[] {
-  return unique([
-    ...options.template.recommendedExtensions,
-    ...options.modules.flatMap((module) => module.recommendedExtensions),
-  ].map((value) => value.toLowerCase()));
+export function recommendedExtensionIds(options: ProjectOptions): string[] {
+  return unique(
+    [
+      ...options.template.recommendedExtensions,
+      ...options.modules.flatMap((module) => module.recommendedExtensions),
+    ].map((value) => value.toLowerCase()),
+  );
 }
 
 export async function offerRecommendedExtensionInstallation(
@@ -73,9 +73,7 @@ export async function offerRecommendedExtensionInstallation(
 
   if (target.kind === "windows") {
     for (const recommendation of missing) {
-      output.appendLine(
-        `Installing VS Code extension: ${recommendation.id}`,
-      );
+      output.appendLine(`Installing VS Code extension: ${recommendation.id}`);
       await vscode.commands.executeCommand(
         "workbench.extensions.installExtension",
         recommendation.id,

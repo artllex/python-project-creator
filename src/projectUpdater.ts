@@ -27,11 +27,7 @@ import {
   dependencyName,
   readTomlStringArray,
 } from "./tomlDocument";
-import {
-  readText,
-  uriExists,
-  writeText,
-} from "./workspaceFs";
+import { readText, uriExists, writeText } from "./workspaceFs";
 
 import { mergeJsoncDefaults, mergeJsoncRecommendations } from "./jsoncDocument";
 
@@ -43,18 +39,35 @@ export async function updateGeneratedProject(
   quarto: QuartoRuntime | undefined,
   gitRepositoryExists: boolean,
 ): Promise<void> {
-  const pinUri=vscode.Uri.joinPath(target.projectUri,".python-version");
-  const previousPin=await uriExists(pinUri) ? (await readText(pinUri)).trim() : undefined;
-  if(previousPin && !versionMatchesRequest(previousManifest.pythonResolved,previousPin)) throw new Error("Python pin conflicts with the resolved interpreter. No configuration was updated.");
+  const pinUri = vscode.Uri.joinPath(target.projectUri, ".python-version");
+  const previousPin = (await uriExists(pinUri))
+    ? (await readText(pinUri)).trim()
+    : undefined;
+  if (
+    previousPin &&
+    !versionMatchesRequest(previousManifest.pythonResolved, previousPin)
+  )
+    throw new Error(
+      "Python pin conflicts with the resolved interpreter. No configuration was updated.",
+    );
   const vscodeFiles = await planVscodeFiles(target, options, quarto);
-  const pyproject = await planPyproject(target.projectUri, options, addedModuleIds);
+  const pyproject = await planPyproject(
+    target.projectUri,
+    options,
+    addedModuleIds,
+  );
   await writeText(pyproject.uri, pyproject.content);
   await createModuleFiles(target, options, addedModuleIds);
   await updateGitignore(target.projectUri, options);
-  await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(target.projectUri, ".vscode"));
-  for (const file of vscodeFiles) { if (file.changed) await writeText(file.uri, file.content); }
+  await vscode.workspace.fs.createDirectory(
+    vscode.Uri.joinPath(target.projectUri, ".vscode"),
+  );
+  for (const file of vscodeFiles) {
+    if (file.changed) await writeText(file.uri, file.content);
+  }
   await updateManifest(target.projectUri, previousManifest, options);
-  if(previousPin !== previousManifest.pythonResolved) await writeText(pinUri,previousManifest.pythonResolved+"\n");
+  if (previousPin !== previousManifest.pythonResolved)
+    await writeText(pinUri, previousManifest.pythonResolved + "\n");
   await updateProjectDocumentation(
     target.projectUri,
     options,
@@ -68,14 +81,21 @@ async function planPyproject(
   rootUri: vscode.Uri,
   options: ProjectOptions,
   addedModuleIds: ModuleId[],
-): Promise<{uri: vscode.Uri; content: string}> {
+): Promise<{ uri: vscode.Uri; content: string }> {
   const uri = vscode.Uri.joinPath(rootUri, "pyproject.toml");
   let content = await readText(uri);
-  const added = options.modules.filter(module => addedModuleIds.includes(module.id));
-  const runtime = added.flatMap(module => module.runtimeDependencies);
-  const dev = added.flatMap(module => module.devDependencies);
-  if (addedModuleIds.includes("mypy") &&
-      [...readTomlStringArray(content, "project", "dependencies"), ...runtime].some(requirement => dependencyName(requirement) === "pandas")) {
+  const added = options.modules.filter((module) =>
+    addedModuleIds.includes(module.id),
+  );
+  const runtime = added.flatMap((module) => module.runtimeDependencies);
+  const dev = added.flatMap((module) => module.devDependencies);
+  if (
+    addedModuleIds.includes("mypy") &&
+    [
+      ...readTomlStringArray(content, "project", "dependencies"),
+      ...runtime,
+    ].some((requirement) => dependencyName(requirement) === "pandas")
+  ) {
     dev.push("pandas-stubs", "types-python-dateutil");
   }
   content = mergeTomlStringArrayInSection(
@@ -107,7 +127,7 @@ async function planPyproject(
     }
   }
 
-  return {uri, content};
+  return { uri, content };
 }
 
 async function createModuleFiles(
@@ -115,7 +135,7 @@ async function createModuleFiles(
   options: ProjectOptions,
   addedModuleIds: ModuleId[],
 ): Promise<void> {
-  const rootUri=target.projectUri;
+  const rootUri = target.projectUri;
   const added = new Set(addedModuleIds);
   for (const module of options.modules) {
     if (!added.has(module.id)) {
@@ -139,7 +159,10 @@ async function createModuleFiles(
   if (added.has("pre-commit")) {
     const uri = vscode.Uri.joinPath(rootUri, ".pre-commit-config.yaml");
     if (!(await uriExists(uri))) {
-      await writeText(uri, renderPreCommitConfig(options.projectManager ?? "poetry",target));
+      await writeText(
+        uri,
+        renderPreCommitConfig(options.projectManager ?? "poetry", target),
+      );
     }
   }
 
@@ -165,7 +188,10 @@ async function updateGitignore(
   let content = (await uriExists(uri)) ? await readText(uri) : "";
   const entries: Array<[boolean, string[]]> = [
     [hasModule(options.modules, "ruff"), [".ruff_cache/"]],
-    [hasModule(options.modules, "pytest"), [".pytest_cache/", ".coverage", "coverage.xml", "htmlcov/"]],
+    [
+      hasModule(options.modules, "pytest"),
+      [".pytest_cache/", ".coverage", "coverage.xml", "htmlcov/"],
+    ],
     [hasModule(options.modules, "mypy"), [".mypy_cache/"]],
     [hasModule(options.modules, "jupyter"), [".ipynb_checkpoints/"]],
     [hasModule(options.modules, "quarto"), [".quarto/", "_output/"]],
@@ -185,21 +211,38 @@ async function planVscodeFiles(
   target: ProjectTarget,
   options: ProjectOptions,
   quarto: QuartoRuntime | undefined,
-): Promise<Array<{uri: vscode.Uri; content: string; changed: boolean}>> {
+): Promise<Array<{ uri: vscode.Uri; content: string; changed: boolean }>> {
   const vscodeUri = vscode.Uri.joinPath(target.projectUri, ".vscode");
   const settingsUri = vscode.Uri.joinPath(vscodeUri, "settings.json");
   const extensionsUri = vscode.Uri.joinPath(vscodeUri, "extensions.json");
   const settingsExists = await uriExists(settingsUri);
   const extensionsExists = await uriExists(extensionsUri);
   const currentSettings = settingsExists ? await readText(settingsUri) : "{}\n";
-  const currentExtensions = extensionsExists ? await readText(extensionsUri) : "{}\n";
-  const desiredSettings = JSON.parse(renderVscodeSettings(target, options, quarto)) as Record<string, unknown>;
-  const desiredExtensions = JSON.parse(renderVscodeExtensions(options)) as { recommendations: string[] };
+  const currentExtensions = extensionsExists
+    ? await readText(extensionsUri)
+    : "{}\n";
+  const desiredSettings = JSON.parse(
+    renderVscodeSettings(target, options, quarto),
+  ) as Record<string, unknown>;
+  const desiredExtensions = JSON.parse(renderVscodeExtensions(options)) as {
+    recommendations: string[];
+  };
   const settings = mergeJsoncDefaults(currentSettings, desiredSettings);
-  const extensions = mergeJsoncRecommendations(currentExtensions, desiredExtensions.recommendations);
+  const extensions = mergeJsoncRecommendations(
+    currentExtensions,
+    desiredExtensions.recommendations,
+  );
   return [
-    {uri: settingsUri, content: settings, changed: !settingsExists || settings !== currentSettings},
-    {uri: extensionsUri, content: extensions, changed: !extensionsExists || extensions !== currentExtensions},
+    {
+      uri: settingsUri,
+      content: settings,
+      changed: !settingsExists || settings !== currentSettings,
+    },
+    {
+      uri: extensionsUri,
+      content: extensions,
+      changed: !extensionsExists || extensions !== currentExtensions,
+    },
   ];
 }
 
@@ -210,9 +253,12 @@ async function updateManifest(
 ): Promise<void> {
   const updated: ProjectManifest = {
     ...previousManifest,
-    projectManager: options.projectManager ?? previousManifest.projectManager ?? "poetry",
-    pythonProvider: options.pythonProvider ?? previousManifest.pythonProvider ?? "uv",
-    pythonExecutable: options.pythonExecutable ?? previousManifest.pythonExecutable,
+    projectManager:
+      options.projectManager ?? previousManifest.projectManager ?? "poetry",
+    pythonProvider:
+      options.pythonProvider ?? previousManifest.pythonProvider ?? "uv",
+    pythonExecutable:
+      options.pythonExecutable ?? previousManifest.pythonExecutable,
     profile: options.profile,
     modules: moduleIds(options.modules),
   };
@@ -221,5 +267,3 @@ async function updateManifest(
     `${JSON.stringify(updated, null, 2)}\n`,
   );
 }
-
-

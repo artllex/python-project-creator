@@ -151,7 +151,18 @@ export async function ensureTool(
     return installed;
   }
   if (choice === "Select executable") {
-    const executable = id === "conda" ? await chooseExecutable(target,"Conda executable",target.kind === "windows" ? condaCandidates() : []) : await vscode.window.showInputBox({title:`${managerLabel(id)} executable`,prompt:"Full path in the target environment",ignoreFocusOut:true});
+    const executable =
+      id === "conda"
+        ? await chooseExecutable(
+            target,
+            "Conda executable",
+            target.kind === "windows" ? condaCandidates() : [],
+          )
+        : await vscode.window.showInputBox({
+            title: `${managerLabel(id)} executable`,
+            prompt: "Full path in the target environment",
+            ignoreFocusOut: true,
+          });
     if (!executable?.trim()) throw new Error("Tool selection cancelled.");
     await verify(executable.trim());
     selectedToolPaths.set(key, executable.trim());

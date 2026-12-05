@@ -1,9 +1,6 @@
 import * as vscode from "vscode";
 
-import {
-  newlyAddedModuleIds,
-  resolveModuleDependencies,
-} from "./moduleGraph";
+import { newlyAddedModuleIds, resolveModuleDependencies } from "./moduleGraph";
 import {
   ProjectManifest,
   ProjectModuleDefinition,
@@ -37,10 +34,7 @@ export async function runModuleAdditionWizard(
     return undefined;
   }
 
-  const manifest = await readOrAdoptManifest(
-    workspaceFolder.uri,
-    allModules,
-  );
+  const manifest = await readOrAdoptManifest(workspaceFolder.uri, allModules);
   if (!manifest) {
     return undefined;
   }
@@ -74,10 +68,7 @@ export async function runModuleAdditionWizard(
     [...manifest.modules, ...selected.map((module) => module.id)],
     allModules,
   );
-  const addedModuleIds = newlyAddedModuleIds(
-    manifest.modules,
-    resolvedModules,
-  );
+  const addedModuleIds = newlyAddedModuleIds(manifest.modules, resolvedModules);
 
   const gitRepositoryExists = await uriExists(
     vscode.Uri.joinPath(workspaceFolder.uri, ".git"),
@@ -124,7 +115,9 @@ export async function runModuleAdditionWizard(
   };
 }
 
-async function chooseWorkspaceFolder(): Promise<vscode.WorkspaceFolder | undefined> {
+async function chooseWorkspaceFolder(): Promise<
+  vscode.WorkspaceFolder | undefined
+> {
   const folders = vscode.workspace.workspaceFolders ?? [];
   if (folders.length === 0) {
     await vscode.window.showErrorMessage(

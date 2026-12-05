@@ -4,9 +4,7 @@ export function pythonRequestKind(requestedVersion: string): PythonRequestKind {
   return requestedVersion.split(".").length === 2 ? "minor" : "exact";
 }
 
-export function pythonInstallArguments(
-  requestedVersion: string,
-): string[] {
+export function pythonInstallArguments(requestedVersion: string): string[] {
   const arguments_ = ["python", "install"];
   if (pythonRequestKind(requestedVersion) === "minor") {
     arguments_.push("--upgrade");
@@ -15,9 +13,7 @@ export function pythonInstallArguments(
   return arguments_;
 }
 
-export function pythonResolutionMessage(
-  requestedVersion: string,
-): string {
+export function pythonResolutionMessage(requestedVersion: string): string {
   if (pythonRequestKind(requestedVersion) === "minor") {
     return (
       `Python ${requestedVersion} requested without a patch; ` +
@@ -33,7 +29,5 @@ export function versionMatchesRequest(
 ): boolean {
   const requestedParts = requested.split(".");
   const actualParts = actual.split(".");
-  return requestedParts.every(
-    (part, index) => actualParts[index] === part,
-  );
+  return requestedParts.every((part, index) => actualParts[index] === part);
 }

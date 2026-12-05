@@ -1,9 +1,17 @@
-import { managerGuide, pythonGuide, adaptGuide, GuideOptions } from "./managerGuideContent";
+import {
+  managerGuide,
+  pythonGuide,
+  adaptGuide,
+  GuideOptions,
+} from "./managerGuideContent";
 import type { ModuleId, ProjectOptions } from "./models";
 
 export type GuideId =
   | "uv-project"
-  | "pdm" | "hatch" | "conda" | "python"
+  | "pdm"
+  | "hatch"
+  | "conda"
+  | "python"
   | "poetry"
   | "uv-python"
   | "vscode"
@@ -29,11 +37,36 @@ const MODULE_GUIDE_ORDER: ModuleId[] = [
 ];
 
 const GUIDE_DESCRIPTORS: Record<GuideId, GuideDescriptor> = {
-  pdm:{id:"pdm",fileName:"pdm.md",title:"PDM",summary:"Manage the project environment and pdm.lock."},
-  hatch:{id:"hatch",fileName:"hatch.md",title:"Hatch",summary:"Manage the Hatch environment and lock."},
-  conda:{id:"conda",fileName:"conda.md",title:"Conda",summary:"Manage Python, native packages and environment snapshots."},
-  python:{id:"python",fileName:"python.md",title:"Python",summary:"Inspect the selected Python provider and exact version."},
-  "uv-project": {id:"uv-project",fileName:"uv.md",title:"uv",summary:"Manage project dependencies, lock and run with uv."},
+  pdm: {
+    id: "pdm",
+    fileName: "pdm.md",
+    title: "PDM",
+    summary: "Manage the project environment and pdm.lock.",
+  },
+  hatch: {
+    id: "hatch",
+    fileName: "hatch.md",
+    title: "Hatch",
+    summary: "Manage the Hatch environment and lock.",
+  },
+  conda: {
+    id: "conda",
+    fileName: "conda.md",
+    title: "Conda",
+    summary: "Manage Python, native packages and environment snapshots.",
+  },
+  python: {
+    id: "python",
+    fileName: "python.md",
+    title: "Python",
+    summary: "Inspect the selected Python provider and exact version.",
+  },
+  "uv-project": {
+    id: "uv-project",
+    fileName: "uv.md",
+    title: "uv",
+    summary: "Manage project dependencies, lock and run with uv.",
+  },
   poetry: {
     id: "poetry",
     fileName: "poetry.md",
@@ -106,11 +139,17 @@ export function guideIdsForProject(
   moduleIds: readonly ModuleId[],
   includeGit: boolean,
   manager: import("./models").ProjectManager = "poetry",
-  provider:import("./models").PythonProvider = "uv",
+  provider: import("./models").PythonProvider = "uv",
 ): GuideId[] {
   const selected = new Set(moduleIds);
   return [
-    ...CORE_GUIDE_IDS.map(id=>id === "poetry" ? (manager === "uv" ? "uv-project" : manager) as GuideId : id === "uv-python" && provider !== "uv" ? "python" : id),
+    ...CORE_GUIDE_IDS.map((id) =>
+      id === "poetry"
+        ? ((manager === "uv" ? "uv-project" : manager) as GuideId)
+        : id === "uv-python" && provider !== "uv"
+          ? "python"
+          : id,
+    ),
     ...(includeGit ? (["git"] as GuideId[]) : []),
     ...MODULE_GUIDE_ORDER.filter((id) => selected.has(id)),
   ];
@@ -142,15 +181,16 @@ and do not replace the full documentation of each tool.
 `;
 }
 
-export function renderGuide(
-  id: GuideId,
-  options: GuideOptions,
-): string {
-  if(id === "uv-project") return managerGuide("uv");
-  if(id === "pdm" || id === "hatch" || id === "conda") return managerGuide(id);
-  if(id === "python" || id === "uv-python") return pythonGuide(options);
+export function renderGuide(id: GuideId, options: GuideOptions): string {
+  if (id === "uv-project") return managerGuide("uv");
+  if (id === "pdm" || id === "hatch" || id === "conda") return managerGuide(id);
+  if (id === "python" || id === "uv-python") return pythonGuide(options);
   const selectedManager = options.projectManager ?? "poetry";
-  if(selectedManager !== "poetry") return adaptGuide(renderGuide(id,{...options,projectManager:"poetry"}),selectedManager);
+  if (selectedManager !== "poetry")
+    return adaptGuide(
+      renderGuide(id, { ...options, projectManager: "poetry" }),
+      selectedManager,
+    );
   switch (id) {
     case "poetry":
       return renderPoetryGuide(options);
