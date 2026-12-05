@@ -83,3 +83,10 @@ Zapis plików i instalacja pakietów nie tworzą jednej transakcji. Po awarii mo
 pozostać nowe puste katalogi; nie cofamy zmian wykonanych przez instalatory.
 Jeśli odtworzenie pliku jest niemożliwe, błąd wskazuje pliki wymagające przeglądu.
 Nie oznaczono całego rozszerzenia jako stabilnego wydania.
+
+Dodatkowy pomiar Windows: dziewięć zapytań conda search dla bibliotek Data Science
+wykonało się kolejno w 157 s, a następująca po nim próba z trzema zapytaniami
+równolegle w 5 s. Kolejność i cache nie były kontrolowane między próbami; wynik
+nie dowodzi takiego przyspieszenia dzięki równoległości. Nie zmieniano na tej
+podstawie produkcyjnej kolejności zapytań. Dalszy pomiar wymaga powtórzeń przy
+porównywalnym stanie cache. Usunięcie podwójnego zapisu Condy jest wdrożone.
