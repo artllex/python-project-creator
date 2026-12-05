@@ -1,8 +1,7 @@
-import { runPrefix } from "./managerPolicy";
 import { createHash } from "node:crypto";
 import * as vscode from "vscode";
 import { ProjectOptions } from "./models";
-import { readText, uriExists, writeText } from "./workspaceFs";
+import { workspaceAccess, WorkspaceAccess } from "./filePlan";
 
 interface Entry {
   path: string;
@@ -40,8 +39,7 @@ const entries: readonly Entry[] = [
   },
   {
     path: "tests",
-    purpose:
-      "Testy sprawdzające działanie kodu; pytest uruchamia je poleceniem poetry run pytest.",
+    purpose: "Testy sprawdzające działanie kodu.",
   },
   {
     path: "docs",
@@ -142,6 +140,7 @@ function wrapText(text: string): string {
 export async function renderProjectStructure(
   root: vscode.Uri,
   options: ProjectOptions,
+  io: WorkspaceAccess = workspaceAccess,
 ): Promise<string> {
   const candidates = [...entries];
   const folders = new Set(
@@ -180,15 +179,15 @@ export async function renderProjectStructure(
   };
   for (const entry of candidates) {
     const uri = vscode.Uri.joinPath(root, entry.path);
-    if (!(await uriExists(uri))) continue;
-    const info = await vscode.workspace.fs.stat(uri);
+    const info = await io.stat(uri);
+    if (!info) continue;
     const directory =
       (info.type & 2) !== 0 || // vscode.FileType.Directory, also compatible with adapters
       (typeof (info as unknown as { isDirectory?: () => boolean })
         .isDirectory === "function" &&
         (info as unknown as { isDirectory: () => boolean }).isDirectory());
     const label = entry.path + (directory ? "/" : "");
-    const line = `- [${label}](${label})\n— ${wrapText(entry.purpose.replaceAll("poetry run", runPrefix(options.projectManager ?? "poetry")))}`;
+    const line = `- [${label}](${label})\n— ${wrapText(entry.purpose)}`;
     const group = groupFor(entry.path);
     groups.set(group, [...(groups.get(group) ?? []), line]);
   }
@@ -255,6 +254,7 @@ export function mergeStructureReadme(
 export async function updateProjectStructure(
   root: vscode.Uri,
   options: ProjectOptions,
+  io: WorkspaceAccess = workspaceAccess,
 ): Promise<void> {
   const uri = vscode.Uri.joinPath(root, "README.md");
   const stateDirectory = vscode.Uri.joinPath(root, ".vscode");
@@ -262,12 +262,12 @@ export async function updateProjectStructure(
     stateDirectory,
     ".python-project-creator-readme.json",
   );
-  const current = (await uriExists(uri))
-    ? await readText(uri)
+  const current = (await io.uriExists(uri))
+    ? await io.readText(uri)
     : `# ${options.projectName}\n`;
   let previous: string | undefined;
-  if (await uriExists(stateUri)) {
-    const state: unknown = JSON.parse(await readText(stateUri));
+  if (await io.uriExists(stateUri)) {
+    const state: unknown = JSON.parse(await io.readText(stateUri));
     if (
       typeof state !== "object" ||
       state === null ||
@@ -280,12 +280,12 @@ export async function updateProjectStructure(
     }
     previous = (state as { body: string }).body;
   }
-  const body = await renderProjectStructure(root, options);
+  const body = await renderProjectStructure(root, options, io);
   const updated = mergeStructureReadme(current, body, previous);
-  if (updated !== current) await writeText(uri, updated);
+  if (updated !== current) await io.writeText(uri, updated);
   if (updated !== current || (!previous && updated.includes(body))) {
-    await vscode.workspace.fs.createDirectory(stateDirectory);
-    await writeText(
+    await io.createDirectory(stateDirectory);
+    await io.writeText(
       stateUri,
       JSON.stringify({ schemaVersion: 1, body }, null, 2) + "\n",
     );

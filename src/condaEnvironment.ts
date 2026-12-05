@@ -45,13 +45,10 @@ export function condaRequirements(pyproject: string): string[] {
   return [...parsed.project.dependencies, ...expand("dev", [])];
 }
 
-export async function planCondaSpecification(
+export function validateCondaSpecification(
   current: string,
-  requirements: readonly string[],
   resolvedVersion: string,
-  isAvailable: (requirement: string) => Promise<boolean>,
-  approvePyPi: (requirements: string[]) => Promise<boolean>,
-): Promise<string> {
+) {
   const doc = parseDocument(current, { uniqueKeys: true });
   if (doc.errors.length || !isMap(doc.contents))
     throw new Error(
@@ -114,6 +111,20 @@ export async function planCondaSpecification(
     );
   if (!existing.has("python")) dependencies.add(`python=${resolvedVersion}`);
   if (!existing.has("pip")) dependencies.add("pip");
+  return { doc, dependencies, existing };
+}
+
+export async function planCondaSpecification(
+  current: string,
+  requirements: readonly string[],
+  resolvedVersion: string,
+  isAvailable: (requirement: string) => Promise<boolean>,
+  approvePyPi: (requirements: string[]) => Promise<boolean>,
+): Promise<string> {
+  const { doc, dependencies, existing } = validateCondaSpecification(
+    current,
+    resolvedVersion,
+  );
   const pyPI: string[] = [];
   for (const requirement of requirements) {
     const name = dependencyName(requirement);
@@ -272,15 +283,16 @@ export async function createCondaEnvironment(
       "Conda created Python only. Run conda env update --prefix .conda --file environment.yml to install the declared packages. The current lock snapshot covers installed packages, not the uninstalled specification.",
     );
   }
-  await run([
-    "env",
-    "config",
-    "vars",
-    "set",
-    "--prefix",
-    prefix,
-    "PYTHONNOUSERSITE=1",
-  ]);
+  if (!options.actions.installPackages)
+    await run([
+      "env",
+      "config",
+      "vars",
+      "set",
+      "--prefix",
+      prefix,
+      "PYTHONNOUSERSITE=1",
+    ]);
   const snapshot = await run(["list", "--prefix", prefix, "--explicit"]);
   const pipSnapshot = await run([
     "run",

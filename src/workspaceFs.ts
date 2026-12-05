@@ -14,16 +14,18 @@ export async function writeText(
   await vscode.workspace.fs.writeFile(uri, encoder.encode(content));
 }
 
-export async function uriExists(uri: vscode.Uri): Promise<boolean> {
+export async function statIfExists(
+  uri: vscode.Uri,
+): Promise<vscode.FileStat | undefined> {
   try {
-    await vscode.workspace.fs.stat(uri);
-    return true;
-  } catch (error: unknown) {
-    if (isNotFoundError(error)) {
-      return false;
-    }
+    return await vscode.workspace.fs.stat(uri);
+  } catch (error) {
+    if (isNotFoundError(error)) return undefined;
     throw error;
   }
+}
+export async function uriExists(uri: vscode.Uri): Promise<boolean> {
+  return (await statIfExists(uri)) !== undefined;
 }
 
 export async function deleteIfExists(uri: vscode.Uri): Promise<void> {
@@ -41,7 +43,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isNotFoundError(error: unknown): boolean {
+export function isNotFoundError(error: unknown): boolean {
   if (error instanceof vscode.FileSystemError) {
     return error.code === "FileNotFound";
   }
