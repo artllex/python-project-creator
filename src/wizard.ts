@@ -109,7 +109,7 @@ export async function runProjectWizard(
     }
   }
 
-  let pythonSource = await choosePythonProvider(undefined,createProjectTarget(parentUri),last.pythonProvider);
+  let pythonSource = await choosePythonProvider(undefined,createProjectTarget(parentUri));
   if(!pythonSource) return undefined;
   if(pythonSource.provider === "conda") {
     pythonSource={provider:"conda",manager:"conda"};

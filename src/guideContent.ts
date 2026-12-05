@@ -239,49 +239,6 @@ arrays because Poetry updates both \`pyproject.toml\` and \`poetry.lock\`.
 `;
 }
 
-function renderUvGuide(
-  options: Pick<ProjectOptions, "pythonVersion">,
-): string {
-  return `${heading("uv and Python")}
-The generator uses uv to install and locate Python. The resolved exact patch is
-stored in \`.python-version\`; the original request was \`${options.pythonVersion}\`.
-
-## Inspect uv and installed Python versions
-
-\`\`\`bash
-uv --version
-uv python list
-uv python list --only-installed
-uv python find
-\`\`\`
-
-## Install another Python line or an exact patch
-
-\`\`\`bash
-uv python install 3.12
-uv python install 3.12.4
-\`\`\`
-
-## Inspect the version pinned for this directory
-
-\`\`\`bash
-cat .python-version
-uv python find "$(cat .python-version)"
-\`\`\`
-
-On PowerShell, use:
-
-\`\`\`powershell
-Get-Content .python-version
-uv python find (Get-Content .python-version)
-\`\`\`
-
-Changing \`.python-version\` alone does not rebuild the Poetry environment. After
-changing Python, point Poetry at the intended interpreter and run
-\`poetry install\` again.
-`;
-}
-
 function renderVscodeGuide(): string {
   return `${heading("VS Code")}
 The workspace configuration points VS Code at the project-local \`.venv\` and

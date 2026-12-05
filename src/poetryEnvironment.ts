@@ -1,6 +1,3 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-
 import * as vscode from "vscode";
 
 import {
@@ -8,89 +5,11 @@ import {
   ProjectTarget,
   PythonRuntime,
 } from "./models";
-import { ProcessExecutionError, runProcess } from "./processRunner";
-import { lastNonEmptyLine, markerLine, markerPayload } from "./processOutput";
+import { runProcess } from "./processRunner";
+import { markerLine } from "./processOutput";
 import { runWslScript } from "./wslRunner";
 
 const POETRY_VERIFY_MARKER = "__PPC_POETRY_PYTHON__";
-const POETRY_PATH_MARKER = "__PPC_POETRY_PATH__";
-
-export async function ensurePoetryAvailable(
-  target: ProjectTarget,
-  runtime: PythonRuntime,
-  output: vscode.OutputChannel,
-  token: vscode.CancellationToken,
-): Promise<string> {
-  const existing =
-    target.kind === "windows"
-      ? await findWindowsPoetry(runtime.uvExecutable, output, token)
-      : await findWslPoetry(target, runtime.uvExecutable, output, token);
-
-  if (existing) {
-    return existing;
-  }
-
-  const location =
-    target.kind === "windows"
-      ? "Windows"
-      : `WSL distribution ${target.distroName}`;
-  const selection = await vscode.window.showWarningMessage(
-    `Poetry is required to create and manage the project environment in ${location}. ` +
-      "Install Poetry now with uv?",
-    { modal: true },
-    "Install Poetry",
-  );
-
-  if (selection !== "Install Poetry") {
-    throw new Error(
-      `Poetry is required in ${location}. Installation was not approved.`,
-    );
-  }
-
-  if (target.kind === "windows") {
-    await runProcess(runtime.uvExecutable, ["tool", "install", "poetry"], {
-      output,
-      token,
-    });
-    await tryUpdateUvShellWindows(runtime.uvExecutable, output, token);
-    const installed = await findWindowsPoetry(
-      runtime.uvExecutable,
-      output,
-      token,
-    );
-    if (!installed) {
-      throw new Error(
-        "Poetry installation completed, but the Poetry executable could not be located on Windows.",
-      );
-    }
-    return installed;
-  }
-
-  const script = String.raw`set -euo pipefail
-uv_path="$1"
-"$uv_path" tool install poetry
-"$uv_path" tool update-shell || true
-`;
-  await runWslScript(
-    target,
-    script,
-    [runtime.uvExecutable],
-    output,
-    token,
-  );
-  const installed = await findWslPoetry(
-    target,
-    runtime.uvExecutable,
-    output,
-    token,
-  );
-  if (!installed) {
-    throw new Error(
-      `Poetry installation completed, but Poetry could not be located in ${target.distroName}.`,
-    );
-  }
-  return installed;
-}
 
 export async function createPoetryEnvironment(
   options: ProjectOptions,
@@ -182,113 +101,6 @@ print("${POETRY_VERIFY_MARKER}" + json.dumps({
   assertExactVersion(actual, runtime.resolvedVersion);
 }
 
-async function findWindowsPoetry(
-  uvExecutable: string,
-  output: vscode.OutputChannel,
-  token: vscode.CancellationToken,
-): Promise<string | undefined> {
-  try {
-    await runProcess("poetry", ["--version"], { output, token });
-    return "poetry";
-  } catch (error: unknown) {
-    if (!(error instanceof ProcessExecutionError)) {
-      throw error;
-    }
-  }
-
-  try {
-    const result = await runProcess(
-      uvExecutable,
-      ["tool", "dir", "--bin"],
-      { output, token },
-    );
-    const binDir = lastNonEmptyLine(result.stdout);
-    const candidates = [
-      join(binDir, "poetry.exe"),
-      join(binDir, "poetry.cmd"),
-      join(binDir, "poetry"),
-    ];
-    for (const candidate of candidates) {
-      if (!existsSync(candidate)) {
-        continue;
-      }
-      try {
-        await runProcess(candidate, ["--version"], { output, token });
-        return candidate;
-      } catch (error: unknown) {
-        if (!(error instanceof ProcessExecutionError)) {
-          throw error;
-        }
-      }
-    }
-  } catch (error: unknown) {
-    if (!(error instanceof ProcessExecutionError)) {
-      throw error;
-    }
-  }
-
-  return undefined;
-}
-
-async function findWslPoetry(
-  target: Extract<ProjectTarget, { kind: "wsl" }>,
-  uvExecutable: string,
-  output: vscode.OutputChannel,
-  token: vscode.CancellationToken,
-): Promise<string | undefined> {
-  const script = String.raw`set -euo pipefail
-uv_path="$1"
-export PATH="$HOME/.local/bin:$PATH"
-
-if command -v poetry >/dev/null 2>&1; then
-  poetry_path="$(command -v poetry)"
-else
-  bin_dir="$("$uv_path" tool dir --bin 2>/dev/null || true)"
-  poetry_path="$bin_dir/poetry"
-  [ -x "$poetry_path" ] || exit 1
-fi
-
-"$poetry_path" --version >&2
-printf '${POETRY_PATH_MARKER}%s\n' "$poetry_path"
-`;
-
-  try {
-    const result = await runWslScript(
-      target,
-      script,
-      [uvExecutable],
-      output,
-      token,
-    );
-    return markerPayload(result.stdout, POETRY_PATH_MARKER);
-  } catch (error: unknown) {
-    if (error instanceof ProcessExecutionError) {
-      return undefined;
-    }
-    throw error;
-  }
-}
-
-async function tryUpdateUvShellWindows(
-  uvExecutable: string,
-  output: vscode.OutputChannel,
-  token: vscode.CancellationToken,
-): Promise<void> {
-  try {
-    await runProcess(uvExecutable, ["tool", "update-shell"], {
-      output,
-      token,
-    });
-  } catch (error: unknown) {
-    if (!(error instanceof ProcessExecutionError)) {
-      throw error;
-    }
-    output.appendLine(
-      "uv could not update the shell PATH automatically; the extension will use Poetry by its full path.",
-    );
-  }
-}
-
 async function verifyWindowsEnvironment(
   target: Extract<ProjectTarget, { kind: "windows" }>,
   runtime: PythonRuntime,
@@ -329,7 +141,7 @@ function parseVerifiedVersion(stdout: string): string {
 function assertExactVersion(actual: string, expected: string): void {
   if (actual !== expected) {
     throw new Error(
-      `Poetry created Python ${actual}, but Python ${expected} was resolved by uv.`,
+      `Poetry created Python ${actual}, but Python ${expected} was resolved by the Python provider.`,
     );
   }
 }

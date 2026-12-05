@@ -4,32 +4,32 @@ import * as vscode from "vscode";
 import { ProjectOptions } from "./models";
 import { readText, uriExists, writeText } from "./workspaceFs";
 
-interface Entry { path: string; purpose: string; location: string }
+interface Entry { path: string; purpose: string }
 const entries: readonly Entry[] = [
-  {path:"pdm.lock",purpose:"Dokładne wersje zależności wybrane przez PDM.",location:"Root."},
-  {path:"pdm.toml",purpose:"Lokalna konfiguracja PDM.",location:"Root."},
-  {path:"pylock.toml",purpose:"Blokada wersji środowiska Hatch.",location:"Root."},
-  {path:"environment.yml",purpose:"Deklaracja środowiska Conda: Python, kanały i zależności.",location:"Root."},
-  {path:"environment",purpose:"Migawki zainstalowanych pakietów Conda i pip.",location:"Root."},
-  {path:".conda",purpose:"Lokalne środowisko Conda zawierające Pythona i pakiety; nie dodawaj do Git.",location:"Root."},
-  {path:"uv.lock",purpose:"Dokładne wersje zależności wybrane przez uv. Pozwala odtworzyć środowisko; zapisuj w Git.",location:"Obok pyproject.toml."},
-  {path:"src",purpose:"Kod źródłowy Twojej aplikacji lub biblioteki. Tutaj pracujesz na co dzień.",location:"Konwencja układu src; zmiana wymaga dostosowania konfiguracji pakietu."},
-  {path:"tests",purpose:"Testy sprawdzające działanie kodu; pytest uruchamia je poleceniem poetry run pytest.",location:"Standardowa lokalizacja testów; można zmienić wraz z konfiguracją."},
-  {path:"docs",purpose:"Dokumentacja i praktyczne przewodniki w docs/guides, dobrane do projektu i modułów.",location:"Dokumentacja jest zebrana w jednym katalogu, aby utrzymać porządek w root."},
-  {path:".venv",purpose:"Lokalny Python oraz zainstalowane biblioteki tego projektu. Nie edytuj ręcznie i nie dodawaj do Git.",location:"Możliwe jest środowisko poza projektem; kreator używa lokalnego .venv dla prostego wyboru interpretera."},
-  {path:".vscode",purpose:"Ustawienia interpretera i narzędzi dla VS Code oraz rekomendowane rozszerzenia.",location:"VS Code odczytuje ustawienia folderu z .vscode w root."},
-  {path:".git",purpose:"Historia i wewnętrzne dane Git. Ukryty katalog zarządzany przez Git; nie edytuj ręcznie.",location:"Standardowy katalog repozytorium. Git obsługuje również bardziej zaawansowane układy."},
-  {path:".gitignore",purpose:"Reguły pomijania środowiska, cache, plików tymczasowych i lokalnych sekretów przez Git.",location:"Tutaj reguły obejmują cały projekt. Git pozwala też na dodatkowe pliki w podkatalogach."},
-  {path:".python-project-creator.json",purpose:"Manifest kreatora: nazwa, szablon, profil, moduły i żądana oraz dokładna wersja Pythona. Umożliwia późniejsze dodawanie modułów.",location:"Lokalizacja przyjęta przez kreator, a nie wymóg Pythona. Nie przenoś ręcznie: polecenie Add Modules szuka go tutaj."},
-  {path:".python-version",purpose:"Dokładna wersja Pythona wybrana dla projektu, aby kolejne operacje zachowały tę samą wersję.",location:"Standardowy plik wersji rozpoznawany przez uv w katalogu projektu."},
-  {path:"pyproject.toml",purpose:"Główna konfiguracja: nazwa projektu, wymagany Python, zależności, budowanie pakietu i ustawienia wybranych narzędzi.",location:"Pozostaje w root, skąd Poetry i inne narzędzia rozpoznają projekt."},
-  {path:"poetry.lock",purpose:"Dokładne wersje rozstrzygniętych zależności, również pośrednich. Pozwala odtworzyć środowisko. Zarządzany przez Poetry; zapisuj w Git.",location:"Poetry przechowuje go obok pyproject.toml."},
-  {path:"poetry.toml",purpose:"Lokalne ustawienia samego Poetry, m.in. tworzenie środowiska w .venv. Nie jest listą bibliotek.",location:"Poetry zapisuje ustawienia --local obok pyproject.toml."},
-  {path:"README.md",purpose:"Strona startowa: opis projektu, uruchamianie, struktura i linki do przewodników.",location:"Root ułatwia znalezienie instrukcji po otwarciu projektu lub repozytorium."},
-  {path:"notebooks",purpose:"Notatniki Jupyter do eksperymentów i analiz.",location:"Oddzielone od kodu aplikacji w src."},
-  {path:"reports",purpose:"Raporty Quarto, w tym startowy reports/index.qmd.",location:"Treść raportów jest zebrana w jednym katalogu."},
-  {path:"_quarto.yml",purpose:"Ustawienia projektu raportowego Quarto: pliki wejściowe, format i wykonywanie kodu.",location:"Konfiguracja Quarto dla całego projektu."},
-  {path:".pre-commit-config.yaml",purpose:"Kontrole wykonywane przez pre-commit przed commitem. Sam plik nie oznacza jeszcze zainstalowanego hooka.",location:"Domyślna nazwa i lokalizacja rozpoznawana przez pre-commit."},
+  {path:"pdm.lock",purpose:"Dokładne wersje zależności wybrane przez PDM."},
+  {path:"pdm.toml",purpose:"Lokalna konfiguracja PDM."},
+  {path:"pylock.toml",purpose:"Blokada wersji środowiska Hatch."},
+  {path:"environment.yml",purpose:"Deklaracja środowiska Conda: Python, kanały i zależności."},
+  {path:"environment",purpose:"Migawki zainstalowanych pakietów Conda i pip."},
+  {path:".conda",purpose:"Lokalne środowisko Conda zawierające Pythona i pakiety; nie dodawaj do Git."},
+  {path:"uv.lock",purpose:"Dokładne wersje zależności wybrane przez uv. Pozwala odtworzyć środowisko; zapisuj w Git."},
+  {path:"src",purpose:"Kod źródłowy Twojej aplikacji lub biblioteki. Tutaj pracujesz na co dzień."},
+  {path:"tests",purpose:"Testy sprawdzające działanie kodu; pytest uruchamia je poleceniem poetry run pytest."},
+  {path:"docs",purpose:"Dokumentacja i praktyczne przewodniki w docs/guides, dobrane do projektu i modułów."},
+  {path:".venv",purpose:"Lokalny Python oraz zainstalowane biblioteki tego projektu. Nie edytuj ręcznie i nie dodawaj do Git."},
+  {path:".vscode",purpose:"Ustawienia interpretera i narzędzi dla VS Code oraz rekomendowane rozszerzenia."},
+  {path:".git",purpose:"Historia i wewnętrzne dane Git. Ukryty katalog zarządzany przez Git; nie edytuj ręcznie."},
+  {path:".gitignore",purpose:"Reguły pomijania środowiska, cache, plików tymczasowych i lokalnych sekretów przez Git."},
+  {path:".python-project-creator.json",purpose:"Manifest kreatora: nazwa, szablon, profil, moduły i żądana oraz dokładna wersja Pythona. Umożliwia późniejsze dodawanie modułów."},
+  {path:".python-version",purpose:"Dokładna wersja Pythona wybrana dla projektu, aby kolejne operacje zachowały tę samą wersję."},
+  {path:"pyproject.toml",purpose:"Główna konfiguracja: nazwa projektu, wymagany Python, zależności, budowanie pakietu i ustawienia wybranych narzędzi."},
+  {path:"poetry.lock",purpose:"Dokładne wersje rozstrzygniętych zależności, również pośrednich. Pozwala odtworzyć środowisko. Zarządzany przez Poetry; zapisuj w Git."},
+  {path:"poetry.toml",purpose:"Lokalne ustawienia samego Poetry, m.in. tworzenie środowiska w .venv. Nie jest listą bibliotek."},
+  {path:"README.md",purpose:"Strona startowa: opis projektu, uruchamianie, struktura i linki do przewodników."},
+  {path:"notebooks",purpose:"Notatniki Jupyter do eksperymentów i analiz."},
+  {path:"reports",purpose:"Raporty Quarto, w tym startowy reports/index.qmd."},
+  {path:"_quarto.yml",purpose:"Ustawienia projektu raportowego Quarto: pliki wejściowe, format i wykonywanie kodu."},
+  {path:".pre-commit-config.yaml",purpose:"Kontrole wykonywane przez pre-commit przed commitem. Sam plik nie oznacza jeszcze zainstalowanego hooka."},
 ];
 
 const folderPurposes: Record<string,string> = {
@@ -52,8 +52,7 @@ export async function renderProjectStructure(root: vscode.Uri, options: ProjectO
     .map(folder => folder.split("/")[0]));
   for (const folder of folders) {
     if (!candidates.some(entry => entry.path === folder)) candidates.push({path:folder,
-      purpose:folderPurposes[folder] ?? "Katalog roboczy przewidziany przez wybrany szablon lub moduł.",
-      location:"Zebrane w osobnym katalogu, aby nie mieszać tych plików z kodem i konfiguracją."});
+      purpose:folderPurposes[folder] ?? "Katalog roboczy przewidziany przez wybrany szablon lub moduł."});
   }
   const groups = new Map<string,string[]>();
   const groupFor = (name:string):string => {

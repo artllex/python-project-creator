@@ -2,12 +2,10 @@ import { chooseExecutable } from "./executablePicker";
 import * as vscode from "vscode";
 import { PythonProvider, ProjectManager, ProjectTarget } from "./models";
 import { managers, managerLabel } from "./tooling";
-import { isInterpreterPath } from "./pythonProviders";
 
 export async function choosePythonProvider(
   manager: ProjectManager | undefined,
   target: ProjectTarget,
-  last?: PythonProvider,
 ): Promise<
   | { provider: PythonProvider; manager: ProjectManager; executable?: string }
   | undefined
