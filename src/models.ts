@@ -48,6 +48,7 @@ export type ProjectManager = "uv" | "poetry" | "pdm" | "hatch" | "conda";
 export type PythonProvider = ProjectManager | "existing";
 
 export interface ProjectOptions {
+  condaExecutable?: string;
   projectManager?: ProjectManager;
   pythonProvider?: PythonProvider;
   pythonExecutable?: string;

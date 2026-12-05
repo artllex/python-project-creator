@@ -58,6 +58,8 @@ async function provisionProject(request, progress, output, token) {
     const manager = request.options.projectManager ?? "poetry";
     report(progress, "Checking the selected project manager and system tools…", 15);
     const managerExecutable = await (0, tooling_1.ensureTool)(manager, request.target, output, token);
+    if (manager === "conda")
+        request.options.condaExecutable = managerExecutable;
     let quarto = policy.configureQuarto && manager !== "conda"
         ? await (0, quartoRuntime_1.ensureQuartoAvailable)(request.target, runtime, output, token)
         : undefined;

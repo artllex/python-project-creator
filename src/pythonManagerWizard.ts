@@ -1,3 +1,4 @@
+import { chooseExecutable } from "./executablePicker";
 import * as vscode from "vscode";
 import { PythonProvider, ProjectManager, ProjectTarget } from "./models";
 import { managers, managerLabel } from "./tooling";
@@ -48,17 +49,16 @@ export async function choosePythonProvider(
     return { provider: "conda", manager: "conda" };
   }
   if (selected.id === "existing") {
-    const executable = await vscode.window.showInputBox({
-      title: "Existing Python interpreter",
-      prompt: `Full interpreter path in ${target.kind === "windows" ? "Windows" : target.distroName}`,
-      ignoreFocusOut: true,
-      validateInput: (value) =>
-        isInterpreterPath(value.trim(), target)
-          ? undefined
-          : "Enter the full path in the target environment.",
-    });
+    const executable = await chooseExecutable(
+      target,
+      "Existing Python interpreter",
+    );
     if (!executable?.trim()) return undefined;
-    return { provider: "existing", manager: manager ?? "uv", executable: executable.trim() };
+    return {
+      provider: "existing",
+      manager: manager ?? "uv",
+      executable: executable.trim(),
+    };
   }
   return { provider: selected.id, manager: manager ?? "uv" };
 }

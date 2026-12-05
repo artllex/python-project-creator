@@ -1,3 +1,4 @@
+import { useProjectInterpreter } from "./projectInterpreter";
 import * as vscode from "vscode";
 import { configureToolInstallation } from "./toolInstallation";
 
@@ -13,6 +14,10 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     output,
     vscode.commands.registerCommand(
+      "pythonProjectCreator.useProjectInterpreter",
+      () => useProjectInterpreter(output, true),
+    ),
+    vscode.commands.registerCommand(
       "pythonProjectCreator.configureToolInstallation",
       configureToolInstallation,
     ),
@@ -23,6 +28,7 @@ export function activate(context: vscode.ExtensionContext): void {
       addModuleCommand(context, output),
     ),
   );
+  void useProjectInterpreter(output);
 }
 
 export function deactivate(): void {

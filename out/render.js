@@ -210,13 +210,13 @@ function renderManifest(options, resolvedPythonVersion) {
     return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 function renderVscodeSettings(target, options, quarto) {
-    const interpreterPath = target.kind === "wsl"
-        ? (options.projectManager === "conda" ? "${workspaceFolder}/.conda/bin/python" : "${workspaceFolder}/.venv/bin/python")
-        : (options.projectManager === "conda" ? "${workspaceFolder}/.conda/python.exe" : "${workspaceFolder}/.venv/Scripts/python.exe");
+    const interpreterPath = options.projectManager === "conda" ? "${workspaceFolder}/.conda" : "${workspaceFolder}/.venv";
     const settings = {
         "python.defaultInterpreterPath": interpreterPath,
         "python-envs.workspaceSearchPaths": [options.projectManager === "conda" ? "./.conda" : "./.venv"],
     };
+    if (options.projectManager === "conda" && options.condaExecutable)
+        settings["python.condaPath"] = options.condaExecutable;
     if ((0, moduleGraph_1.hasModule)(options.modules, "ruff")) {
         settings["[python]"] = {
             "editor.defaultFormatter": "charliermarsh.ruff",

@@ -19,7 +19,9 @@
   "activationEvents": [
     "onCommand:pythonProjectCreator.newProject",
     "onCommand:pythonProjectCreator.addModule",
-    "onCommand:pythonProjectCreator.configureToolInstallation"
+    "onCommand:pythonProjectCreator.configureToolInstallation",
+    "onStartupFinished",
+    "onCommand:pythonProjectCreator.useProjectInterpreter"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -41,6 +43,11 @@
       {
         "command": "pythonProjectCreator.configureToolInstallation",
         "title": "Configure Tool Installation",
+        "category": "Python Project Creator"
+      },
+      {
+        "command": "pythonProjectCreator.useProjectInterpreter",
+        "title": "Use Project Interpreter",
         "category": "Python Project Creator"
       }
     ],

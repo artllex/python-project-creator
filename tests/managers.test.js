@@ -272,7 +272,10 @@ test("Python-provider picker confirms Conda coupling, supports cancellation and 
     manager: "conda",
     provider: "conda",
   });
-  mockVscode.window.showQuickPick = async () => ({ id: "existing" });
+  mockVscode.window.showQuickPick = async (_items, options) =>
+    options.title === "Existing Python interpreter"
+      ? { action: "type" }
+      : { id: "existing" };
   mockVscode.window.showInputBox = async (options) => {
     assert.equal(
       options.validateInput("python"),
@@ -457,6 +460,11 @@ test("nine-step wizard keeps editable generated name last and saves manager/prov
   };
   mockVscode.window.showQuickPick = async (items, options) => {
     titles.push(options.title);
+    if (
+      options.title === "Existing Python interpreter" ||
+      options.title === "Conda executable"
+    )
+      return items.find((i) => i.action === "type");
     if (options.canPickMany) return [];
     if (options.title.includes("template"))
       return items.find((item) => item.template.id === "minimal");
@@ -880,5 +888,123 @@ test("missing manager follows direct or uv mode and cancel never installs", asyn
     direct.installDirectTool = originalInstall;
     mockVscode.workspace.getConfiguration = config;
     mockVscode.window.showWarningMessage = warning;
+  }
+});
+
+test("executable picker supports detected entries, Windows browsing and WSL typed paths", async () => {
+  const { chooseExecutable } = require("../out/executablePicker");
+  const pick = mockVscode.window.showQuickPick,
+    open = mockVscode.window.showOpenDialog,
+    input = mockVscode.window.showInputBox;
+  try {
+    mockVscode.window.showQuickPick = async (items) => items[0];
+    assert.equal(
+      await chooseExecutable({ kind: "windows" }, "Conda", [
+        "C:/Conda/Scripts/conda.exe",
+      ]),
+      "C:/Conda/Scripts/conda.exe",
+    );
+    mockVscode.window.showQuickPick = async (items) =>
+      items.find((x) => x.action === "browse");
+    mockVscode.window.showOpenDialog = async () => [
+      Uri.file("C:/Python/python.exe"),
+    ];
+    assert.equal(
+      await chooseExecutable({ kind: "windows" }, "Python"),
+      "C:/Python/python.exe",
+    );
+    mockVscode.window.showQuickPick = async (items) => {
+      assert.ok(!items.some((x) => x.action === "browse"));
+      return items.find((x) => x.action === "type");
+    };
+    mockVscode.window.showInputBox = async (options) => {
+      assert.ok(options.validateInput("C:/Python/python.exe"));
+      return "/usr/bin/python3";
+    };
+    assert.equal(
+      await chooseExecutable({ kind: "wsl", distroName: "Ubuntu" }, "Python"),
+      "/usr/bin/python3",
+    );
+    mockVscode.window.showQuickPick = async () => undefined;
+    assert.equal(
+      await chooseExecutable({ kind: "windows" }, "Conda"),
+      undefined,
+    );
+  } finally {
+    mockVscode.window.showQuickPick = pick;
+    mockVscode.window.showOpenDialog = open;
+    mockVscode.window.showInputBox = input;
+  }
+});
+
+test("VS Code uses portable environment folders and receives the selected Conda executable", () => {
+  const options = { modules: [], projectManager: "pdm" };
+  assert.equal(
+    JSON.parse(renderVscodeSettings({ kind: "windows" }, options))[
+      "python.defaultInterpreterPath"
+    ],
+    "${workspaceFolder}/.venv",
+  );
+  assert.equal(
+    JSON.parse(
+      renderVscodeSettings(
+        { kind: "windows" },
+        {
+          ...options,
+          projectManager: "conda",
+          condaExecutable: "C:/Conda/conda.exe",
+        },
+      ),
+    )["python.condaPath"],
+    "C:/Conda/conda.exe",
+  );
+});
+
+test("project interpreter selection repairs missing choice and preserves valid manual selection", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "ppc-interpreter-api-"));
+  const folders = mockVscode.workspace.workspaceFolders,
+    extensions = mockVscode.extensions;
+  let active = "C:/missing-python/python.exe";
+  const selected = [];
+  mockVscode.extensions = {
+    getExtension: () => ({
+      activate: async () => ({
+        environments: {
+          getActiveEnvironmentPath: () => ({ path: active }),
+          updateActiveEnvironmentPath: async (executable) =>
+            selected.push(executable),
+        },
+      }),
+    }),
+  };
+  const previousLoader = Module._load;
+  Module._load = function (request, ...args) {
+    return request === "vscode"
+      ? mockVscode
+      : previousLoader.call(this, request, ...args);
+  };
+  const { useProjectInterpreter } = require("../out/projectInterpreter");
+  Module._load = previousLoader;
+  try {
+    await fs.mkdir(path.join(root, ".venv", "Scripts"), { recursive: true });
+    await fs.writeFile(path.join(root, ".venv", "Scripts", "python.exe"), "");
+    await fs.writeFile(
+      path.join(root, ".python-project-creator.json"),
+      JSON.stringify(sample),
+    );
+    mockVscode.workspace.workspaceFolders = [{ uri: Uri.file(root) }];
+    await useProjectInterpreter(output);
+    assert.equal(selected.length, 1);
+    const manual = path.join(root, "manual.exe");
+    await fs.writeFile(manual, "");
+    active = manual;
+    await useProjectInterpreter(output);
+    assert.equal(selected.length, 1);
+    await useProjectInterpreter(output, true);
+    assert.equal(selected.length, 2);
+  } finally {
+    mockVscode.workspace.workspaceFolders = folders;
+    mockVscode.extensions = extensions;
+    await fs.rm(root, { recursive: true, force: true });
   }
 });

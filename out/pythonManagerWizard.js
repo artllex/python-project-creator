@@ -34,9 +34,9 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.choosePythonProvider = choosePythonProvider;
+const executablePicker_1 = require("./executablePicker");
 const vscode = __importStar(require("vscode"));
 const tooling_1 = require("./tooling");
-const pythonProviders_1 = require("./pythonProviders");
 async function choosePythonProvider(manager, target, last) {
     const items = [
         ...tooling_1.managers.map((id) => ({
@@ -71,17 +71,14 @@ async function choosePythonProvider(manager, target, last) {
         return { provider: "conda", manager: "conda" };
     }
     if (selected.id === "existing") {
-        const executable = await vscode.window.showInputBox({
-            title: "Existing Python interpreter",
-            prompt: `Full interpreter path in ${target.kind === "windows" ? "Windows" : target.distroName}`,
-            ignoreFocusOut: true,
-            validateInput: (value) => (0, pythonProviders_1.isInterpreterPath)(value.trim(), target)
-                ? undefined
-                : "Enter the full path in the target environment.",
-        });
+        const executable = await (0, executablePicker_1.chooseExecutable)(target, "Existing Python interpreter");
         if (!executable?.trim())
             return undefined;
-        return { provider: "existing", manager: manager ?? "uv", executable: executable.trim() };
+        return {
+            provider: "existing",
+            manager: manager ?? "uv",
+            executable: executable.trim(),
+        };
     }
     return { provider: selected.id, manager: manager ?? "uv" };
 }

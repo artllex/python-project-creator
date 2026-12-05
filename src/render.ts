@@ -237,14 +237,13 @@ export function renderVscodeSettings(
   options: ProjectOptions,
   quarto: QuartoRuntime | undefined,
 ): string {
-  const interpreterPath =
-    target.kind === "wsl"
-      ? (options.projectManager === "conda" ? "${workspaceFolder}/.conda/bin/python" : "${workspaceFolder}/.venv/bin/python")
-      : (options.projectManager === "conda" ? "${workspaceFolder}/.conda/python.exe" : "${workspaceFolder}/.venv/Scripts/python.exe");
+  const interpreterPath = options.projectManager === "conda" ? "${workspaceFolder}/.conda" : "${workspaceFolder}/.venv";
   const settings: Record<string, unknown> = {
     "python.defaultInterpreterPath": interpreterPath,
     "python-envs.workspaceSearchPaths": [options.projectManager === "conda" ? "./.conda" : "./.venv"],
   };
+
+  if(options.projectManager === "conda" && options.condaExecutable) settings["python.condaPath"]=options.condaExecutable;
 
   if (hasModule(options.modules, "ruff")) {
     settings["[python]"] = {

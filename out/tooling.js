@@ -38,6 +38,7 @@ exports.environmentPython = environmentPython;
 exports.runTarget = runTarget;
 exports.ensureTool = ensureTool;
 exports.runProjectTool = runProjectTool;
+const executablePicker_1 = require("./executablePicker");
 const vscode = __importStar(require("vscode"));
 const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
@@ -148,11 +149,7 @@ async function ensureTool(id, target, output, token) {
         return installed;
     }
     if (choice === "Select executable") {
-        const executable = await vscode.window.showInputBox({
-            title: `${(0, managerPolicy_1.managerLabel)(id)} executable`,
-            prompt: "Full path in the target environment (for Conda choose Scripts/conda.exe on Windows).",
-            ignoreFocusOut: true,
-        });
+        const executable = id === "conda" ? await (0, executablePicker_1.chooseExecutable)(target, "Conda executable", target.kind === "windows" ? (0, executablePicker_1.condaCandidates)() : []) : await vscode.window.showInputBox({ title: `${(0, managerPolicy_1.managerLabel)(id)} executable`, prompt: "Full path in the target environment", ignoreFocusOut: true });
         if (!executable?.trim())
             throw new Error("Tool selection cancelled.");
         await verify(executable.trim());
