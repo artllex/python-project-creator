@@ -36,13 +36,14 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.activate = activate;
 exports.deactivate = deactivate;
 const vscode = __importStar(require("vscode"));
+const toolInstallation_1 = require("./toolInstallation");
 const addModuleCommand_1 = require("./addModuleCommand");
 const createProjectCommand_1 = require("./createProjectCommand");
 const NEW_PROJECT_COMMAND = "pythonProjectCreator.newProject";
 const ADD_MODULE_COMMAND = "pythonProjectCreator.addModule";
 function activate(context) {
     const output = vscode.window.createOutputChannel("Python Project Creator");
-    context.subscriptions.push(output, vscode.commands.registerCommand(NEW_PROJECT_COMMAND, () => (0, createProjectCommand_1.createProjectCommand)(context, output)), vscode.commands.registerCommand(ADD_MODULE_COMMAND, () => (0, addModuleCommand_1.addModuleCommand)(context, output)));
+    context.subscriptions.push(output, vscode.commands.registerCommand("pythonProjectCreator.configureToolInstallation", toolInstallation_1.configureToolInstallation), vscode.commands.registerCommand(NEW_PROJECT_COMMAND, () => (0, createProjectCommand_1.createProjectCommand)(context, output)), vscode.commands.registerCommand(ADD_MODULE_COMMAND, () => (0, addModuleCommand_1.addModuleCommand)(context, output)));
 }
 function deactivate() {
     // Resources are disposed through ExtensionContext subscriptions.

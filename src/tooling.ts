@@ -4,6 +4,11 @@ import { join } from "node:path";
 import { ProcessResult, ProjectManager, ProjectTarget } from "./models";
 import { runProcess, ProcessExecutionError } from "./processRunner";
 import { runWslScript } from "./wslRunner";
+import {
+  installDirectTool,
+  windowsDirectToolPath,
+} from "./directToolInstaller";
+import { toolInstallationMode } from "./toolInstallation";
 import { ensureUvAvailable } from "./uvRuntime";
 
 import { assertToolVersion, managerLabel } from "./managerPolicy";
@@ -56,7 +61,7 @@ export async function runTarget(
   );
 }
 
-const selectedToolPaths = new Map<string,string>();
+const selectedToolPaths = new Map<string, string>();
 
 export async function ensureTool(
   id: ProjectManager,
@@ -86,16 +91,35 @@ export async function ensureTool(
     await verify(configured);
     return configured;
   }
-  const remembered=selectedToolPaths.get(key);
-  if(remembered) {
-    try { await verify(remembered); return remembered; }
-    catch(error) {
-      if(!(error instanceof ProcessExecutionError)) throw error;
+  const remembered = selectedToolPaths.get(key);
+  if (remembered) {
+    try {
+      await verify(remembered);
+      return remembered;
+    } catch (error) {
+      if (!(error instanceof ProcessExecutionError)) throw error;
       selectedToolPaths.delete(key);
+    }
+  }
+  if (target.kind === "wsl" && id !== "conda") {
+    try {
+      const found = await runWslScript(
+        target,
+        'set -euo pipefail\ncase "$1" in hatch) printf "%s/.local/bin/hatch" "$HOME";; *) printf "%s/.local/share/python-project-creator/tools/%s/bin/%s" "$HOME" "$1" "$1";; esac\n',
+        [id],
+        output,
+        token,
+      );
+      const executable = found.stdout.trim();
+      await verify(executable);
+      return executable;
+    } catch (error) {
+      if (!(error instanceof ProcessExecutionError)) throw error;
     }
   }
   const candidates = [
     id,
+    ...(target.kind === "windows" ? [windowsDirectToolPath(id)] : []),
     ...(target.kind === "windows"
       ? [join(homedir(), ".local", "bin", `${id}.exe`)]
       : []),
@@ -108,13 +132,23 @@ export async function ensureTool(
       if (!(error instanceof ProcessExecutionError)) throw error;
     }
   }
+  const mode = toolInstallationMode();
+  const directLabel = `Install ${managerLabel(id)} directly`;
   const choice = await vscode.window.showWarningMessage(
     `${managerLabel(id)} is required in ${target.kind === "windows" ? "Windows" : target.distroName}.`,
     { modal: true },
     ...(id === "conda"
       ? ["Select executable"]
-      : ["Install with uv", "Select executable"]),
+      : mode === "direct"
+        ? [directLabel, "Select executable"]
+        : ["Install with uv", "Select executable"]),
   );
+  if (choice === directLabel && id !== "conda") {
+    const installed = await installDirectTool(id, target, output, token);
+    await verify(installed);
+    selectedToolPaths.set(key, installed);
+    return installed;
+  }
   if (choice === "Select executable") {
     const executable = await vscode.window.showInputBox({
       title: `${managerLabel(id)} executable`,
@@ -124,7 +158,7 @@ export async function ensureTool(
     });
     if (!executable?.trim()) throw new Error("Tool selection cancelled.");
     await verify(executable.trim());
-    selectedToolPaths.set(key,executable.trim());
+    selectedToolPaths.set(key, executable.trim());
     return executable.trim();
   }
   if (choice !== "Install with uv" || id === "conda")
@@ -144,7 +178,7 @@ export async function ensureTool(
   const installed =
     target.kind === "windows" ? join(bin, `${id}.exe`) : `${bin}/${id}`;
   await verify(installed);
-  selectedToolPaths.set(key,installed);
+  selectedToolPaths.set(key, installed);
   return installed;
 }
 

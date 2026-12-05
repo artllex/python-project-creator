@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { configureToolInstallation } from "./toolInstallation";
 
 import { addModuleCommand } from "./addModuleCommand";
 import { createProjectCommand } from "./createProjectCommand";
@@ -7,12 +8,14 @@ const NEW_PROJECT_COMMAND = "pythonProjectCreator.newProject";
 const ADD_MODULE_COMMAND = "pythonProjectCreator.addModule";
 
 export function activate(context: vscode.ExtensionContext): void {
-  const output = vscode.window.createOutputChannel(
-    "Python Project Creator",
-  );
+  const output = vscode.window.createOutputChannel("Python Project Creator");
 
   context.subscriptions.push(
     output,
+    vscode.commands.registerCommand(
+      "pythonProjectCreator.configureToolInstallation",
+      configureToolInstallation,
+    ),
     vscode.commands.registerCommand(NEW_PROJECT_COMMAND, () =>
       createProjectCommand(context, output),
     ),

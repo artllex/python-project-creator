@@ -14,6 +14,7 @@ exports.run = async function () {
     const commands = await vscode.commands.getCommands(true);
     assert.ok(commands.includes('pythonProjectCreator.newProject'));
     assert.ok(commands.includes('pythonProjectCreator.addModule'));
+    assert.ok(commands.includes('pythonProjectCreator.configureToolInstallation'));
     const {loadModules}=require('../out/moduleRepository');
     const {loadTemplates}=require('../out/templateRepository');
     const {createProjectFiles}=require('../out/projectFiles');
@@ -66,7 +67,7 @@ exports.run = async function () {
       await vscode.workspace.fs.delete(wslParent,{recursive:true,useTrash:false});
     }
 
-    await fs.writeFile(resultPath,JSON.stringify({status:'passed',vscode:vscode.version,isTrusted:vscode.workspace.isTrusted,checks:['five manager file-generation paths','extension activation','two registered commands','actual workspace.fs creation','add all seven modules','manual JSONC preservation','idempotence','WSL UNC file creation and all-module addition','real Remote WSL URI roundtrip'],base},null,2));
+    await fs.writeFile(resultPath,JSON.stringify({status:'passed',vscode:vscode.version,isTrusted:vscode.workspace.isTrusted,checks:['five manager file-generation paths','extension activation','three registered commands','actual workspace.fs creation','add all seven modules','manual JSONC preservation','idempotence','WSL UNC file creation and all-module addition','real Remote WSL URI roundtrip'],base},null,2));
   } catch(error) {
     await fs.writeFile(resultPath,JSON.stringify({status:'failed',error:String(error),stack:error.stack},null,2));
     throw error;

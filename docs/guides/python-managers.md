@@ -53,9 +53,11 @@ The selected Python executable is stored separately in the project manifest.
 
 ## Missing tools
 
-uv installation requires approval. Poetry, PDM and Hatch can be installed with
-uv after approval, or an installed executable can be selected. Installing the
-tool with uv does not make uv the project's dependency manager or Python provider.
+uv installation requires approval. Poetry, PDM and Hatch can be installed using
+With uv or Direct installation, selected in Extension Settings or through
+Python Project Creator: Configure Tool Installation. An existing executable
+can always be selected instead. See [tool installation mode](tool-installation.md).
+Installing a manager program does not select it as the project Python provider.
 
 For Conda, install an appropriate distribution first and select its executable,
 or configure toolPaths. The extension does not download a Conda distribution or

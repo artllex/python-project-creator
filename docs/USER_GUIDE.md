@@ -85,7 +85,7 @@ download feature is experimental. Hatch cannot supply every exact patch.
 The creator checks tools when needed and asks before installing them:
 
 - uv: install or cancel.
-- Poetry, PDM or Hatch, when selected: install through uv, select an installed
+- Poetry, PDM or Hatch, when selected: install using the chosen tool installation mode, select an installed
   executable or cancel.
 - Conda: select an installed executable or configure its path; distribution
   installation and licence acceptance are not automated.
@@ -123,3 +123,6 @@ are preserved. A manually edited structure section is not replaced automatically
 
 When Conda is selected as Python manager, it is also selected as Project manager.
 The Project manager question is skipped; the Conda option explains both roles.
+
+Tool installation mode is configured in Extension Settings or through
+Python Project Creator: Configure Tool Installation. See [the installation guide](guides/tool-installation.md).

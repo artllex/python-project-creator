@@ -18,7 +18,8 @@
   "main": "./out/extension.js",
   "activationEvents": [
     "onCommand:pythonProjectCreator.newProject",
-    "onCommand:pythonProjectCreator.addModule"
+    "onCommand:pythonProjectCreator.addModule",
+    "onCommand:pythonProjectCreator.configureToolInstallation"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -35,6 +36,11 @@
       {
         "command": "pythonProjectCreator.addModule",
         "title": "Add Modules to Current Project",
+        "category": "Python Project Creator"
+      },
+      {
+        "command": "pythonProjectCreator.configureToolInstallation",
+        "title": "Configure Tool Installation",
         "category": "Python Project Creator"
       }
     ],
@@ -58,6 +64,24 @@
           },
           "default": {},
           "description": "Optional full executable paths, keyed by windows.TOOL or wsl.DISTRO.TOOL (uv, poetry, pdm, hatch, conda). Each path belongs to its target environment."
+        },
+        "pythonProjectCreator.toolInstallationMode": {
+          "type": "string",
+          "enum": [
+            "uv",
+            "direct"
+          ],
+          "default": "uv",
+          "scope": "application",
+          "enumItemLabels": [
+            "With uv",
+            "Direct installation"
+          ],
+          "enumDescriptions": [
+            "Install Poetry, PDM and Hatch using uv tool install.",
+            "Install Hatch standalone and Poetry/PDM in dedicated Python environments without uv."
+          ],
+          "description": "How missing manager tools are installed. Existing tools are reused. Does not change the project manager, Python provider or Hatch lock/sync backend. Direct Poetry/PDM installation requires Python 3.10+ and venv support."
         }
       }
     }

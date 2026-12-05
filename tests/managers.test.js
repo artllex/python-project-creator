@@ -46,6 +46,7 @@ class Uri {
 }
 class FileSystemError extends Error {}
 const mockVscode = {
+  ConfigurationTarget: { Global: 1 },
   Uri,
   FileSystemError,
   workspace: {
@@ -499,7 +500,10 @@ test("nine-step wizard keeps editable generated name last and saves manager/prov
   assert.ok(titles.at(-1).includes("Step 9: Project name"));
   assert.ok(titles.some((t) => t.includes("Step 4: Python manager")));
   assert.equal(saved[0].pythonProvider, "existing");
-  assert.ok(titles.findIndex(t=>t.includes("Step 4: Python manager")) < titles.findIndex(t=>t.includes("Step 5: Project manager")));
+  assert.ok(
+    titles.findIndex((t) => t.includes("Step 4: Python manager")) <
+      titles.findIndex((t) => t.includes("Step 5: Project manager")),
+  );
 });
 
 test("Poetry reuses a managed interpreter already in its catalogue without a failing reinstall", async () => {
@@ -676,22 +680,50 @@ test("adoption pins the verified exact patch when an existing pin is minor-only 
   }
 });
 
-test('selected Conda executable is reused and revalidated without a second prompt',async()=>{
- const runner=require('../out/processRunner');const original=runner.runProcess;
- const warning=mockVscode.window.showWarningMessage,input=mockVscode.window.showInputBox;
- const config=mockVscode.workspace.getConfiguration;let prompts=0,checks=0;
- mockVscode.workspace.getConfiguration=()=>({get:(_key,fallback)=>fallback});
- mockVscode.window.showWarningMessage=async()=> 'Select executable';
- mockVscode.window.showInputBox=async()=>{prompts++;return 'C:/ppc-test/conda.exe';};
- runner.runProcess=async(command)=>{
-   if(command==='C:/ppc-test/conda.exe'){checks++;return {stdout:'conda 26.9.4',stderr:'',exitCode:0};}
-   throw new runner.ProcessExecutionError('not found',{stdout:'',stderr:'',exitCode:127});
- };
- try {
-   assert.equal(await tooling.ensureTool('conda',{kind:'windows'},output,token),'C:/ppc-test/conda.exe');
-   assert.equal(await tooling.ensureTool('conda',{kind:'windows'},output,token),'C:/ppc-test/conda.exe');
-   assert.equal(prompts,1);assert.equal(checks,2);
- } finally {runner.runProcess=original;mockVscode.window.showWarningMessage=warning;mockVscode.window.showInputBox=input;mockVscode.workspace.getConfiguration=config;}
+test("selected Conda executable is reused and revalidated without a second prompt", async () => {
+  const runner = require("../out/processRunner");
+  const original = runner.runProcess;
+  const warning = mockVscode.window.showWarningMessage,
+    input = mockVscode.window.showInputBox;
+  const config = mockVscode.workspace.getConfiguration;
+  let prompts = 0,
+    checks = 0;
+  mockVscode.workspace.getConfiguration = () => ({
+    get: (_key, fallback) => fallback,
+  });
+  mockVscode.window.showWarningMessage = async () => "Select executable";
+  mockVscode.window.showInputBox = async () => {
+    prompts++;
+    return "C:/ppc-test/conda.exe";
+  };
+  runner.runProcess = async (command) => {
+    if (command === "C:/ppc-test/conda.exe") {
+      checks++;
+      return { stdout: "conda 26.9.4", stderr: "", exitCode: 0 };
+    }
+    throw new runner.ProcessExecutionError("not found", {
+      stdout: "",
+      stderr: "",
+      exitCode: 127,
+    });
+  };
+  try {
+    assert.equal(
+      await tooling.ensureTool("conda", { kind: "windows" }, output, token),
+      "C:/ppc-test/conda.exe",
+    );
+    assert.equal(
+      await tooling.ensureTool("conda", { kind: "windows" }, output, token),
+      "C:/ppc-test/conda.exe",
+    );
+    assert.equal(prompts, 1);
+    assert.equal(checks, 2);
+  } finally {
+    runner.runProcess = original;
+    mockVscode.window.showWarningMessage = warning;
+    mockVscode.window.showInputBox = input;
+    mockVscode.workspace.getConfiguration = config;
+  }
 });
 
 test("Conda provider skips project manager selection and saves both Conda roles", async () => {
@@ -727,8 +759,11 @@ test("Conda provider skips project manager selection and saves both Conda roles"
       );
       return items.find((i) => i.id === "pdm");
     }
-    if (options.title.includes("Python manager"))
-      { const item=items.find((i) => i.id === "conda"); assert.match(item.description,/both Python and project/); return item; }
+    if (options.title.includes("Python manager")) {
+      const item = items.find((i) => i.id === "conda");
+      assert.match(item.description, /both Python and project/);
+      return item;
+    }
     if (options.title.includes("Development tooling"))
       return items.find((i) => i.profile === "custom");
     throw Error(options.title);
@@ -760,5 +795,90 @@ test("Conda provider skips project manager selection and saves both Conda roles"
   assert.ok(titles.at(-1).includes("Step 9: Project name"));
   assert.ok(titles.some((t) => t.includes("Step 4: Python manager")));
   assert.equal(saved[0].pythonProvider, "conda");
-  assert.ok(!titles.some(t=>t.includes("Step 5: Project manager")));
+  assert.ok(!titles.some((t) => t.includes("Step 5: Project manager")));
+});
+
+test("installation mode command saves global choice and cancellation preserves settings", async () => {
+  const {
+    toolInstallationMode,
+    configureToolInstallation,
+  } = require("../out/toolInstallation");
+  const config = mockVscode.workspace.getConfiguration,
+    pick = mockVscode.window.showQuickPick;
+  const writes = [];
+  mockVscode.ConfigurationTarget = { Global: 1 };
+  mockVscode.workspace.getConfiguration = () => ({
+    get: () => "direct",
+    update: async (...args) => writes.push(args),
+  });
+  try {
+    assert.equal(toolInstallationMode(), "direct");
+    mockVscode.window.showQuickPick = async (items) =>
+      items.find((x) => x.id === "uv");
+    await configureToolInstallation();
+    assert.deepEqual(writes, [["toolInstallationMode", "uv", 1]]);
+    mockVscode.window.showQuickPick = async () => undefined;
+    await configureToolInstallation();
+    assert.equal(writes.length, 1);
+  } finally {
+    mockVscode.workspace.getConfiguration = config;
+    mockVscode.window.showQuickPick = pick;
+  }
+});
+
+test("missing manager follows direct or uv mode and cancel never installs", async () => {
+  const runner = require("../out/processRunner"),
+    direct = require("../out/directToolInstaller");
+  const originalRun = runner.runProcess,
+    originalInstall = direct.installDirectTool;
+  const config = mockVscode.workspace.getConfiguration,
+    warning = mockVscode.window.showWarningMessage;
+  const log = [];
+  let mode = "direct";
+  mockVscode.workspace.getConfiguration = () => ({
+    get: (key, fallback) => (key === "toolInstallationMode" ? mode : fallback),
+  });
+  runner.runProcess = async (command, args) => {
+    log.push([command, args]);
+    if (command === "C:/direct-test/hatch.exe")
+      return { stdout: "Hatch 1.18.2", stderr: "", exitCode: 0 };
+    throw new runner.ProcessExecutionError("missing", {
+      stdout: "",
+      stderr: "",
+      exitCode: 127,
+    });
+  };
+  direct.installDirectTool = async (id) => {
+    assert.equal(id, "hatch");
+    return "C:/direct-test/hatch.exe";
+  };
+  try {
+    mockVscode.window.showWarningMessage = async (_m, _o, ...choices) => {
+      assert.deepEqual(choices, [
+        "Install Hatch directly",
+        "Select executable",
+      ]);
+      return choices[0];
+    };
+    assert.equal(
+      await tooling.ensureTool("hatch", { kind: "windows" }, output, token),
+      "C:/direct-test/hatch.exe",
+    );
+    assert.ok(!log.some(([command]) => command === "uv"));
+    mode = "uv";
+    mockVscode.window.showWarningMessage = async (_m, _o, ...choices) => {
+      assert.deepEqual(choices, ["Install with uv", "Select executable"]);
+      return undefined;
+    };
+    await assert.rejects(
+      tooling.ensureTool("pdm", { kind: "windows" }, output, token),
+      /unavailable/,
+    );
+    assert.ok(!log.some(([, args]) => args.includes("install")));
+  } finally {
+    runner.runProcess = originalRun;
+    direct.installDirectTool = originalInstall;
+    mockVscode.workspace.getConfiguration = config;
+    mockVscode.window.showWarningMessage = warning;
+  }
 });

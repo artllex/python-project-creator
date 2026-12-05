@@ -43,6 +43,8 @@ const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
 const processRunner_1 = require("./processRunner");
 const wslRunner_1 = require("./wslRunner");
+const directToolInstaller_1 = require("./directToolInstaller");
+const toolInstallation_1 = require("./toolInstallation");
 const uvRuntime_1 = require("./uvRuntime");
 const managerPolicy_1 = require("./managerPolicy");
 var managerPolicy_2 = require("./managerPolicy");
@@ -103,8 +105,21 @@ async function ensureTool(id, target, output, token) {
             selectedToolPaths.delete(key);
         }
     }
+    if (target.kind === "wsl" && id !== "conda") {
+        try {
+            const found = await (0, wslRunner_1.runWslScript)(target, 'set -euo pipefail\ncase "$1" in hatch) printf "%s/.local/bin/hatch" "$HOME";; *) printf "%s/.local/share/python-project-creator/tools/%s/bin/%s" "$HOME" "$1" "$1";; esac\n', [id], output, token);
+            const executable = found.stdout.trim();
+            await verify(executable);
+            return executable;
+        }
+        catch (error) {
+            if (!(error instanceof processRunner_1.ProcessExecutionError))
+                throw error;
+        }
+    }
     const candidates = [
         id,
+        ...(target.kind === "windows" ? [(0, directToolInstaller_1.windowsDirectToolPath)(id)] : []),
         ...(target.kind === "windows"
             ? [(0, node_path_1.join)((0, node_os_1.homedir)(), ".local", "bin", `${id}.exe`)]
             : []),
@@ -119,9 +134,19 @@ async function ensureTool(id, target, output, token) {
                 throw error;
         }
     }
+    const mode = (0, toolInstallation_1.toolInstallationMode)();
+    const directLabel = `Install ${(0, managerPolicy_1.managerLabel)(id)} directly`;
     const choice = await vscode.window.showWarningMessage(`${(0, managerPolicy_1.managerLabel)(id)} is required in ${target.kind === "windows" ? "Windows" : target.distroName}.`, { modal: true }, ...(id === "conda"
         ? ["Select executable"]
-        : ["Install with uv", "Select executable"]));
+        : mode === "direct"
+            ? [directLabel, "Select executable"]
+            : ["Install with uv", "Select executable"]));
+    if (choice === directLabel && id !== "conda") {
+        const installed = await (0, directToolInstaller_1.installDirectTool)(id, target, output, token);
+        await verify(installed);
+        selectedToolPaths.set(key, installed);
+        return installed;
+    }
     if (choice === "Select executable") {
         const executable = await vscode.window.showInputBox({
             title: `${(0, managerPolicy_1.managerLabel)(id)} executable`,
