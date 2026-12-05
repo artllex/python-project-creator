@@ -17,7 +17,7 @@ export async function choosePythonProvider(
       id: id as PythonProvider,
       description:
         id === "conda"
-          ? "Owns Python, environment and native packages"
+          ? "Used for both Python and project management; skips the next manager question"
           : id === "poetry"
             ? "Download Python (Poetry marks this feature experimental)"
             : "Download and manage Python versions",

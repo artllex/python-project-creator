@@ -90,17 +90,22 @@ async function runProjectWizard(context, templates, modules) {
     let pythonSource = await (0, pythonManagerWizard_1.choosePythonProvider)(undefined, (0, platform_1.createProjectTarget)(parentUri), last.pythonProvider);
     if (!pythonSource)
         return undefined;
-    const manager = await vscode.window.showQuickPick(tooling_1.managers.map(id => ({ label: (0, tooling_1.managerLabel)(id), id })), { title: "Python Project Creator — Step 5: Project manager", placeHolder: "Who manages dependencies and the project environment?", ignoreFocusOut: true });
-    if (!manager)
-        return undefined;
-    if ((pythonSource.provider === "conda") !== (manager.id === "conda")) {
-        const choice = await vscode.window.showWarningMessage("Conda must manage both Python and the project environment. Use Conda for both?", { modal: true }, "Use Conda for both");
-        if (choice !== "Use Conda for both")
-            return undefined;
+    if (pythonSource.provider === "conda") {
         pythonSource = { provider: "conda", manager: "conda" };
     }
-    else
-        pythonSource = { ...pythonSource, manager: manager.id };
+    else {
+        const manager = await vscode.window.showQuickPick(tooling_1.managers.map(id => ({ label: (0, tooling_1.managerLabel)(id), id })), { title: "Python Project Creator — Step 5: Project manager", placeHolder: "Who manages dependencies and the project environment?", ignoreFocusOut: true });
+        if (!manager)
+            return undefined;
+        if (manager.id === "conda") {
+            const choice = await vscode.window.showWarningMessage("Conda must manage both Python and the project environment. Use Conda for both?", { modal: true }, "Use Conda for both");
+            if (choice !== "Use Conda for both")
+                return undefined;
+            pythonSource = { provider: "conda", manager: "conda" };
+        }
+        else
+            pythonSource = { ...pythonSource, manager: manager.id };
+    }
     const initialActions = await chooseActions(last);
     if (!initialActions) {
         return undefined;

@@ -95,3 +95,6 @@ Both commands share projectProvisioner.ts. managerPolicy.ts defines labels and
 run commands; managerGuideContent.ts generates manager-specific instructions.
 
 See [validation evidence](../MANAGER_VALIDATION.md) for actual tested scenarios.
+
+When Conda is selected as Python manager, it is also selected as Project manager.
+The Project manager question is skipped; the Conda option explains both roles.

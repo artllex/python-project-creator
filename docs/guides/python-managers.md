@@ -74,3 +74,6 @@ Executable paths selected in a dialog are remembered for the current extension
 session and revalidated before reuse. Windows and each WSL distribution have
 separate selections. Use toolPaths for persistent configuration.
 
+
+When Conda is selected as Python manager, it is also selected as Project manager.
+The Project manager question is skipped; the Conda option explains both roles.

@@ -693,3 +693,72 @@ test('selected Conda executable is reused and revalidated without a second promp
    assert.equal(prompts,1);assert.equal(checks,2);
  } finally {runner.runProcess=original;mockVscode.window.showWarningMessage=warning;mockVscode.window.showInputBox=input;mockVscode.workspace.getConfiguration=config;}
 });
+
+test("Conda provider skips project manager selection and saves both Conda roles", async () => {
+  const [modules, templates] = await Promise.all([
+    loadModules(resourceRoot),
+    loadTemplates(resourceRoot),
+  ]);
+  const titles = [];
+  const parent = Uri.file(
+    path.resolve(__dirname, "..", ".runtime-tests", "wizard-unit"),
+  );
+  mockVscode.workspace.getConfiguration = () => ({
+    get: (_key, fallback) => fallback,
+  });
+  mockVscode.workspace.fs.readDirectory = async () => [
+    ["python-project-minimal-02", 2],
+    ["python-project-minimal-04", 2],
+  ];
+  mockVscode.window.showOpenDialog = async (options) => {
+    titles.push(options.title);
+    return [parent];
+  };
+  mockVscode.window.showQuickPick = async (items, options) => {
+    titles.push(options.title);
+    assert.ok(!options.title.includes("Step 5: Project manager"));
+    if (options.canPickMany) return [];
+    if (options.title.includes("template"))
+      return items.find((item) => item.template.id === "minimal");
+    if (options.title.includes("Project manager")) {
+      assert.deepEqual(
+        items.map((i) => i.id),
+        managers,
+      );
+      return items.find((i) => i.id === "pdm");
+    }
+    if (options.title.includes("Python manager"))
+      { const item=items.find((i) => i.id === "conda"); assert.match(item.description,/both Python and project/); return item; }
+    if (options.title.includes("Development tooling"))
+      return items.find((i) => i.profile === "custom");
+    throw Error(options.title);
+  };
+  mockVscode.window.showInputBox = async (options) => {
+    if (options.title === "Existing Python interpreter")
+      return "C:\\Python\\python.exe";
+    titles.push(options.title);
+    if (options.title.includes("Project name")) {
+      assert.equal(options.value, "python-project-minimal-05");
+      return options.value;
+    }
+    return "3.11";
+  };
+  const saved = [];
+  const result = await runProjectWizard(
+    {
+      globalState: {
+        get: (_k, f) => f,
+        update: async (_k, value) => saved.push(value),
+      },
+    },
+    templates,
+    modules,
+  );
+  assert.equal(result.projectManager, "conda");
+  assert.equal(result.pythonProvider, "conda");
+  assert.equal(result.projectName, "python-project-minimal-05");
+  assert.ok(titles.at(-1).includes("Step 9: Project name"));
+  assert.ok(titles.some((t) => t.includes("Step 4: Python manager")));
+  assert.equal(saved[0].pythonProvider, "conda");
+  assert.ok(!titles.some(t=>t.includes("Step 5: Project manager")));
+});

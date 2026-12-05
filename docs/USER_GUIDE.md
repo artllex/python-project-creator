@@ -120,3 +120,6 @@ README contains a modular explanation of existing project files. Practical
 guides are in docs/guides, including guides for the selected manager, Python,
 VS Code and selected modules. Existing guides and hand-edited README content
 are preserved. A manually edited structure section is not replaced automatically.
+
+When Conda is selected as Python manager, it is also selected as Project manager.
+The Project manager question is skipped; the Conda option explains both roles.
