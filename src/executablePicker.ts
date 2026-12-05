@@ -38,66 +38,32 @@ export async function chooseExecutable(
   title: string,
   known: readonly string[] = [],
 ): Promise<string | undefined> {
-  const selected = await vscode.window.showQuickPick(
-    [
-      ...known.map((path) => ({
-        label: path,
-        description: "Detected installation",
-        path,
-        action: "known",
-      })),
-      ...(target.kind === "windows"
-        ? [
-            {
-              label: "Browse…",
-              description: "Select the executable file",
-              action: "browse",
-              path: "",
-            },
-          ]
-        : []),
-      {
-        label: "Enter full path…",
-        description:
-          target.kind === "wsl"
-            ? `Linux path in ${target.distroName}`
-            : "Type or paste a path",
-        action: "type",
-        path: "",
-      },
-    ],
-    {
-      title,
-      ignoreFocusOut: true,
-      placeHolder: "Choose an installation or locate its executable",
-    },
-  );
-  if (!selected) return undefined;
-  if (selected.action === "known") return selected.path;
-  if (selected.action === "browse") {
-    const files = await vscode.window.showOpenDialog({
-      title,
-      canSelectFiles: true,
-      canSelectFolders: false,
-      canSelectMany: false,
-      openLabel: "Select executable",
-      filters: { Executables: ["exe"] },
+  const picker=vscode.window.createQuickPick<vscode.QuickPickItem & {path?:string;action?:string}>();
+  picker.title=title;
+  picker.placeholder=target.kind === "windows" ? "Type or paste the full executable path, then press Enter" : "Type or paste the Linux executable path, then press Enter";
+  picker.ignoreFocusOut=true;
+  picker.items=[
+    ...(target.kind === "windows" ? [{label:"Browse…",description:"Select the executable file",action:"browse",alwaysShow:true}] : []),
+    ...known.map(path=>({label:path,description:"Detected installation",path,action:"known"})),
+  ];
+  const selected=await new Promise<{path?:string;action?:string}|undefined>(resolve=>{
+    let done=false;
+    const finish=(value:{path?:string;action?:string}|undefined)=>{if(done)return;done=true;resolve(value);picker.dispose();};
+    picker.onDidHide(()=>finish(undefined));
+    picker.onDidAccept(()=>{
+      const value=picker.value.trim().replace(/^"(.*)"$/,"$1");
+      if(value) {
+        const valid=target.kind === "windows" ? win32.isAbsolute(value) : posix.isAbsolute(value);
+        if(!valid){picker.title=title+" — enter a full path";return;}
+        finish({path:value});return;
+      }
+      const item=picker.selectedItems[0];
+      if(item)finish(item);
     });
-    return files?.[0]?.fsPath;
-  }
-  return (
-    await vscode.window.showInputBox({
-      title,
-      prompt: "Full executable path in the target environment",
-      ignoreFocusOut: true,
-      validateInput: (value) =>
-        (
-          target.kind === "windows"
-            ? win32.isAbsolute(value.trim())
-            : posix.isAbsolute(value.trim())
-        )
-          ? undefined
-          : "Enter the full path in the target environment.",
-    })
-  )?.trim();
+    picker.show();
+  });
+  if(!selected)return undefined;
+  if(selected.action !== "browse")return selected.path;
+  const files=await vscode.window.showOpenDialog({title,canSelectFiles:true,canSelectFolders:false,canSelectMany:false,openLabel:"Select executable",filters:{Executables:["exe"]}});
+  return files?.[0]?.fsPath;
 }
