@@ -73,6 +73,7 @@ async function runTarget(target, command, args, output, token, cwd, env = {}) {
         ...args,
     ], output, token);
 }
+const selectedToolPaths = new Map();
 async function ensureTool(id, target, output, token) {
     if (id === "uv")
         return (0, uvRuntime_1.ensureUvAvailable)(target, output, token);
@@ -89,6 +90,18 @@ async function ensureTool(id, target, output, token) {
     if (configured) {
         await verify(configured);
         return configured;
+    }
+    const remembered = selectedToolPaths.get(key);
+    if (remembered) {
+        try {
+            await verify(remembered);
+            return remembered;
+        }
+        catch (error) {
+            if (!(error instanceof processRunner_1.ProcessExecutionError))
+                throw error;
+            selectedToolPaths.delete(key);
+        }
     }
     const candidates = [
         id,
@@ -118,6 +131,7 @@ async function ensureTool(id, target, output, token) {
         if (!executable?.trim())
             throw new Error("Tool selection cancelled.");
         await verify(executable.trim());
+        selectedToolPaths.set(key, executable.trim());
         return executable.trim();
     }
     if (choice !== "Install with uv" || id === "conda")
@@ -128,6 +142,7 @@ async function ensureTool(id, target, output, token) {
     const bin = result.stdout.trim().split(/\r?\n/).at(-1);
     const installed = target.kind === "windows" ? (0, node_path_1.join)(bin, `${id}.exe`) : `${bin}/${id}`;
     await verify(installed);
+    selectedToolPaths.set(key, installed);
     return installed;
 }
 async function runProjectTool(manager, executable, target, args, output, token) {

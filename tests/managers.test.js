@@ -675,3 +675,21 @@ test("adoption pins the verified exact patch when an existing pin is minor-only 
     await fs.rm(root, { recursive: true, force: true });
   }
 });
+
+test('selected Conda executable is reused and revalidated without a second prompt',async()=>{
+ const runner=require('../out/processRunner');const original=runner.runProcess;
+ const warning=mockVscode.window.showWarningMessage,input=mockVscode.window.showInputBox;
+ const config=mockVscode.workspace.getConfiguration;let prompts=0,checks=0;
+ mockVscode.workspace.getConfiguration=()=>({get:(_key,fallback)=>fallback});
+ mockVscode.window.showWarningMessage=async()=> 'Select executable';
+ mockVscode.window.showInputBox=async()=>{prompts++;return 'C:/ppc-test/conda.exe';};
+ runner.runProcess=async(command)=>{
+   if(command==='C:/ppc-test/conda.exe'){checks++;return {stdout:'conda 26.9.4',stderr:'',exitCode:0};}
+   throw new runner.ProcessExecutionError('not found',{stdout:'',stderr:'',exitCode:127});
+ };
+ try {
+   assert.equal(await tooling.ensureTool('conda',{kind:'windows'},output,token),'C:/ppc-test/conda.exe');
+   assert.equal(await tooling.ensureTool('conda',{kind:'windows'},output,token),'C:/ppc-test/conda.exe');
+   assert.equal(prompts,1);assert.equal(checks,2);
+ } finally {runner.runProcess=original;mockVscode.window.showWarningMessage=warning;mockVscode.window.showInputBox=input;mockVscode.workspace.getConfiguration=config;}
+});

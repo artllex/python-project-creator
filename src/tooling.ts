@@ -56,6 +56,8 @@ export async function runTarget(
   );
 }
 
+const selectedToolPaths = new Map<string,string>();
+
 export async function ensureTool(
   id: ProjectManager,
   target: ProjectTarget,
@@ -83,6 +85,14 @@ export async function ensureTool(
   if (configured) {
     await verify(configured);
     return configured;
+  }
+  const remembered=selectedToolPaths.get(key);
+  if(remembered) {
+    try { await verify(remembered); return remembered; }
+    catch(error) {
+      if(!(error instanceof ProcessExecutionError)) throw error;
+      selectedToolPaths.delete(key);
+    }
   }
   const candidates = [
     id,
@@ -114,6 +124,7 @@ export async function ensureTool(
     });
     if (!executable?.trim()) throw new Error("Tool selection cancelled.");
     await verify(executable.trim());
+    selectedToolPaths.set(key,executable.trim());
     return executable.trim();
   }
   if (choice !== "Install with uv" || id === "conda")
@@ -133,6 +144,7 @@ export async function ensureTool(
   const installed =
     target.kind === "windows" ? join(bin, `${id}.exe`) : `${bin}/${id}`;
   await verify(installed);
+  selectedToolPaths.set(key,installed);
   return installed;
 }
 

@@ -69,3 +69,8 @@ on Linux select bin/conda. Selecting a path does not change the global PATH.
 - [PDM project and Python management](https://pdm-project.org/en/latest/usage/project/)
 - [Hatch Python management](https://hatch.pypa.io/latest/tutorials/python/manage/)
 - [Conda Python management](https://docs.conda.io/projects/conda/en/latest/user-guide/tasks/manage-python.html)
+
+Executable paths selected in a dialog are remembered for the current extension
+session and revalidated before reuse. Windows and each WSL distribution have
+separate selections. Use toolPaths for persistent configuration.
+
