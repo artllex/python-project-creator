@@ -45,7 +45,21 @@ function registerProjectInterpreterSelection(context, output) {
     context.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => useProjectInterpreter(output)));
     void useProjectInterpreter(output);
 }
-async function useProjectInterpreter(output, force = false) {
+let automaticSelection;
+function useProjectInterpreter(output, force = false) {
+    if (!vscode.workspace.isTrusted)
+        return Promise.resolve();
+    if (force)
+        return automaticSelection
+            ? automaticSelection.then(() => selectProjectInterpreter(output, true))
+            : selectProjectInterpreter(output, true);
+    if (!automaticSelection)
+        automaticSelection = selectProjectInterpreter(output).finally(() => {
+            automaticSelection = undefined;
+        });
+    return automaticSelection;
+}
+async function selectProjectInterpreter(output, force = false) {
     if (!vscode.workspace.isTrusted)
         return;
     for (const folder of vscode.workspace.workspaceFolders ?? []) {
@@ -86,6 +100,32 @@ async function useProjectInterpreter(output, force = false) {
                     node_path_1.win32.normalize(executable).toLowerCase() &&
                 (await (0, workspaceFs_1.uriExists)(vscode.Uri.file(active))))
                 continue;
+            const environmentsExtension = vscode.extensions.getExtension("ms-python.vscode-python-envs");
+            if (environmentsExtension) {
+                const environments = await environmentsExtension.activate();
+                if (environments &&
+                    typeof environments.setEnvironment === "function" &&
+                    typeof environments.resolveEnvironment === "function" &&
+                    typeof environments.getEnvironment === "function") {
+                    let environment = await environments.resolveEnvironment(vscode.Uri.file(executable));
+                    if (!environment) {
+                        await environments.refreshEnvironments(folder.uri);
+                        environment = await environments.resolveEnvironment(vscode.Uri.file(executable));
+                    }
+                    if (!environment || environment.error)
+                        throw new Error(environment?.error ??
+                            "Python Environments could not resolve the project interpreter.");
+                    const current = await environments.getEnvironment(folder.uri);
+                    if (current?.envId.id !== environment.envId.id || force) {
+                        await environments.setEnvironment(folder.uri, environment);
+                    }
+                    const selected = await environments.getEnvironment(folder.uri);
+                    if (selected?.envId.id !== environment.envId.id)
+                        throw new Error("Python Environments did not confirm the project environment assignment.");
+                    output.appendLine(`Confirmed project environment through Python Environments: ${executable}`);
+                    continue;
+                }
+            }
             if (api.environments.resolveEnvironment &&
                 !(await api.environments.resolveEnvironment(executable))) {
                 output.appendLine(`Project interpreter could not be resolved: ${executable}`);

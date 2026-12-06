@@ -89,9 +89,32 @@ test("nine-step wizard keeps editable generated name last and saves manager/prov
     }
     return "3.11";
   };
+  mockVscode.window.createOutputChannel = () => ({
+    append() {},
+    appendLine() {},
+    dispose() {},
+  });
+  mockVscode.window.withProgress = async (_options, task) =>
+    task(
+      {},
+      {
+        isCancellationRequested: false,
+        onCancellationRequested: () => ({ dispose() {} }),
+      },
+    );
+  const tool = require("../out/tooling");
+  const originalRun = tool.runTarget;
+  tool.runTarget = async (_target, executable) => {
+    assert.equal(executable, "C:\\Python\\python.exe");
+    return {
+      stdout: JSON.stringify({ executable, version: "3.12.8" }),
+      stderr: "",
+    };
+  };
   const saved = [];
   const result = await runProjectWizard(
     {
+      subscriptions: [],
       globalState: {
         get: (_k, f) => f,
         update: async (_k, value) => saved.push(value),
@@ -100,14 +123,17 @@ test("nine-step wizard keeps editable generated name last and saves manager/prov
     templates,
     modules,
   );
+  tool.runTarget = originalRun;
+  assert.equal(result.pythonVersion, "3.12.8");
+  assert.ok(!titles.some((t) => t.includes("Python version")));
   assert.equal(result.projectManager, "pdm");
   assert.equal(result.pythonProvider, "existing");
   assert.equal(result.projectName, "python-project-minimal-05");
   assert.ok(titles.at(-1).includes("Step 9: Project name"));
-  assert.ok(titles.some((t) => t.includes("Step 4: Python manager")));
+  assert.ok(titles.some((t) => t.includes("Step 3: Python manager")));
   assert.equal(saved[0].pythonProvider, "existing");
   assert.ok(
-    titles.findIndex((t) => t.includes("Step 4: Python manager")) <
+    titles.findIndex((t) => t.includes("Step 3: Python manager")) <
       titles.findIndex((t) => t.includes("Step 5: Project manager")),
   );
 });

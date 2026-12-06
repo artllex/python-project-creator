@@ -4,7 +4,8 @@
   "description": "Connect to an existing Spark server; no local Java.",
   "category": "capability",
   "runtimeDependencies": [
-    "pyspark-client>=4,<5"
+    "pyspark-client>=4,<5",
+    "pandas>=2.2,<3"
   ],
   "devDependencies": [],
   "folders": [],

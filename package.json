@@ -21,7 +21,8 @@
     "onCommand:pythonProjectCreator.addModule",
     "onCommand:pythonProjectCreator.configureToolInstallation",
     "onStartupFinished",
-    "onCommand:pythonProjectCreator.useProjectInterpreter"
+    "onCommand:pythonProjectCreator.useProjectInterpreter",
+    "workspaceContains:.python-project-creator.json"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -111,6 +112,7 @@
   "devDependencies": {
     "@types/node": "^22.15.0",
     "@types/vscode": "1.100.0",
+    "@vscode/python-environments": "1.4.0",
     "prettier": "3.5.3",
     "typescript": "^5.8.3"
   },

@@ -171,3 +171,25 @@ Real Windows tests in a path containing spaces produced rows 0–4 and executed
 Python workers, without the path error or ERROR process-termination messages.
 Hadoop native/winutils and incubator-module warnings remain visible. Successful
 termination can print SUCCESS lines, consistent with PySpark's own cleanup.
+
+## Interpreter assignment through the active environment backend
+
+The trust event alone did not eliminate the recurring diagnostic. With Python
+Environments active, the legacy Python path setter could update a path before
+the owning environment backend had a project assignment. The new path uses
+Python Environments resolveEnvironment / setEnvironment / getEnvironment,
+confirms the selected environment ID and avoids redundant writes. Missing
+discovery gets one awaited refresh, not a timer or unbounded retry. Legacy
+selection remains available when the modern API is not active. Unrelated manual
+interpreter selections and Workspace Trust checks remain respected.
+
+Startup also activates on the creator manifest, and overlapping automatic
+startup/trust selection is coalesced. The official API package is a type-only
+development dependency; no runtime dependency or VS Code minimum was added.
+
+78 regression tests pass. A real VS Code 1.149.0 host with Python Environments
+1.46.0 confirmed the project assignment with zero legacy setter calls and no
+"No Python environment is set" diagnostic in its fresh-profile Python log.
+That automated profile has trust disabled only inside the disposable test
+profile; it does not exercise the trust dialog or change normal user settings.
+The next manual Restricted-to-Trusted run remains the final GUI confirmation.

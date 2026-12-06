@@ -35,7 +35,7 @@ export function highestVersion(versions: string[], request: string): string {
 
 export async function inspectInterpreter(
   path: string,
-  request: string,
+  request: string | undefined,
   target: ProjectTarget,
   output: vscode.OutputChannel,
   token: vscode.CancellationToken,
@@ -62,7 +62,8 @@ export async function inspectInterpreter(
     typeof value.executable !== "string" ||
     typeof value.version !== "string" ||
     !isInterpreterPath(value.executable, target) ||
-    !versionMatchesRequest(value.version, request)
+    !/^3\.\d+\.\d+$/.test(value.version) ||
+    (request !== undefined && !versionMatchesRequest(value.version, request))
   )
     throw new Error(`Selected Python does not match ${request}.`);
   return { executable: value.executable, version: value.version };

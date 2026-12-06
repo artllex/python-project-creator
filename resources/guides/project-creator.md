@@ -3,7 +3,7 @@
 ## Create a project
 
 In VS Code, run Python Project Creator: New Project. Select location, template,
-Python version, Python manager, project manager, setup actions, capabilities,
+Python manager, Python version, project manager, setup actions, capabilities,
 development tooling and finally the editable project name. Conda supplies both
 manager roles and skips the second manager question.
 
@@ -68,3 +68,10 @@ Each new project starts with all optional capabilities unchecked, regardless of
 the previous selection or template suggestions. The list is grouped into
 Notebooks and reports, Data access, Spark processing, APIs and communication,
 and Automation. Required module dependencies are still added automatically.
+
+## Existing interpreter version
+
+Existing Python reads the selected interpreter's exact version and skips the
+version question. Managed Python asks for a version after Python manager selection and before
+project manager selection.
+Template compatibility warnings cannot replace an existing interpreter's version.

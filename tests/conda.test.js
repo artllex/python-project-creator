@@ -262,7 +262,7 @@ test("Conda provider skips project manager selection and saves both Conda roles"
   assert.equal(result.pythonProvider, "conda");
   assert.equal(result.projectName, "python-project-minimal-05");
   assert.ok(titles.at(-1).includes("Step 9: Project name"));
-  assert.ok(titles.some((t) => t.includes("Step 4: Python manager")));
+  assert.ok(titles.some((t) => t.includes("Step 3: Python manager")));
   assert.equal(saved[0].pythonProvider, "conda");
   assert.ok(!titles.some((t) => t.includes("Step 5: Project manager")));
 });

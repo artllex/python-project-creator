@@ -39,7 +39,8 @@ async function inspectInterpreter(path, request, target, output, token) {
     if (typeof value.executable !== "string" ||
         typeof value.version !== "string" ||
         !isInterpreterPath(value.executable, target) ||
-        !(0, pythonRequest_1.versionMatchesRequest)(value.version, request))
+        !/^3\.\d+\.\d+$/.test(value.version) ||
+        (request !== undefined && !(0, pythonRequest_1.versionMatchesRequest)(value.version, request)))
         throw new Error(`Selected Python does not match ${request}.`);
     return { executable: value.executable, version: value.version };
 }

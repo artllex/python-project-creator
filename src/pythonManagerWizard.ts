@@ -25,7 +25,7 @@ export async function choosePythonProvider(
     })),
   ];
   const selected = await vscode.window.showQuickPick(items, {
-    title: "Python Project Creator — Step 4: Python manager",
+    title: "Python Project Creator — Step 3: Python manager",
     placeHolder: "Who installs or supplies the Python interpreter?",
     ignoreFocusOut: true,
   });

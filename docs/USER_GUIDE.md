@@ -11,11 +11,12 @@ Run Python Project Creator: New Project from the Command Palette.
 1. Project location — choose the parent folder on Windows or in WSL.
 2. Project template — choose Minimal, Data Science, Machine Learning,
    Bayesian Marketing or Package.
-3. Python version — enter a minor line such as 3.11 for its latest available
-   patch, or an exact version such as 3.11.15.
-4. Python manager — choose uv, Poetry, PDM, Hatch, Conda or Existing Python.
-5. Project manager — choose uv, Poetry, PDM, Hatch or Conda for dependencies
-   and the environment.
+3. Python manager — choose Existing Python or a manager that supplies Python.
+4. Python version — asked only for managed Python. A minor line selects the
+   latest available patch; an exact version remains pinned. Existing Python
+   reads its exact version from the selected executable without asking for it.
+5. Project manager — choose the dependency/environment manager. Conda supplies
+   both roles and skips this separate question.
 6. Project setup — select Git initialisation, package installation and opening
    in a new VS Code window.
 7. Project capabilities — choose notebooks, reports, database access, CI,

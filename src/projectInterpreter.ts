@@ -1,3 +1,4 @@
+import type { PythonEnvironmentApi } from "@vscode/python-environments";
 import { win32 } from "node:path";
 import * as vscode from "vscode";
 import { environmentPython } from "./tooling";
@@ -17,7 +18,25 @@ export function registerProjectInterpreterSelection(
   void useProjectInterpreter(output);
 }
 
-export async function useProjectInterpreter(
+let automaticSelection: Promise<void> | undefined;
+
+export function useProjectInterpreter(
+  output: vscode.OutputChannel,
+  force = false,
+): Promise<void> {
+  if (!vscode.workspace.isTrusted) return Promise.resolve();
+  if (force)
+    return automaticSelection
+      ? automaticSelection.then(() => selectProjectInterpreter(output, true))
+      : selectProjectInterpreter(output, true);
+  if (!automaticSelection)
+    automaticSelection = selectProjectInterpreter(output).finally(() => {
+      automaticSelection = undefined;
+    });
+  return automaticSelection;
+}
+
+async function selectProjectInterpreter(
   output: vscode.OutputChannel,
   force = false,
 ): Promise<void> {
@@ -81,6 +100,47 @@ export async function useProjectInterpreter(
         (await uriExists(vscode.Uri.file(active)))
       )
         continue;
+      const environmentsExtension =
+        vscode.extensions.getExtension<PythonEnvironmentApi>(
+          "ms-python.vscode-python-envs",
+        );
+      if (environmentsExtension) {
+        const environments = await environmentsExtension.activate();
+        if (
+          environments &&
+          typeof environments.setEnvironment === "function" &&
+          typeof environments.resolveEnvironment === "function" &&
+          typeof environments.getEnvironment === "function"
+        ) {
+          let environment = await environments.resolveEnvironment(
+            vscode.Uri.file(executable),
+          );
+          if (!environment) {
+            await environments.refreshEnvironments(folder.uri);
+            environment = await environments.resolveEnvironment(
+              vscode.Uri.file(executable),
+            );
+          }
+          if (!environment || environment.error)
+            throw new Error(
+              environment?.error ??
+                "Python Environments could not resolve the project interpreter.",
+            );
+          const current = await environments.getEnvironment(folder.uri);
+          if (current?.envId.id !== environment.envId.id || force) {
+            await environments.setEnvironment(folder.uri, environment);
+          }
+          const selected = await environments.getEnvironment(folder.uri);
+          if (selected?.envId.id !== environment.envId.id)
+            throw new Error(
+              "Python Environments did not confirm the project environment assignment.",
+            );
+          output.appendLine(
+            `Confirmed project environment through Python Environments: ${executable}`,
+          );
+          continue;
+        }
+      }
       if (
         api.environments.resolveEnvironment &&
         !(await api.environments.resolveEnvironment(executable))

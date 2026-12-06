@@ -1,3 +1,4 @@
+import { inspectInterpreter } from "./pythonProviders";
 import { managers, managerLabel } from "./tooling";
 import { createProjectTarget } from "./platform";
 import { choosePythonProvider } from "./pythonManagerWizard";
@@ -74,24 +75,58 @@ export async function runProjectWizard(
     return undefined;
   }
 
-  const defaultPythonVersion =
-    last.pythonVersion ?? configuredPythonVersion ?? template.recommendedPython;
-  let pythonVersion = await vscode.window.showInputBox({
-    title: "Python Project Creator — Step 3: Python version",
-    prompt:
-      `Python version request: use major.minor for the latest patch offered by your Python manager ` +
-      `or major.minor.patch for an exact version ` +
-      `(recommended for ${template.label}: ${template.recommendedPython})`,
-    value: defaultPythonVersion,
-    placeHolder: "3.11",
-    ignoreFocusOut: true,
-    validateInput: validatePythonVersion,
-  });
-  if (pythonVersion === undefined) {
-    return undefined;
+  const selectedPython = await choosePythonProvider(
+    createProjectTarget(parentUri),
+  );
+  if (!selectedPython) return undefined;
+  let projectManager: import("./models").ProjectManager;
+  let pythonProvider = selectedPython.provider;
+  let pythonExecutable = selectedPython.executable;
+  let pythonVersion: string | undefined;
+  if (pythonProvider === "existing") {
+    const channel = vscode.window.createOutputChannel(
+      "Python Project Creator: Interpreter",
+    );
+    context.subscriptions.push(channel);
+    pythonVersion = await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: "Reading selected Python version",
+        cancellable: true,
+      },
+      async (_progress, token) => {
+        const info = await inspectInterpreter(
+          pythonExecutable!,
+          undefined,
+          createProjectTarget(parentUri),
+          channel,
+          token,
+        );
+        pythonExecutable = info.executable;
+        return info.version;
+      },
+    );
+  } else {
+    const defaultPythonVersion =
+      last.pythonVersion ??
+      configuredPythonVersion ??
+      template.recommendedPython;
+    pythonVersion = await vscode.window.showInputBox({
+      title: "Python Project Creator — Step 4: Python version",
+      prompt:
+        `Python version request: use major.minor for the latest patch offered by your Python manager ` +
+        `or major.minor.patch for an exact version ` +
+        `(recommended for ${template.label}: ${template.recommendedPython})`,
+      value: defaultPythonVersion,
+      placeHolder: "3.11",
+      ignoreFocusOut: true,
+      validateInput: validatePythonVersion,
+    });
+    if (pythonVersion === undefined) {
+      return undefined;
+    }
+    pythonVersion = pythonVersion.trim();
   }
-  pythonVersion = pythonVersion.trim();
-
   if (
     template.compatibilityNote &&
     pythonMinor(pythonVersion) !== pythonMinor(template.recommendedPython)
@@ -100,7 +135,7 @@ export async function runProjectWizard(
       template.compatibilityNote,
       { modal: true },
       "Continue",
-      "Use recommended version",
+      ...(pythonProvider === "existing" ? [] : ["Use recommended version"]),
     );
     if (decision === "Use recommended version") {
       pythonVersion = template.recommendedPython;
@@ -109,13 +144,6 @@ export async function runProjectWizard(
     }
   }
 
-  const selectedPython = await choosePythonProvider(
-    createProjectTarget(parentUri),
-  );
-  if (!selectedPython) return undefined;
-  let projectManager: import("./models").ProjectManager;
-  let pythonProvider = selectedPython.provider;
-  let pythonExecutable = selectedPython.executable;
   if (pythonProvider === "conda") projectManager = "conda";
   else {
     const manager = await vscode.window.showQuickPick(
