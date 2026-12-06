@@ -103,3 +103,9 @@ MS-01: 97%, nadal aktywny. Szablony Windows/WSL oraz lokalny VSIX zostały
 zweryfikowane. Pozostało potwierdzenie pełnego GUI; automatyzacja interfejsu
 nie startuje, a próba natywnego wyboru folderu w hoście zwróciła anulowanie.
 Szczegóły: [documentation and stability](DOCUMENTATION_AND_STABILITY.md).
+
+## Stabilization completed — 6 December 2026
+
+MS-01 zamknięty po ręcznym potwierdzeniu pierwszego otwarcia świeżego projektu
+bez ostrzeżeń, po poprawce Ruff. MS-09 również zakończony. Wcześniejszy wpis 97%
+jest historyczny. Pełna macierz GUI i przygotowanie publikacji nadal w MS-04.

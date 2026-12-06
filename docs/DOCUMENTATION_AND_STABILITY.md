@@ -33,7 +33,7 @@ Wszystkie osiem prób przeszło. Nie wykonywano uploadu TestPyPI ani PyPI.
   przeszedł na VS Code 1.149.0: pięć menedżerów, siedem modułów, ręczne JSONC,
   idempotencja, WSL UNC, Remote WSL URI, akceptacja i anulowanie QuickPick.
 
-## Remaining GUI verification
+## Earlier GUI verification limits
 
 MS-01 nie jest jeszcze oznaczony jako zakończony. Nie udało się potwierdzić
 pełnego przebiegu wszystkich okien kreatora w obecnej sesji.
@@ -100,3 +100,15 @@ The guide exists at docs/guides/development/mypy.md and was opened there.
 Po poprawce Ruff b5284fd użytkownik potwierdził, że po Reload Window ostrzeżenia
 nie wróciły. Nadal do potwierdzenia: pierwszy start całkiem nowego projektu
 utworzonego poprawioną wersją, bez korzystania z wcześniej wykrytego środowiska.
+
+## MS-01 closed — 6 December 2026
+
+Użytkownik potwierdził pierwszy start całkiem nowego projektu Minimal uv/uv
+z profilem Standard po poprawce Ruff: bez dymków interpretera i Ruff, bez
+przeładowania okna. Wcześniejszy ręczny test Add Modules mypy/pytest/lock przeszedł.
+MS-01 został zakończony. Wcześniejsze opisy nieudanej automatyzacji i oczekującej
+kontroli są zapisem chronologicznym, a nie aktualnym statusem etapu.
+
+Walidacja ręczna dotyczy Windows Minimal uv/uv. Pełna przekrojowa walidacja GUI
+WSL i pozostałych konfiguracji przed wydaniem pozostaje w MS-04. Nie publikowano
+rozszerzenia i nie nadano stabilnego tagu.
