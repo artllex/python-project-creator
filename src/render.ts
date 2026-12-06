@@ -102,6 +102,7 @@ export function renderGitignore(options: ProjectOptions): string {
     "# Environment variables",
     ".env",
     ".env.*",
+    "!.env.example",
   ];
 
   if (hasModule(options.modules, "pytest")) {
@@ -190,6 +191,7 @@ export function renderModuleToolConfig(
     case "ruff":
       return `[tool.ruff]
 line-length = 79
+extend-exclude = [".conda"]
 target-version = "py${minor.replace(".", "")}"
 
 [tool.ruff.lint]
@@ -264,6 +266,12 @@ export function renderVscodeSettings(
     ],
   };
 
+  if (options.javaHome)
+    settings[
+      target.kind === "windows"
+        ? "terminal.integrated.env.windows"
+        : "terminal.integrated.env.linux"
+    ] = { JAVA_HOME: options.javaHome };
   if (options.projectManager === "conda" && options.condaExecutable)
     settings["python.condaPath"] = options.condaExecutable;
 
@@ -291,6 +299,7 @@ export function renderVscodeSettings(
     const binDir = quartoBinDirectory(quarto);
     if (target.kind === "windows") {
       settings["terminal.integrated.env.windows"] = {
+        ...(options.javaHome ? { JAVA_HOME: options.javaHome } : {}),
         QUARTO_PYTHON:
           options.projectManager === "conda"
             ? "${workspaceFolder}\\.conda\\python.exe"
@@ -299,6 +308,7 @@ export function renderVscodeSettings(
       };
     } else {
       settings["terminal.integrated.env.linux"] = {
+        ...(options.javaHome ? { JAVA_HOME: options.javaHome } : {}),
         QUARTO_PYTHON:
           options.projectManager === "conda"
             ? "${workspaceFolder}/.conda/bin/python"

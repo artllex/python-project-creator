@@ -28,6 +28,13 @@ interpretera i dokładny patch. Nowe menedżery używają tego samego pipeline.
 Szczegóły: [wybory kreatora](guides/project-manager.md),
 [Python](guides/python-managers.md), [walidacja](MANAGER_VALIDATION.md).
 
+## MS-02 capabilities
+
+GitHub Actions, PySpark Local / Spark Connect Client, REST API, HTTP client and
+SMTP are implemented through the shared New Project/Add Modules pipeline.
+Rules, generated files, guides and validation: [MS02_MODULES.md](MS02_MODULES.md).
+The immutable handoff brief below describes the original agreed roadmap.
+
 ## Pełny przekazany brief
 
 Continuing from [Tworzenie projektu w WSL](chatgpt-conversation://6a6e5266-2cf0-83eb-a215-86d14a19448d): Przejmij całą pracę nad Python Project Creator. Użytkownik ponawia handoff i wymaga pełnej ciągłości. Pracuj bezpośrednio w C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13, nie przenoś katalogu. Poniższy brief jest samodzielną specyfikacją. Zapisz ją w docs/PROJECT_SPEC.md i docs/ROADMAP.md po zabezpieczeniu baseline Git.

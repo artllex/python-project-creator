@@ -18,7 +18,8 @@ Run Python Project Creator: New Project from the Command Palette.
    and the environment.
 6. Project setup — select Git initialisation, package installation and opening
    in a new VS Code window.
-7. Project capabilities — select Jupyter, Quarto and SQLAlchemy as needed.
+7. Project capabilities — choose notebooks, reports, database access, CI,
+   Spark, a REST service, an HTTP client or SMTP email as needed.
 8. Development tooling — choose Quick, Standard, Strict or Custom.
 9. Project name — accept or edit the suggestion, such as
    python-project-minimal-01 or python-project-data-science-01.
@@ -54,6 +55,31 @@ different Python versions for compatibility.
 - mypy adds static type checks, with Pandas stubs when applicable.
 - pre-commit requires Ruff. Installing its Git hook requires Git and installed
   packages; otherwise the configuration is created for later use.
+
+The new MS-02 capabilities work in New Project and Add Modules:
+
+- GitHub Actions creates .github/workflows/ci.yml, without requiring a remote.
+  Ruff lint/format, pytest and mypy run only when selected. The Package template
+  adds build/twine checks. The workflow never publishes a package.
+- PySpark Local installs pyspark[sql] and runs local[*]. This adapter accepts
+  Python 3.11+ with Java 17 or 21. Java is checked in the selected environment;
+  missing Java offers Install Java / Create files only / Cancel.
+- Spark Connect Client installs pyspark-client without local Java. Set
+  SPARK_REMOTE for an existing compatible server. It cannot coexist with the
+  PySpark Local package in the same environment. Existing projects offer only
+  the compatible variant; selecting both in a new project is rejected.
+- REST API adds FastAPI, uvicorn, src/PACKAGE/api.py and a /health test.
+  pytest and its httpx test client are included automatically.
+- HTTP client adds httpx/tenacity and a GET helper. It retries transport
+  failures and server errors up to three times, with a timeout and backoff.
+- SMTP adds a standard-library helper and .env.example with empty credentials.
+  It sends only when called, supports verified SSL/STARTTLS and does not retry
+  sends automatically. Export variables yourself; .env.example is not loaded.
+
+Each has a generated guide in docs/guides/capabilities. Existing examples,
+guides and environment values are preserved. Add Modules refreshes a generated
+CI workflow only if it still matches its recorded hash; edit its checks yourself
+after making manual changes. See [MS-02 details and validation](MS02_MODULES.md).
 
 Quick selects Ruff. Standard selects Ruff, pytest with coverage and pre-commit.
 Strict selects Ruff, pytest with coverage, pre-commit and mypy. Custom lets you

@@ -1,0 +1,14 @@
+{
+  "id": "spark-connect",
+  "label": "Spark Connect Client",
+  "description": "Connect to an existing Spark server; no local Java.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "pyspark-client>=4,<5"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

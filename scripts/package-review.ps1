@@ -16,8 +16,8 @@ foreach($name in $pkg.dependencies.PSObject.Properties.Name) {
 }
 $pkg.PSObject.Properties.Remove('scripts')
 $pkg.PSObject.Properties.Remove('devDependencies')
-$pkg|ConvertTo-Json -Depth 20|Set-Content (Join-Path $stage 'package.json') -Encoding UTF8
-'**/*.map' | Set-Content (Join-Path $stage '.vscodeignore') -Encoding UTF8
+[IO.File]::WriteAllText((Join-Path $stage 'package.json'), ($pkg|ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText((Join-Path $stage '.vscodeignore'), '**/*.map', (New-Object Text.UTF8Encoding($false)))
 Push-Location $stage
 try {
  & npm.cmd exec --yes --package=@vscode/vsce@4.1.1 -- vsce package --dependencies --skip-license --no-rewrite-relative-links --allow-missing-repository --out $OutputPath
@@ -30,8 +30,9 @@ try {
  foreach($name in $pkg.dependencies.PSObject.Properties.Name) {
   if("extension/node_modules/$name/package.json" -notin $names){throw "Runtime dependency missing: $name"}
  }
- foreach($file in Get-ChildItem (Join-Path $repo 'resources/guides') -File) {
-  if(('extension/resources/guides/'+$file.Name) -notin $names){throw "Guide missing: $($file.Name)"}
+ foreach($file in Get-ChildItem (Join-Path $repo 'resources') -File -Recurse) {
+  $relative=$file.FullName.Substring($repo.Length+1).Replace('\','/')
+  if(('extension/'+$relative) -notin $names){throw "Resource missing: $relative"}
  }
  if('extension/out/extension.js' -notin $names){throw 'Extension entry point missing'}
  if($names -match '^extension/(AI|management|product|\.runtime-tests|tests|src|scripts)/'){throw 'Private or development files packaged'}

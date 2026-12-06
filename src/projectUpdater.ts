@@ -1,3 +1,4 @@
+import { writeModuleAssets } from "./moduleAssets";
 import {
   validateCondaSpecification,
   condaRequirements,
@@ -79,9 +80,10 @@ export async function updateGeneratedProject(
   for (const file of vscodeFiles) {
     if (file.changed) await io.writeText(file.uri, file.content);
   }
-  await updateManifest(target.projectUri, previousManifest, options, io);
   if (previousPin !== previousManifest.pythonResolved)
     await io.writeText(pinUri, previousManifest.pythonResolved + "\n");
+  await writeModuleAssets(target.projectUri, options, io);
+  await updateManifest(target.projectUri, previousManifest, options, io);
   await updateProjectDocumentation(
     target.projectUri,
     options,
@@ -106,6 +108,18 @@ async function planPyproject(
   );
   const runtime = added.flatMap((module) => module.runtimeDependencies);
   const dev = added.flatMap((module) => module.devDependencies);
+  const sparkPackages = new Set(
+    [
+      ...readTomlStringArray(content, "project", "dependencies"),
+      ...readTomlStringArray(content, "dependency-groups", "dev"),
+      ...runtime,
+      ...dev,
+    ].map(dependencyName),
+  );
+  if (sparkPackages.has("pyspark") && sparkPackages.has("pyspark-client"))
+    throw new Error(
+      "PySpark Local and Spark Connect Client cannot share an environment. No project files were updated.",
+    );
   if (
     addedModuleIds.includes("mypy") &&
     [
@@ -218,6 +232,10 @@ async function updateGitignore(
   const uri = vscode.Uri.joinPath(rootUri, ".gitignore");
   let content = (await io.uriExists(uri)) ? await io.readText(uri) : "";
   const entries: Array<[boolean, string[]]> = [
+    [
+      hasModule(options.modules, "smtp-email"),
+      [".env", ".env.*", "!.env.example"],
+    ],
     [hasModule(options.modules, "ruff"), [".ruff_cache/"]],
     [
       hasModule(options.modules, "pytest"),

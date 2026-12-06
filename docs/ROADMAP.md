@@ -24,13 +24,15 @@ Obie role są osobnymi wyborami. Conda zarządza nimi łącznie.
 Bieżące wyniki i ograniczenia: [MANAGER_VALIDATION.md](MANAGER_VALIDATION.md).
 Nie oznacza to ukończenia przygotowania całego rozszerzenia do publikacji.
 
-## v0.9 — nowe moduły, planowane
+## MS-02 — v0.9 capabilities, implemented
 
-Każdy moduł dostępny także przez Add Modules i z praktycznym przewodnikiem.
+Sześć nowych capabilities wdrożono dla New Project i Add Modules; każda ma guide
+w docs/guides/capabilities. Zakres weryfikacji i pozostałe próby zewnętrzne:
+[MS02_MODULES.md](MS02_MODULES.md). Nie oznacza to publikacji wersji v0.9.
 
 | Moduł | Zakres |
 | --- | --- |
-| GitHub Actions | .github/workflows/ci.yml, uv/Poetry; Ruff lint/format, pytest, mypy i build Package tylko jeśli wybrane; bez wymagania remote |
+| GitHub Actions | .github/workflows/ci.yml, uv/Poetry/PDM/Hatch/Conda; Ruff lint/format, pytest, mypy i build Package tylko jeśli wybrane; bez wymagania remote |
 | PySpark Local | pyspark[sql], SparkSession local[*]; Java/JAVA_HOME i zgodność; Install Java / Create files only / Cancel |
 | Spark Connect Client | pyspark-client; bez lokalnej Java, wymagany serwer |
 | REST API service | FastAPI + uvicorn, health endpoint i test |
@@ -69,7 +71,7 @@ v0.7 refaktor → v0.8 przewodniki. Archiwum v13 odpowiada v0.8.0.
 
 ## Documentation coverage — completed (MS-09)
 
-Wszystkie siedem modułów ma generowany guide. Dodano osobne przewodniki
+Wszystkie dotychczasowe moduły oraz sześć nowych capabilities MS-02 mają generowany guide. Dodano osobne przewodniki
 szablonów Minimal, Data Science, Machine Learning, Bayesian Marketing i Package
 (w tym build/twine). Nowe funkcje wymagają guide, indeksu, linków i zachowania
 ręcznych zmian. Dobierać instrukcje i polecenia do wybranego menedżera.

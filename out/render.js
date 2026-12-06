@@ -98,6 +98,7 @@ function renderGitignore(options) {
         "# Environment variables",
         ".env",
         ".env.*",
+        "!.env.example",
     ];
     if ((0, moduleGraph_1.hasModule)(options.modules, "pytest")) {
         entries.push("", "# Tests and coverage", ".pytest_cache/", ".coverage", "coverage.xml", "htmlcov/");
@@ -161,6 +162,7 @@ function renderModuleToolConfig(options, moduleId) {
         case "ruff":
             return `[tool.ruff]
 line-length = 79
+extend-exclude = [".conda"]
 target-version = "py${minor.replace(".", "")}"
 
 [tool.ruff.lint]
@@ -222,6 +224,10 @@ function renderVscodeSettings(target, options, quarto) {
             options.projectManager === "conda" ? "./.conda" : "./.venv",
         ],
     };
+    if (options.javaHome)
+        settings[target.kind === "windows"
+            ? "terminal.integrated.env.windows"
+            : "terminal.integrated.env.linux"] = { JAVA_HOME: options.javaHome };
     if (options.projectManager === "conda" && options.condaExecutable)
         settings["python.condaPath"] = options.condaExecutable;
     if ((0, moduleGraph_1.hasModule)(options.modules, "ruff")) {
@@ -248,6 +254,7 @@ function renderVscodeSettings(target, options, quarto) {
         const binDir = (0, quartoRuntime_1.quartoBinDirectory)(quarto);
         if (target.kind === "windows") {
             settings["terminal.integrated.env.windows"] = {
+                ...(options.javaHome ? { JAVA_HOME: options.javaHome } : {}),
                 QUARTO_PYTHON: options.projectManager === "conda"
                     ? "${workspaceFolder}\\.conda\\python.exe"
                     : "${workspaceFolder}\\.venv\\Scripts\\python.exe",
@@ -256,6 +263,7 @@ function renderVscodeSettings(target, options, quarto) {
         }
         else {
             settings["terminal.integrated.env.linux"] = {
+                ...(options.javaHome ? { JAVA_HOME: options.javaHome } : {}),
                 QUARTO_PYTHON: options.projectManager === "conda"
                     ? "${workspaceFolder}/.conda/bin/python"
                     : "${workspaceFolder}/.venv/bin/python",

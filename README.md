@@ -44,6 +44,11 @@ Add any of these to the project you already have:
 - Quarto — reports combining explanations, code and results.
 - SQLAlchemy — database access, with database-specific drivers added separately.
 - Ruff, pytest, mypy and pre-commit — formatting, tests and code quality checks.
+- GitHub Actions — automated checks when your project is hosted on GitHub.
+- PySpark Local or Spark Connect — local processing or an existing Spark server.
+- REST API — a FastAPI service with a health endpoint and test.
+- HTTP client — requests with bounded retries.
+- SMTP email — explicit sending with TLS and no extra library.
 
 The creator handles dependencies between modules and preserves your manual
 configuration when extending the project.

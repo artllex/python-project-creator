@@ -176,6 +176,12 @@ const KNOWN_MODULES = [
     "jupyter",
     "quarto",
     "sqlalchemy",
+    "github-actions",
+    "pyspark-local",
+    "spark-connect",
+    "rest-api",
+    "http-client",
+    "smtp-email",
 ];
 const TEMPLATE_IDS = [
     "minimal",
@@ -241,6 +247,10 @@ function isProjectManifest(value, allModules) {
         ["quarto", ["jupyter"]],
         ["pre-commit", ["ruff"]],
     ];
+    if (selected.has("pyspark-local") && selected.has("spark-connect"))
+        return false;
+    if (selected.has("rest-api") && !selected.has("pytest"))
+        return false;
     return dependencies.every(([id, required]) => !selected.has(id) ||
         required.every((dependency) => selected.has(dependency)));
 }

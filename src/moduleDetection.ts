@@ -13,6 +13,27 @@ interface ModuleDetector {
   markerFiles?: readonly string[];
 }
 const DETECTORS: readonly ModuleDetector[] = [
+  {
+    id: "github-actions",
+    markerFiles: ["docs/guides/capabilities/github-actions.md"],
+  },
+  {
+    id: "pyspark-local",
+    packages: ["pyspark"],
+    markerFiles: ["docs/guides/capabilities/pyspark-local.md"],
+  },
+  {
+    id: "spark-connect",
+    packages: ["pyspark-client"],
+    markerFiles: ["docs/guides/capabilities/spark-connect.md"],
+  },
+  { id: "rest-api", markerFiles: ["docs/guides/capabilities/rest-api.md"] },
+  {
+    id: "http-client",
+    markerFiles: ["docs/guides/capabilities/http-client.md"],
+  },
+  { id: "smtp-email", markerFiles: ["docs/guides/capabilities/smtp-email.md"] },
+
   { id: "ruff", packages: ["ruff"], sections: ["tool.ruff", "tool.ruff.lint"] },
   {
     id: "pytest",

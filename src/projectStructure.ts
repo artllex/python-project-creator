@@ -9,6 +9,16 @@ interface Entry {
 }
 const entries: readonly Entry[] = [
   {
+    path: ".github",
+    purpose:
+      "Konfiguracja GitHub i automatycznych kontroli projektu (GitHub Actions).",
+  },
+  {
+    path: ".env.example",
+    purpose:
+      "Przykładowa konfiguracja zmiennych środowiska. Rzeczywiste hasła i tokeny przechowuj poza Git.",
+  },
+  {
     path: "pdm.lock",
     purpose: "Dokładne wersje zależności wybrane przez PDM.",
   },

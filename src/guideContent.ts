@@ -36,6 +36,13 @@ export interface GuideDescriptor {
 
 const CORE_GUIDE_IDS: GuideId[] = ["poetry", "uv-python", "vscode"];
 const MODULE_GUIDE_ORDER: ModuleId[] = [
+  "github-actions",
+  "pyspark-local",
+  "spark-connect",
+  "rest-api",
+  "http-client",
+  "smtp-email",
+
   "jupyter",
   "quarto",
   "sqlalchemy",
@@ -46,6 +53,43 @@ const MODULE_GUIDE_ORDER: ModuleId[] = [
 ];
 
 const GUIDE_DESCRIPTORS: Record<GuideId, GuideDescriptor> = {
+  "github-actions": {
+    id: "github-actions",
+    fileName: "github-actions.md",
+    title: "GitHub Actions",
+    summary: "CI checks selected tools without a remote requirement.",
+  },
+  "pyspark-local": {
+    id: "pyspark-local",
+    fileName: "pyspark-local.md",
+    title: "PySpark Local",
+    summary: "Run Spark on this machine; requires compatible Java.",
+  },
+  "spark-connect": {
+    id: "spark-connect",
+    fileName: "spark-connect.md",
+    title: "Spark Connect Client",
+    summary: "Connect to an existing Spark server; no local Java.",
+  },
+  "rest-api": {
+    id: "rest-api",
+    fileName: "rest-api.md",
+    title: "REST API service",
+    summary: "FastAPI and uvicorn with a health endpoint.",
+  },
+  "http-client": {
+    id: "http-client",
+    fileName: "http-client.md",
+    title: "HTTP API client",
+    summary: "HTTPX GET client with bounded transient-error retries.",
+  },
+  "smtp-email": {
+    id: "smtp-email",
+    fileName: "smtp-email.md",
+    title: "Email SMTP",
+    summary: "Explicit TLS SMTP sending using the Python standard library.",
+  },
+
   "template-minimal": {
     id: "template-minimal",
     fileName: "template-minimal.md",
@@ -220,6 +264,13 @@ export function guideIdsForProject(
 }
 
 export const guidePaths: Record<string, string> = {
+  "github-actions.md": "capabilities/github-actions.md",
+  "pyspark-local.md": "capabilities/pyspark-local.md",
+  "spark-connect.md": "capabilities/spark-connect.md",
+  "rest-api.md": "capabilities/rest-api.md",
+  "http-client.md": "capabilities/http-client.md",
+  "smtp-email.md": "capabilities/smtp-email.md",
+
   "project-creator.md": "project/creator.md",
   "vscode.md": "project/vscode.md",
   "git.md": "project/git.md",

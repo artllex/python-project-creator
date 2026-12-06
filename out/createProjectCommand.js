@@ -99,7 +99,7 @@ function logCreationRequest(output, options) {
         `open=${options.actions.openInVscode}`);
 }
 function creationSummary(options, result) {
-    const installSummary = options.actions.installPackages
+    const installSummary = result.packagesInstalled
         ? "packages installed"
         : "environment created; package installation skipped";
     const gitSummary = result.git

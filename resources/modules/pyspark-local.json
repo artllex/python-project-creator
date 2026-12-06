@@ -1,0 +1,14 @@
+{
+  "id": "pyspark-local",
+  "label": "PySpark Local",
+  "description": "Run Spark on this machine; requires compatible Java.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "pyspark[sql]>=4,<5"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

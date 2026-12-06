@@ -1,0 +1,3 @@
+{
+  "src/{{packageName}}/spark_connect.py": "import os\n\nfrom pyspark.sql import SparkSession\n\n\ndef main() -> None:\n    # No default address or implicit connection to paid compute.\n    endpoint = os.environ[\"SPARK_REMOTE\"]\n    spark = SparkSession.builder.remote(endpoint).getOrCreate()\n    try:\n        spark.range(5).show()\n    finally:\n        spark.stop()\n\n\nif __name__ == \"__main__\":\n    main()\n"
+}

@@ -1,0 +1,12 @@
+{
+  "id": "smtp-email",
+  "label": "Email SMTP",
+  "description": "Explicit TLS SMTP sending using the Python standard library.",
+  "category": "capability",
+  "runtimeDependencies": [],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

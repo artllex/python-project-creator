@@ -43,6 +43,11 @@ Do istniejącego projektu dodasz między innymi:
 - Quarto — raporty łączące opis, kod i wyniki.
 - SQLAlchemy — dostęp do baz danych; sterowniki konkretnej bazy dodaje się osobno.
 - Ruff, pytest, mypy i pre-commit — formatowanie, testy i kontrolę jakości kodu.
+- GitHub Actions — automatyczne kontrole projektu umieszczonego w GitHub.
+- PySpark Local lub Spark Connect — obliczenia lokalne albo istniejący serwer Spark.
+- Serwis REST — aplikację FastAPI z punktem kontroli działania i testem.
+- Klient HTTP — żądania z ograniczoną liczbą ponowień.
+- Poczta SMTP — świadome wysyłanie z TLS, bez dodatkowej biblioteki.
 
 Kreator uwzględnia zależności między modułami i zachowuje Twoją ręczną
 konfigurację podczas rozbudowy projektu.

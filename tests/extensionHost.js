@@ -86,7 +86,7 @@ exports.run = async function () {
         pythonProvider: manager,
         template: templates.find((t) => t.id === "minimal"),
         profile: "custom",
-        modules,
+        modules: modules.filter((m) => m.id !== "spark-connect"),
         actions: {
           initializeGit: false,
           installPackages: false,
@@ -148,7 +148,7 @@ exports.run = async function () {
     const expanded = {
       ...options,
       modules: resolveModuleDependencies(
-        modules.map((m) => m.id),
+        modules.filter((m) => m.id !== "spark-connect").map((m) => m.id),
         modules,
       ),
     };
@@ -156,7 +156,7 @@ exports.run = async function () {
       target,
       manifest,
       expanded,
-      expanded.modules.map((m) => m.id),
+      expanded.modules.filter((m) => m.id !== "spark-connect").map((m) => m.id),
       undefined,
       false,
     );
@@ -171,7 +171,7 @@ exports.run = async function () {
       target,
       manifest,
       expanded,
-      expanded.modules.map((m) => m.id),
+      expanded.modules.filter((m) => m.id !== "spark-connect").map((m) => m.id),
       undefined,
       false,
     );
@@ -203,7 +203,9 @@ exports.run = async function () {
         wslTarget,
         manifest,
         wslExpanded,
-        wslExpanded.modules.map((m) => m.id),
+        wslExpanded.modules
+          .filter((m) => m.id !== "spark-connect")
+          .map((m) => m.id),
         undefined,
         false,
       );
@@ -218,7 +220,9 @@ exports.run = async function () {
         wslTarget,
         manifest,
         wslExpanded,
-        wslExpanded.modules.map((m) => m.id),
+        wslExpanded.modules
+          .filter((m) => m.id !== "spark-connect")
+          .map((m) => m.id),
         undefined,
         false,
       );
@@ -250,7 +254,7 @@ exports.run = async function () {
             "real QuickPick acceptance and cancellation",
             "three registered commands",
             "actual workspace.fs creation",
-            "add all seven modules",
+            "add all compatible modules",
             "manual JSONC preservation",
             "idempotence",
             "WSL UNC file creation and all-module addition",

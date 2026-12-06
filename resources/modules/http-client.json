@@ -1,0 +1,15 @@
+{
+  "id": "http-client",
+  "label": "HTTP API client",
+  "description": "HTTPX GET client with bounded transient-error retries.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "httpx",
+    "tenacity"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.provisionProject = provisionProject;
+const javaRuntime_1 = require("./javaRuntime");
 const vscode = __importStar(require("vscode"));
 const workspaceFs_1 = require("./workspaceFs");
 const jsoncDocument_1 = require("./jsoncDocument");
@@ -65,6 +66,7 @@ async function provisionProject(request, progress, output, token) {
     const managerExecutable = await (0, tooling_1.ensureTool)(manager, request.target, output, token);
     if (manager === "conda")
         options.condaExecutable = managerExecutable;
+    options.javaHome = await (0, javaRuntime_1.ensureSparkRuntime)(options, request.target, output, token);
     let quarto = policy.configureQuarto && manager !== "conda"
         ? await (0, quartoRuntime_1.ensureQuartoAvailable)(request.target, runtime, output, token)
         : undefined;
@@ -95,7 +97,13 @@ async function provisionProject(request, progress, output, token) {
     report(progress, "Checking recommended VS Code extensions…", 10);
     await (0, vscodeExtensions_1.offerRecommendedExtensionInstallation)(target, request.options, output, token);
     report(progress, "Finishing…", 5);
-    return { target, runtime, quarto, git };
+    return {
+        target,
+        runtime,
+        quarto,
+        git,
+        packagesInstalled: options.actions.installPackages,
+    };
 }
 async function runModuleLifecycleActions(request, target, activeModules, quarto, git, managerExecutable, progress, output, token) {
     const installPackages = request.options.actions.installPackages;

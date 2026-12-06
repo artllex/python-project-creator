@@ -349,12 +349,14 @@ test("generate then add all remaining modules; preserve user changes, reject mal
     await fs.mkdir(path.join(base, "tests"), { recursive: true });
     await write("tests/test_smoke.py", "# My custom smoke test\n");
     await write("README.md", "# My hand-written README\n");
-    const added = modules.filter((x) => x.id !== "ruff").map((x) => x.id);
+    const added = modules
+      .filter((x) => !["ruff", "spark-connect"].includes(x.id))
+      .map((x) => x.id);
     const expanded = {
       ...options,
       profile: "custom",
       modules: resolveModuleDependencies(
-        modules.map((x) => x.id),
+        modules.filter((x) => x.id !== "spark-connect").map((x) => x.id),
         modules,
       ),
     };
@@ -423,7 +425,7 @@ test("generate then add all remaining modules; preserve user changes, reject mal
       new Set(
         parseManifest(await read(".python-project-creator.json")).modules,
       ),
-      new Set(modules.map((x) => x.id)),
+      new Set(modules.filter((x) => x.id !== "spark-connect").map((x) => x.id)),
     );
     for (const file of [
       "_quarto.yml",

@@ -38,7 +38,7 @@ Run Python Project Creator: Configure Tool Installation to choose uv-based or
 direct installation of missing manager CLIs. Existing tools are reused.
 Direct installation of the manager is separate from the backend it uses for
 project synchronization. Conda distribution installation is not automated.
-Git, Quarto and extension-installation prompts depend on selected features.
+Git, Java, Quarto and extension-installation prompts depend on selected features.
 
 ## Diagnose a problem
 
@@ -53,3 +53,11 @@ existing interpreter is preserved unless you request a forced selection.
 
 For adopted projects, retain the existing layout. Template guides describe the
 generated layout; adapt example paths to the adopted project when necessary.
+
+## Additional capabilities
+
+GitHub Actions, PySpark Local / Spark Connect Client, REST API, HTTP client and
+SMTP are optional modules. Their guides are grouped in capabilities/. Choose
+only one Spark variant. REST includes pytest for its generated health test.
+CI files require GitHub hosting only when you want to execute them. Spark Connect
+requires an existing server; SMTP sends only through an explicit function call.

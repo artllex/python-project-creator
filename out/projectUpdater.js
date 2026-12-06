@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateGeneratedProject = updateGeneratedProject;
+const moduleAssets_1 = require("./moduleAssets");
 const condaEnvironment_1 = require("./condaEnvironment");
 const vscode = __importStar(require("vscode"));
 const pythonRequest_1 = require("./pythonRequest");
@@ -69,9 +70,10 @@ async function updateGeneratedProject(target, previousManifest, options, addedMo
         if (file.changed)
             await io.writeText(file.uri, file.content);
     }
-    await updateManifest(target.projectUri, previousManifest, options, io);
     if (previousPin !== previousManifest.pythonResolved)
         await io.writeText(pinUri, previousManifest.pythonResolved + "\n");
+    await (0, moduleAssets_1.writeModuleAssets)(target.projectUri, options, io);
+    await updateManifest(target.projectUri, previousManifest, options, io);
     await (0, projectDocumentation_1.updateProjectDocumentation)(target.projectUri, options, gitRepositoryExists ||
         options.actions.initializeGit ||
         (0, moduleGraph_1.hasModule)(options.modules, "pre-commit"), io);
@@ -83,6 +85,14 @@ async function planPyproject(rootUri, options, addedModuleIds, io) {
     const added = options.modules.filter((module) => addedModuleIds.includes(module.id));
     const runtime = added.flatMap((module) => module.runtimeDependencies);
     const dev = added.flatMap((module) => module.devDependencies);
+    const sparkPackages = new Set([
+        ...(0, tomlDocument_1.readTomlStringArray)(content, "project", "dependencies"),
+        ...(0, tomlDocument_1.readTomlStringArray)(content, "dependency-groups", "dev"),
+        ...runtime,
+        ...dev,
+    ].map(tomlDocument_1.dependencyName));
+    if (sparkPackages.has("pyspark") && sparkPackages.has("pyspark-client"))
+        throw new Error("PySpark Local and Spark Connect Client cannot share an environment. No project files were updated.");
     if (addedModuleIds.includes("mypy") &&
         [
             ...(0, tomlDocument_1.readTomlStringArray)(content, "project", "dependencies"),
@@ -157,6 +167,10 @@ async function updateGitignore(rootUri, options, io) {
     const uri = vscode.Uri.joinPath(rootUri, ".gitignore");
     let content = (await io.uriExists(uri)) ? await io.readText(uri) : "";
     const entries = [
+        [
+            (0, moduleGraph_1.hasModule)(options.modules, "smtp-email"),
+            [".env", ".env.*", "!.env.example"],
+        ],
         [(0, moduleGraph_1.hasModule)(options.modules, "ruff"), [".ruff_cache/"]],
         [
             (0, moduleGraph_1.hasModule)(options.modules, "pytest"),

@@ -112,3 +112,10 @@ PPC_TEMPLATE_DEFAULTS=1 also includes its default capabilities. Test CLIs must
 already exist. A missing Quarto CLI uses files only, without auto-installation.
 Run node tests/guide-examples.integration.js after the template scenarios to
 execute the examples and local package builds without uploads.
+
+## MS-02 integration checks
+
+Run npm run test:ms02 for the opt-in disposable-project checks of the new modules.
+This installs project dependencies using already installed manager tools.
+See [MS-02 validation and configuration](MS02_MODULES.md) for manager/WSL cases,
+the loopback Spark Connect server test and the limits of hosted-CI validation.

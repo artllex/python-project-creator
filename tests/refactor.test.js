@@ -162,7 +162,14 @@ test("module resource registry has unique IDs and valid dependencies", () => {
     }
   }
 
-  assert.doesNotThrow(() => resolveModuleDependencies(ids, modules));
+  assert.throws(() => resolveModuleDependencies(ids, modules), /not both/);
+  for (const excluded of ["pyspark-local", "spark-connect"])
+    assert.doesNotThrow(() =>
+      resolveModuleDependencies(
+        ids.filter((id) => id !== excluded),
+        modules,
+      ),
+    );
 });
 
 const {

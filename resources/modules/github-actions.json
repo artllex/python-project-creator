@@ -1,0 +1,12 @@
+{
+  "id": "github-actions",
+  "label": "GitHub Actions",
+  "description": "CI checks selected tools without a remote requirement.",
+  "category": "capability",
+  "runtimeDependencies": [],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

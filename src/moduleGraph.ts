@@ -35,6 +35,10 @@ export function resolveModuleDependencies(
     visit(id, []);
   }
 
+  if (resolved.has("pyspark-local") && resolved.has("spark-connect"))
+    throw new Error(
+      "Choose PySpark Local or Spark Connect Client, not both in one environment.",
+    );
   return modules.filter((module) => resolved.has(module.id));
 }
 

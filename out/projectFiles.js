@@ -36,6 +36,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.getPlannedProjectTarget = getPlannedProjectTarget;
 exports.assertProjectTargetAvailable = assertProjectTargetAvailable;
 exports.createProjectFiles = createProjectFiles;
+const moduleAssets_1 = require("./moduleAssets");
+const filePlan_1 = require("./filePlan");
 const node_crypto_1 = require("node:crypto");
 const vscode = __importStar(require("vscode"));
 const collections_1 = require("./collections");
@@ -107,6 +109,7 @@ async function writeProject(rootUri, options, target, resolvedPythonVersion, qua
         writes.push((0, workspaceFs_1.writeText)(vscode.Uri.joinPath(rootUri, "_quarto.yml"), (0, render_1.renderQuartoConfig)()), (0, workspaceFs_1.writeText)(vscode.Uri.joinPath(reportsUri, "index.qmd"), (0, render_1.renderQuartoReport)(options)));
     }
     await Promise.all(writes);
+    await (0, moduleAssets_1.writeModuleAssets)(rootUri, options, filePlan_1.workspaceAccess);
     await (0, projectDocumentation_1.createProjectDocumentation)(rootUri, options, options.actions.initializeGit || (0, moduleGraph_1.hasModule)(options.modules, "pre-commit"));
 }
 function validateRelativeFolder(folder) {

@@ -1,3 +1,4 @@
+import { ensureSparkRuntime } from "./javaRuntime";
 import * as vscode from "vscode";
 import { readText, writeText } from "./workspaceFs";
 import { mergeJsoncDefaults } from "./jsoncDocument";
@@ -42,6 +43,7 @@ export interface ProjectProvisionResult {
   runtime: PythonRuntime;
   quarto?: QuartoRuntime;
   git?: GitRuntime;
+  packagesInstalled: boolean;
 }
 
 export async function provisionProject(
@@ -88,6 +90,12 @@ export async function provisionProject(
     token,
   );
   if (manager === "conda") options.condaExecutable = managerExecutable;
+  options.javaHome = await ensureSparkRuntime(
+    options,
+    request.target,
+    output,
+    token,
+  );
   let quarto =
     policy.configureQuarto && manager !== "conda"
       ? await ensureQuartoAvailable(request.target, runtime, output, token)
@@ -158,7 +166,13 @@ export async function provisionProject(
   );
 
   report(progress, "Finishing…", 5);
-  return { target, runtime, quarto, git };
+  return {
+    target,
+    runtime,
+    quarto,
+    git,
+    packagesInstalled: options.actions.installPackages,
+  };
 }
 
 async function runModuleLifecycleActions(

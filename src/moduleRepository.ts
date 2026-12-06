@@ -10,6 +10,12 @@ const MODULE_SOURCE_FILES = [
   "jupyter.json",
   "quarto.json",
   "sqlalchemy.json",
+  "github-actions.json",
+  "pyspark-local.json",
+  "spark-connect.json",
+  "rest-api.json",
+  "http-client.json",
+  "smtp-email.json",
 ];
 
 const KNOWN_MODULE_IDS = new Set<ModuleId>([
@@ -20,6 +26,12 @@ const KNOWN_MODULE_IDS = new Set<ModuleId>([
   "jupyter",
   "quarto",
   "sqlalchemy",
+  "github-actions",
+  "pyspark-local",
+  "spark-connect",
+  "rest-api",
+  "http-client",
+  "smtp-email",
 ]);
 
 export async function loadModules(

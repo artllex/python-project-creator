@@ -1,0 +1,3 @@
+{
+  "src/{{packageName}}/spark_local.py": "import os\nimport sys\n\nfrom pyspark.sql import SparkSession\n\n\ndef main() -> None:\n    # Prevent an inherited remote endpoint from switching this local example.\n    if os.environ.get(\"SPARK_REMOTE\"):\n        raise RuntimeError(\n            \"Unset SPARK_REMOTE before running the local example\"\n        )\n    os.environ[\"PYSPARK_PYTHON\"] = sys.executable\n    spark = (\n        SparkSession.builder.master(\"local[*]\")\n        .appName(\"local-example\")\n        .getOrCreate()\n    )\n    try:\n        spark.range(5).show()\n    finally:\n        spark.stop()\n\n\nif __name__ == \"__main__\":\n    main()\n"
+}

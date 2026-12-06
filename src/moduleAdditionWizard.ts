@@ -50,7 +50,12 @@ export async function runModuleAdditionWizard(
 
   const installedIds = new Set(manifest.modules);
   const available = allModules
-    .filter((module) => !installedIds.has(module.id))
+    .filter(
+      (module) =>
+        !installedIds.has(module.id) &&
+        !(module.id === "pyspark-local" && installedIds.has("spark-connect")) &&
+        !(module.id === "spark-connect" && installedIds.has("pyspark-local")),
+    )
     .sort(compareModules);
   if (available.length === 0) {
     await vscode.window.showInformationMessage(

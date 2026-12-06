@@ -1,0 +1,19 @@
+{
+  "id": "rest-api",
+  "label": "REST API service",
+  "description": "FastAPI and uvicorn with a health endpoint.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "fastapi",
+    "uvicorn"
+  ],
+  "devDependencies": [
+    "httpx"
+  ],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [
+    "pytest"
+  ],
+  "requiresGit": false
+}

@@ -7,7 +7,13 @@ export type ModuleId =
   | "pre-commit"
   | "jupyter"
   | "quarto"
-  | "sqlalchemy";
+  | "sqlalchemy"
+  | "github-actions"
+  | "pyspark-local"
+  | "spark-connect"
+  | "rest-api"
+  | "http-client"
+  | "smtp-email";
 
 export type ToolingProfile = "quick" | "standard" | "strict" | "custom";
 
@@ -62,6 +68,7 @@ export interface ProjectOptions {
 }
 
 export interface ProjectEnvironmentContext {
+  javaHome?: string;
   condaExecutable?: string;
 }
 

@@ -105,7 +105,8 @@
     "test:manager": "npm run compile && node tests/manager.integration.js",
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.js\" \"tests/helpers/*.cjs\" \"scripts/*.cjs\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.js\" \"tests/helpers/*.cjs\" \"scripts/*.cjs\"",
-    "test:process-wsl": "npm run compile && node tests/process-wsl.integration.js"
+    "test:process-wsl": "npm run compile && node tests/process-wsl.integration.js",
+    "test:ms02": "npm run compile && node tests/ms02.integration.js"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

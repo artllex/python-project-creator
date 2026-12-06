@@ -1,3 +1,5 @@
+import { writeModuleAssets } from "./moduleAssets";
+import { workspaceAccess } from "./filePlan";
 import { randomUUID } from "node:crypto";
 
 import * as vscode from "vscode";
@@ -167,6 +169,7 @@ async function writeProject(
   }
 
   await Promise.all(writes);
+  await writeModuleAssets(rootUri, options, workspaceAccess);
   await createProjectDocumentation(
     rootUri,
     options,
