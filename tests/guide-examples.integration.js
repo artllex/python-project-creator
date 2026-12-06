@@ -46,7 +46,7 @@ const token = {
         await run(["-m", "twine", "check", "dist/*"]);
       } else {
         const guide = await fs.readFile(
-          path.join(base, "docs/guides", `template-${template}.md`),
+          path.join(base, "docs/guides/templates", `${template}.md`),
           "utf8",
         );
         const match = /Create src\/[^:]+:\n\n([\s\S]*?)\n\nRun/.exec(

@@ -21,4 +21,4 @@ After installing the project, check its package:
 
 Minimal declares no runtime dependencies. Add a library with your selected
 manager or run Python Project Creator: Add Modules to Current Project.
-See project-creator.md and your manager guide before changing dependencies.
+See ../project/creator.md and your manager guide before changing dependencies.

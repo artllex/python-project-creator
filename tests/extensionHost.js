@@ -107,7 +107,11 @@ exports.run = async function () {
       );
       assert.ok(
         await fs.readFile(
-          path.join(generated.projectPath, "docs/guides", manager + ".md"),
+          path.join(
+            generated.projectPath,
+            "docs/guides/environment",
+            manager + ".md",
+          ),
           "utf8",
         ),
       );

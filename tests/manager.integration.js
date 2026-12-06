@@ -341,7 +341,7 @@ const output = {
   );
   const managerGuideFile = path.join(
     base,
-    "docs/guides/" + matrixManager + ".md",
+    "docs/guides/environment/" + matrixManager + ".md",
   );
   await fs.appendFile(managerGuideFile, "\nUser guide note: preserve this.\n");
   if (matrixManager === "conda")
@@ -432,7 +432,12 @@ const output = {
     hatch: "hatch",
     conda: "conda",
   }[matrixManager];
-  assert.ok(await read("docs/guides/" + guideName + ".md"));
+  assert.ok(
+    await read(
+      "docs/guides/" +
+        require("../out/guideContent").guidePaths[guideName + ".md"],
+    ),
+  );
   const { runTarget, projectPath } = require("../out/tooling");
   await runTarget(
     initial.target,
@@ -477,7 +482,7 @@ const output = {
         output,
         token,
       );
-    assert.ok(await read("docs/guides/template-" + domainTemplate + ".md"));
+    assert.ok(await read("docs/guides/templates/" + domainTemplate + ".md"));
   }
   await fs.writeFile(
     path.join(

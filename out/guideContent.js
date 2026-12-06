@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.guidePaths = void 0;
 exports.guideIdsForProject = guideIdsForProject;
 exports.guideDescriptor = guideDescriptor;
 exports.renderGuideIndex = renderGuideIndex;
@@ -178,16 +179,57 @@ function guideIdsForProject(moduleIds, includeGit, manager = "poetry", provider 
         ...MODULE_GUIDE_ORDER.filter((id) => selected.has(id)),
     ];
 }
+exports.guidePaths = {
+    "project-creator.md": "project/creator.md",
+    "vscode.md": "project/vscode.md",
+    "git.md": "project/git.md",
+    "python.md": "environment/python.md",
+    "uv-python.md": "environment/uv-python.md",
+    "uv.md": "environment/uv.md",
+    "poetry.md": "environment/poetry.md",
+    "pdm.md": "environment/pdm.md",
+    "hatch.md": "environment/hatch.md",
+    "conda.md": "environment/conda.md",
+    "template-minimal.md": "templates/minimal.md",
+    "template-data-science.md": "templates/data-science.md",
+    "template-machine-learning.md": "templates/machine-learning.md",
+    "template-bayesian-marketing.md": "templates/bayesian-marketing.md",
+    "template-package.md": "templates/package.md",
+    "ruff.md": "development/ruff.md",
+    "pytest.md": "development/pytest.md",
+    "mypy.md": "development/mypy.md",
+    "pre-commit.md": "development/pre-commit.md",
+    "jupyter.md": "capabilities/jupyter.md",
+    "quarto.md": "capabilities/quarto.md",
+    "sqlalchemy.md": "capabilities/sqlalchemy.md",
+};
 function guideDescriptor(id) {
-    return GUIDE_DESCRIPTORS[id];
+    const guide = GUIDE_DESCRIPTORS[id];
+    return { ...guide, fileName: exports.guidePaths[guide.fileName] };
 }
 function renderGuideIndex(projectName, guideIds) {
-    const links = guideIds
-        .map((id) => {
-        const guide = guideDescriptor(id);
-        return `- [${guide.title}](./${guide.fileName}) — ${guide.summary}`;
+    const categories = {
+        project: "Project",
+        environment: "Environment",
+        templates: "Templates",
+        development: "Development",
+        capabilities: "Capabilities",
+    };
+    const links = Object.entries(categories)
+        .flatMap(([folder, title]) => {
+        const guides = guideIds
+            .map(guideDescriptor)
+            .filter((guide) => guide.fileName.startsWith(folder + "/"));
+        return guides.length
+            ? [
+                `## ${title}\n\n` +
+                    guides
+                        .map((guide) => `- [${guide.title}](./${guide.fileName}) � ${guide.summary}`)
+                        .join("\n"),
+            ]
+            : [];
     })
-        .join("\n");
+        .join("\n\n");
     return `# Project guides
 
 Quick-reference documentation generated for **${projectName}**.

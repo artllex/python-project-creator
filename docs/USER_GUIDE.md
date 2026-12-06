@@ -128,3 +128,11 @@ The Project manager question is skipped; the Conda option explains both roles.
 
 Tool installation mode is configured in Extension Settings or through
 Python Project Creator: Configure Tool Installation. See [the installation guide](guides/tool-installation.md).
+
+## Guide categories
+
+Only docs/guides/README.md stays at the guide root. Selected guides are grouped
+under project, environment, templates, development and capabilities. Empty
+categories are not generated. Add Modules migrates recognized flat guides and
+repairs index links while preserving their notes. Conflicting old/new copies
+stop the update before writes. Unknown user files are left untouched.

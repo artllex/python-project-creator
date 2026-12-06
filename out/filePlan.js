@@ -37,6 +37,12 @@ exports.ProjectFilePlan = exports.workspaceAccess = void 0;
 const vscode = __importStar(require("vscode"));
 const workspaceFs_1 = require("./workspaceFs");
 exports.workspaceAccess = {
+    deleteFile: async (uri) => {
+        await vscode.workspace.fs.delete(uri, {
+            recursive: false,
+            useTrash: false,
+        });
+    },
     readText: workspaceFs_1.readText,
     writeText: workspaceFs_1.writeText,
     uriExists: workspaceFs_1.uriExists,
@@ -70,13 +76,20 @@ class ProjectFilePlan {
     }
     async readText(uri) {
         const file = await this.snapshot(uri);
+        if (file.deleted)
+            throw new Error(`Missing project file: ${uri.toString()}`);
         const text = file.after ?? file.before;
         if (text === undefined)
             throw new Error(`Missing project file: ${uri.toString()}`);
         return text;
     }
     async writeText(uri, content) {
-        (await this.snapshot(uri)).after = content;
+        const file = await this.snapshot(uri);
+        file.after = content;
+        file.deleted = false;
+    }
+    async deleteFile(uri) {
+        (await this.snapshot(uri)).deleted = true;
     }
     async createDirectory(uri) {
         this.directories.set(uri.toString(), uri);
@@ -86,6 +99,8 @@ class ProjectFilePlan {
     }
     async stat(uri) {
         const file = this.files.get(uri.toString());
+        if (file?.deleted)
+            return undefined;
         const type = this.directories.has(uri.toString())
             ? 2
             : file?.after !== undefined
@@ -109,12 +124,19 @@ class ProjectFilePlan {
             for (const directory of this.directories.values())
                 await vscode.workspace.fs.createDirectory(directory);
             for (const file of files) {
-                if (file.after === undefined || file.after === file.before)
+                if (!file.deleted &&
+                    (file.after === undefined || file.after === file.before))
                     continue;
                 await assertUnchanged(file);
                 // Include this write in rollback even if a provider fails after partially writing it.
                 applied.push(file);
-                await (0, workspaceFs_1.writeText)(file.uri, file.after);
+                if (file.deleted)
+                    await vscode.workspace.fs.delete(file.uri, {
+                        recursive: false,
+                        useTrash: false,
+                    });
+                else
+                    await (0, workspaceFs_1.writeText)(file.uri, file.after);
             }
         }
         catch (error) {
@@ -124,7 +146,7 @@ class ProjectFilePlan {
                     const current = await optionalText(file.uri);
                     if (current === file.before)
                         continue;
-                    if (current !== file.after) {
+                    if (current !== (file.deleted ? undefined : file.after)) {
                         failures.push(file.uri.toString());
                         continue;
                     }

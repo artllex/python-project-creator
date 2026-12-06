@@ -37,7 +37,7 @@ test("template guides are generated, indexed once and preserve manual edits duri
       const target = await createProjectFiles(options, "3.11.15");
       const guide = path.join(
         target.projectPath,
-        "docs/guides/template-" + template.id + ".md",
+        "docs/guides/templates/" + template.id + ".md",
       );
       await fs.appendFile(guide, "\nManual template note.\n");
       const manifest = parseManifest(
@@ -65,7 +65,7 @@ test("template guides are generated, indexed once and preserve manual edits duri
         "utf8",
       );
       assert.equal(
-        index.split("](./template-" + template.id + ".md)").length - 1,
+        index.split("](./templates/" + template.id + ".md)").length - 1,
         1,
       );
       assert.match(

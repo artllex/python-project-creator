@@ -1,7 +1,7 @@
 # Machine Learning
 
 This template extends Data Science with scikit-learn, XGBoost, LightGBM,
-CatBoost, Optuna, SHAP and PyCaret. See template-data-science.md for data layout.
+CatBoost, Optuna, SHAP and PyCaret. See data-science.md for data layout.
 Python 3.11 is the template recommendation; check package compatibility before
 choosing another minor version. A model or training pipeline is not generated.
 

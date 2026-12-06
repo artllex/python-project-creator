@@ -74,3 +74,13 @@ Logi: stability-*-defaults-final.json i stability-*-defaults-final.log.
 Źródła rozpoznania zależności ML:
 - https://pypi.org/pypi/pycaret/json
 - https://github.com/scikit-learn/sklearn-pypi-package
+
+## Manual GUI observation — 6 December 2026
+
+Użytkownik utworzył Minimal z uv/uv i profilem Standard w Windows.
+Python 3.11.15, uv lock --check, pytest (1 passed), Ruff lint i format check
+(13 files) przeszły. Przy pierwszym otwarciu wystąpił dymek o interpreterze.
+Log Python potwierdził następnie aktywne .venv/Scripts/python.exe i 3.11.15.
+Po Developer: Reload Window użytkownik potwierdził brak ponownego dymka.
+To wskazówka dotycząca startu/wykrywania środowiska, nie dowód usunięcia przyczyny.
+Pełna walidacja Add Modules w GUI i wyjaśnienie ostrzeżenia pozostają otwarte.

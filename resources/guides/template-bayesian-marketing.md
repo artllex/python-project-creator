@@ -1,7 +1,7 @@
 # Bayesian Marketing
 
 This template extends Data Science with PyMC, pymc-marketing and ArviZ.
-See template-data-science.md for data management. No fitted marketing model
+See data-science.md for data management. No fitted marketing model
 or project-specific priors are generated.
 
 ## First sampling check

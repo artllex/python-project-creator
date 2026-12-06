@@ -12,9 +12,16 @@ export interface WorkspaceAccess {
   writeText(uri: vscode.Uri, content: string): Promise<void>;
   uriExists(uri: vscode.Uri): Promise<boolean>;
   createDirectory(uri: vscode.Uri): Promise<void>;
+  deleteFile(uri: vscode.Uri): Promise<void>;
   stat(uri: vscode.Uri): Promise<vscode.FileStat | undefined>;
 }
 export const workspaceAccess: WorkspaceAccess = {
+  deleteFile: async (uri) => {
+    await vscode.workspace.fs.delete(uri, {
+      recursive: false,
+      useTrash: false,
+    });
+  },
   readText,
   writeText,
   uriExists,
@@ -27,6 +34,7 @@ interface FileChange {
   uri: vscode.Uri;
   before: string | undefined;
   after?: string;
+  deleted?: boolean;
 }
 
 async function optionalText(uri: vscode.Uri): Promise<string | undefined> {
@@ -53,13 +61,20 @@ export class ProjectFilePlan implements WorkspaceAccess {
   }
   async readText(uri: vscode.Uri): Promise<string> {
     const file = await this.snapshot(uri);
+    if (file.deleted)
+      throw new Error(`Missing project file: ${uri.toString()}`);
     const text = file.after ?? file.before;
     if (text === undefined)
       throw new Error(`Missing project file: ${uri.toString()}`);
     return text;
   }
   async writeText(uri: vscode.Uri, content: string): Promise<void> {
-    (await this.snapshot(uri)).after = content;
+    const file = await this.snapshot(uri);
+    file.after = content;
+    file.deleted = false;
+  }
+  async deleteFile(uri: vscode.Uri): Promise<void> {
+    (await this.snapshot(uri)).deleted = true;
   }
   async createDirectory(uri: vscode.Uri): Promise<void> {
     this.directories.set(uri.toString(), uri);
@@ -69,6 +84,7 @@ export class ProjectFilePlan implements WorkspaceAccess {
   }
   async stat(uri: vscode.Uri): Promise<vscode.FileStat | undefined> {
     const file = this.files.get(uri.toString());
+    if (file?.deleted) return undefined;
     const type = this.directories.has(uri.toString())
       ? 2
       : file?.after !== undefined
@@ -93,11 +109,20 @@ export class ProjectFilePlan implements WorkspaceAccess {
       for (const directory of this.directories.values())
         await vscode.workspace.fs.createDirectory(directory);
       for (const file of files) {
-        if (file.after === undefined || file.after === file.before) continue;
+        if (
+          !file.deleted &&
+          (file.after === undefined || file.after === file.before)
+        )
+          continue;
         await assertUnchanged(file);
         // Include this write in rollback even if a provider fails after partially writing it.
         applied.push(file);
-        await writeText(file.uri, file.after);
+        if (file.deleted)
+          await vscode.workspace.fs.delete(file.uri, {
+            recursive: false,
+            useTrash: false,
+          });
+        else await writeText(file.uri, file.after!);
       }
     } catch (error) {
       const failures: string[] = [];
@@ -105,7 +130,7 @@ export class ProjectFilePlan implements WorkspaceAccess {
         try {
           const current = await optionalText(file.uri);
           if (current === file.before) continue;
-          if (current !== file.after) {
+          if (current !== (file.deleted ? undefined : file.after)) {
             failures.push(file.uri.toString());
             continue;
           }

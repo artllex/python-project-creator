@@ -345,7 +345,7 @@ test("generate then add all remaining modules; preserve user changes, reject mal
       "docs/guides/README.md",
       "# My manual guide index\n\nKeep these notes.\n",
     );
-    await write("docs/guides/poetry.md", "# My Poetry notes\n");
+    await write("docs/guides/environment/poetry.md", "# My Poetry notes\n");
     await fs.mkdir(path.join(base, "tests"), { recursive: true });
     await write("tests/test_smoke.py", "# My custom smoke test\n");
     await write("README.md", "# My hand-written README\n");
@@ -402,7 +402,10 @@ test("generate then add all remaining modules; preserve user changes, reject mal
     );
     assert.match(await read("docs/guides/README.md"), /Keep these notes/);
     assert.match(await read("docs/guides/README.md"), /quarto.md/);
-    assert.equal(await read("docs/guides/poetry.md"), "# My Poetry notes\n");
+    assert.equal(
+      await read("docs/guides/environment/poetry.md"),
+      "# My Poetry notes\n",
+    );
     assert.equal(await read("tests/test_smoke.py"), "# My custom smoke test\n");
     assert.match(await read("README.md"), /My hand-written README/);
     const toml = await read("pyproject.toml");
@@ -427,8 +430,8 @@ test("generate then add all remaining modules; preserve user changes, reject mal
       "reports/index.qmd",
       ".pre-commit-config.yaml",
       "tests/test_smoke.py",
-      "docs/guides/quarto.md",
-      "docs/guides/pre-commit.md",
+      "docs/guides/capabilities/quarto.md",
+      "docs/guides/development/pre-commit.md",
     ])
       assert.ok(await read(file));
     await updateGeneratedProject(
@@ -752,10 +755,13 @@ test("uv selection generates uv metadata, guide and hooks and survives module up
       await read("pyproject.toml"),
       /tool.poetry|poetry-core/,
     );
-    assert.match(await read("docs/guides/uv.md"), /uv sync/);
-    await assert.rejects(fs.stat(path.join(base, "docs/guides/poetry.md")), {
-      code: "ENOENT",
-    });
+    assert.match(await read("docs/guides/environment/uv.md"), /uv sync/);
+    await assert.rejects(
+      fs.stat(path.join(base, "docs/guides/environment/poetry.md")),
+      {
+        code: "ENOENT",
+      },
+    );
     const expanded = {
       ...options,
       modules: resolveModuleDependencies(["pre-commit", "pytest"], modules),
@@ -772,7 +778,10 @@ test("uv selection generates uv metadata, guide and hooks and survives module up
       await read(".pre-commit-config.yaml"),
       /entry: \.venv\/Scripts\/python\.exe -s -m ruff/,
     );
-    assert.match(await read("docs/guides/pytest.md"), /uv run pytest/);
+    assert.match(
+      await read("docs/guides/development/pytest.md"),
+      /uv run pytest/,
+    );
     assert.equal(
       parseManifest(await read(".python-project-creator.json")).projectManager,
       "uv",
