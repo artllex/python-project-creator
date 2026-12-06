@@ -12,13 +12,13 @@ const {
   sample,
 } = require("./helpers/managerHarness.cjs")();
 
-test("VS Code uses portable executable paths and receives the selected Conda executable", () => {
+test("Windows defers startup selection and retains the selected Conda executable", () => {
   const options = { modules: [], projectManager: "pdm" };
   assert.equal(
     JSON.parse(renderVscodeSettings({ kind: "windows" }, options))[
       "python.defaultInterpreterPath"
     ],
-    "${workspaceFolder}/.venv/Scripts/python.exe",
+    undefined,
   );
   assert.equal(
     JSON.parse(

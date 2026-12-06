@@ -42,9 +42,14 @@ const platform_1 = require("./platform");
 const projectAdoption_1 = require("./projectAdoption");
 const workspaceFs_1 = require("./workspaceFs");
 function registerProjectInterpreterSelection(context, output) {
+    selectionState = context.workspaceState;
     context.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => useProjectInterpreter(output)));
+    if (vscode.extensions.onDidChange)
+        context.subscriptions.push(vscode.extensions.onDidChange(() => useProjectInterpreter(output)));
     void useProjectInterpreter(output);
 }
+let selectionState;
+const legacyAssignments = new Map();
 let automaticSelection;
 function useProjectInterpreter(output, force = false) {
     if (!vscode.workspace.isTrusted)
@@ -93,13 +98,6 @@ async function selectProjectInterpreter(output, force = false) {
                         ? node_path_1.win32.dirname(executable)
                         : managedFolder)
                         .toLowerCase();
-            if (!force &&
-                active &&
-                !isManagedFolder &&
-                node_path_1.win32.normalize(active).toLowerCase() !==
-                    node_path_1.win32.normalize(executable).toLowerCase() &&
-                (await (0, workspaceFs_1.uriExists)(vscode.Uri.file(active))))
-                continue;
             const environmentsExtension = vscode.extensions.getExtension("ms-python.vscode-python-envs");
             if (environmentsExtension) {
                 const environments = await environmentsExtension.activate();
@@ -116,22 +114,67 @@ async function selectProjectInterpreter(output, force = false) {
                         throw new Error(environment?.error ??
                             "Python Environments could not resolve the project interpreter.");
                     const current = await environments.getEnvironment(folder.uri);
+                    const ownershipKey = "pythonProjectCreator.environment." + folder.uri.toString();
+                    const lastAssigned = selectionState?.get(ownershipKey);
+                    const configured = vscode.workspace
+                        .getConfiguration?.("python", folder.uri)
+                        .inspect?.("defaultInterpreterPath");
+                    const explicit = configured?.workspaceFolderValue ?? configured?.workspaceValue;
+                    const manualPath = explicit &&
+                        ![
+                            "${workspaceFolder}/.venv",
+                            "${workspaceFolder}/.venv/Scripts/python.exe",
+                            "${workspaceFolder}/.conda",
+                            "${workspaceFolder}/.conda/python.exe",
+                        ].includes(explicit);
+                    if (!force &&
+                        (manualPath ||
+                            (lastAssigned &&
+                                current &&
+                                current.envId.id !== lastAssigned &&
+                                current.envId.id !== environment.envId.id)))
+                        continue;
                     if (current?.envId.id !== environment.envId.id || force) {
                         await environments.setEnvironment(folder.uri, environment);
                     }
                     const selected = await environments.getEnvironment(folder.uri);
                     if (selected?.envId.id !== environment.envId.id)
                         throw new Error("Python Environments did not confirm the project environment assignment.");
+                    await selectionState?.update(ownershipKey, environment.envId.id);
                     output.appendLine(`Confirmed project environment through Python Environments: ${executable}`);
                     continue;
                 }
             }
+            const legacyKey = "pythonProjectCreator.legacyEnvironment." + folder.uri.toString();
+            const previousLegacy = selectionState?.get(legacyKey) ??
+                legacyAssignments.get(legacyKey);
+            const settings = vscode.workspace
+                .getConfiguration?.("python", folder.uri)
+                .inspect?.("defaultInterpreterPath");
+            const explicitPath = settings?.workspaceFolderValue ?? settings?.workspaceValue;
+            const manualExplicitPath = explicitPath &&
+                !explicitPath.startsWith("${workspaceFolder}/.venv") &&
+                !explicitPath.startsWith("${workspaceFolder}/.conda") &&
+                node_path_1.win32.normalize(explicitPath).toLowerCase() !==
+                    node_path_1.win32.normalize(executable).toLowerCase();
+            if (!force && manualExplicitPath)
+                continue;
+            if (!force &&
+                previousLegacy &&
+                active &&
+                !isManagedFolder &&
+                node_path_1.win32.normalize(active).toLowerCase() !==
+                    node_path_1.win32.normalize(executable).toLowerCase() &&
+                (await (0, workspaceFs_1.uriExists)(vscode.Uri.file(active))))
+                continue;
             if (api.environments.resolveEnvironment &&
                 !(await api.environments.resolveEnvironment(executable))) {
                 output.appendLine(`Project interpreter could not be resolved: ${executable}`);
                 continue;
             }
             await api.environments.updateActiveEnvironmentPath(executable, folder.uri);
+            legacyAssignments.set(legacyKey, executable);
+            await selectionState?.update(legacyKey, executable);
             output.appendLine(`Selected project interpreter: ${executable}`);
         }
         catch (error) {

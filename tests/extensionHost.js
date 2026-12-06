@@ -101,7 +101,7 @@ exports.run = async function () {
         ),
       );
       assert.ok(
-        settings["python.defaultInterpreterPath"].includes(
+        settings["ruff.interpreter"][0].includes(
           manager === "conda" ? ".conda" : ".venv",
         ),
       );

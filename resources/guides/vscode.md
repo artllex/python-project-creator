@@ -39,3 +39,12 @@ stored in `.vscode/extensions.json`.
 ```
 
 Then reload the VS Code window if the interpreter is not detected immediately.
+
+## Interpreter assignment at startup
+
+On Windows, the creator assigns the project interpreter through the active Python
+environment API after trust is granted. It avoids an early defaultInterpreterPath
+setting that can trigger an invalid-interpreter notification before discovery
+finishes. Use Python Project Creator: Use Project Interpreter to explicitly return
+to the project environment after choosing a different interpreter. A project
+opened without the creator may require Python: Select Interpreter once.

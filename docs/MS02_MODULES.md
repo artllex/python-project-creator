@@ -193,3 +193,25 @@ development dependency; no runtime dependency or VS Code minimum was added.
 That automated profile has trust disabled only inside the disposable test
 profile; it does not exercise the trust dialog or change normal user settings.
 The next manual Restricted-to-Trusted run remains the final GUI confirmation.
+
+## Reproduced trust-popup fix
+
+Earlier fresh-profile checks were insufficient: Python's environment experiment
+was off by default even though its separate API could be invoked. A native UI
+test now explicitly enables python.useEnvironmentsExtension and starts untrusted.
+It grants trust through the actual button and watches the notification text.
+No manual Use Project Interpreter command is executed during this test.
+
+The positive control reproduced the invalid-interpreter toast with the generated
+python.defaultInterpreterPath. Removing that startup path prevented the warning,
+but initially exposed an incorrect fallback to global Python. Windows generation
+now omits that early path: the creator assigns and verifies the project through
+the owning backend after extension registration becomes available. The assigned
+environment ID is retained to preserve later manual choices. WSL keeps its
+portable interpreter setting, since its selection is handled by the remote host.
+Explicit unrelated manual interpreter configuration is not deleted or replaced.
+
+The real positive control observed the toast; the fixed run did not, and selected
+the project .venv rather than global Python. Temporary info-level discovery
+messages may still appear while detection is in progress; these are not the
+invalid-interpreter warning. Trust remains enabled during these GUI checks.

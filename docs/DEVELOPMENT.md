@@ -119,3 +119,17 @@ Run npm run test:ms02 for the opt-in disposable-project checks of the new module
 This installs project dependencies using already installed manager tools.
 See [MS-02 validation and configuration](MS02_MODULES.md) for manager/WSL cases,
 the loopback Spark Connect server test and the limits of hosted-CI validation.
+
+## Native trust transition regression
+
+On Windows with Python and Python Environments installed, run:
+
+powershell -File tests/run-trust-ui.ps1 -ProjectPath "PATH_TO_GENERATED_PROJECT"
+
+The test uses a fresh isolated profile, explicitly enables Python Environments,
+keeps trust enabled, clicks the real Trust button and watches for the invalid
+interpreter toast through Windows UI Automation. It verifies the project .venv
+after startup without manually invoking Use Project Interpreter. Each run uses
+a separate profile; normal user trust settings are not edited. The test briefly
+shows its own window. -ExpectInvalidToast is a positive control for an old
+project with the early generated defaultInterpreterPath still present.
