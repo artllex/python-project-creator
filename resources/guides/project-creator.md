@@ -61,3 +61,10 @@ SMTP are optional modules. Their guides are grouped in capabilities/. Choose
 only one Spark variant. REST includes pytest for its generated health test.
 CI files require GitHub hosting only when you want to execute them. Spark Connect
 requires an existing server; SMTP sends only through an explicit function call.
+
+## Capability selection
+
+Each new project starts with all optional capabilities unchecked, regardless of
+the previous selection or template suggestions. The list is grouped into
+Notebooks and reports, Data access, Spark processing, APIs and communication,
+and Automation. Required module dependencies are still added automatically.

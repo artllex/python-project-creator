@@ -145,11 +145,7 @@ export async function runProjectWizard(
     return undefined;
   }
 
-  const capabilityIds = await chooseCapabilityModules(
-    modules,
-    template,
-    last.templateId === template.id ? last.capabilityModuleIds : undefined,
-  );
+  const capabilityIds = await chooseCapabilityModules(modules);
   if (!capabilityIds) {
     return undefined;
   }
@@ -215,7 +211,6 @@ export async function runProjectWizard(
       profile,
       customDevelopmentModuleIds:
         profile === "custom" ? developmentIds : last.customDevelopmentModuleIds,
-      capabilityModuleIds: capabilityIds,
       initializeGit: actions.initializeGit,
       installPackages: actions.installPackages,
       openInVscode: actions.openInVscode,
@@ -250,7 +245,7 @@ async function chooseTemplate(
     detail:
       `${template.description}\n` +
       `Runtime packages: ${displayList(template.runtimeDependencies)}\n` +
-      `Default capabilities: ${displayList(template.defaultModules)}`,
+      `Suggested capabilities: ${displayList(template.defaultModules)}`,
     template,
   }));
 
@@ -318,28 +313,37 @@ async function chooseActions(
 
 async function chooseCapabilityModules(
   modules: ProjectModuleDefinition[],
-  template: TemplateDefinition,
-  lastIds: ModuleId[] | undefined,
 ): Promise<ModuleId[] | undefined> {
-  const defaults = new Set(lastIds ?? template.defaultModules);
-  const items: ModuleQuickPickItem[] = modules
-    .filter((module) => module.category === "capability")
-    .map((module) => ({
-      label: module.label,
-      detail: module.description,
-      picked: defaults.has(module.id),
-      module,
-    }));
-
+  const groups: Array<[string, ModuleId[]]> = [
+    ["Notebooks and reports", ["jupyter", "quarto"]],
+    ["Data access", ["sqlalchemy"]],
+    ["Spark processing", ["pyspark-local", "spark-connect"]],
+    ["APIs and communication", ["rest-api", "http-client", "smtp-email"]],
+    ["Automation", ["github-actions"]],
+  ];
+  const items: vscode.QuickPickItem[] = [];
+  for (const [label, ids] of groups) {
+    const members = ids.flatMap((id) => modules.filter((m) => m.id === id));
+    if (!members.length) continue;
+    items.push({ label, kind: vscode.QuickPickItemKind.Separator });
+    for (const module of members)
+      items.push({
+        label: module.label,
+        detail: module.description,
+        picked: false,
+        module,
+      } as ModuleQuickPickItem);
+  }
   const selected = await vscode.window.showQuickPick(items, {
     title: "Python Project Creator — Step 7: Project capabilities",
-    placeHolder: "Select optional project capabilities",
+    placeHolder:
+      "Select optional project capabilities (none selected by default)",
     canPickMany: true,
     ignoreFocusOut: true,
   });
-  return (selected as ModuleQuickPickItem[] | undefined)?.map(
-    (item: ModuleQuickPickItem) => item.module.id,
-  );
+  return (selected as ModuleQuickPickItem[] | undefined)
+    ?.filter((item) => item.module)
+    .map((item) => item.module.id);
 }
 
 async function chooseProfile(

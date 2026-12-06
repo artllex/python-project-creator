@@ -116,7 +116,7 @@ async function runProjectWizard(context, templates, modules) {
     if (!initialActions) {
         return undefined;
     }
-    const capabilityIds = await chooseCapabilityModules(modules, template, last.templateId === template.id ? last.capabilityModuleIds : undefined);
+    const capabilityIds = await chooseCapabilityModules(modules);
     if (!capabilityIds) {
         return undefined;
     }
@@ -167,7 +167,6 @@ async function runProjectWizard(context, templates, modules) {
             pythonVersion,
             profile,
             customDevelopmentModuleIds: profile === "custom" ? developmentIds : last.customDevelopmentModuleIds,
-            capabilityModuleIds: capabilityIds,
             initializeGit: actions.initializeGit,
             installPackages: actions.installPackages,
             openInVscode: actions.openInVscode,
@@ -192,7 +191,7 @@ async function chooseTemplate(templates, lastTemplateId) {
         description: template.id === lastTemplateId ? "$(history) Last used" : undefined,
         detail: `${template.description}\n` +
             `Runtime packages: ${displayList(template.runtimeDependencies)}\n` +
-            `Default capabilities: ${displayList(template.defaultModules)}`,
+            `Suggested capabilities: ${displayList(template.defaultModules)}`,
         template,
     }));
     items.sort((left, right) => {
@@ -248,23 +247,37 @@ async function chooseActions(last) {
         openInVscode: selectedActions.has("openInVscode"),
     };
 }
-async function chooseCapabilityModules(modules, template, lastIds) {
-    const defaults = new Set(lastIds ?? template.defaultModules);
-    const items = modules
-        .filter((module) => module.category === "capability")
-        .map((module) => ({
-        label: module.label,
-        detail: module.description,
-        picked: defaults.has(module.id),
-        module,
-    }));
+async function chooseCapabilityModules(modules) {
+    const groups = [
+        ["Notebooks and reports", ["jupyter", "quarto"]],
+        ["Data access", ["sqlalchemy"]],
+        ["Spark processing", ["pyspark-local", "spark-connect"]],
+        ["APIs and communication", ["rest-api", "http-client", "smtp-email"]],
+        ["Automation", ["github-actions"]],
+    ];
+    const items = [];
+    for (const [label, ids] of groups) {
+        const members = ids.flatMap((id) => modules.filter((m) => m.id === id));
+        if (!members.length)
+            continue;
+        items.push({ label, kind: vscode.QuickPickItemKind.Separator });
+        for (const module of members)
+            items.push({
+                label: module.label,
+                detail: module.description,
+                picked: false,
+                module,
+            });
+    }
     const selected = await vscode.window.showQuickPick(items, {
         title: "Python Project Creator — Step 7: Project capabilities",
-        placeHolder: "Select optional project capabilities",
+        placeHolder: "Select optional project capabilities (none selected by default)",
         canPickMany: true,
         ignoreFocusOut: true,
     });
-    return selected?.map((item) => item.module.id);
+    return selected
+        ?.filter((item) => item.module)
+        .map((item) => item.module.id);
 }
 async function chooseProfile(lastProfile) {
     const definitions = [

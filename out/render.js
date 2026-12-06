@@ -219,7 +219,12 @@ function renderVscodeSettings(target, options, quarto) {
         ? "${workspaceFolder}/.conda"
         : "${workspaceFolder}/.venv";
     const settings = {
-        "python.defaultInterpreterPath": interpreterPath,
+        "python.defaultInterpreterPath": interpreterPath +
+            (target.kind === "wsl"
+                ? "/bin/python"
+                : options.projectManager === "conda"
+                    ? "/python.exe"
+                    : "/Scripts/python.exe"),
         "python-envs.workspaceSearchPaths": [
             options.projectManager === "conda" ? "./.conda" : "./.venv",
         ],

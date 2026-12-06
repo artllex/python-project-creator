@@ -139,3 +139,35 @@ remain in place. The extension version stays 0.8.1 for this private review build
 MS-02 implementation does not publish or tag a v0.9 release. Full release-wide
 GUI checks remain in MS-04. External SSH and cloud/Databricks integration remain
 in MS-10; the generic Spark Connect client is shared with that future work.
+
+## GUI trust transition follow-up
+
+Manual tests exposed an interpreter-selection gap after granting Workspace Trust.
+The extension can activate in Restricted Mode in a Development Host; the old
+one-shot selection returned early and did not listen for trust being granted.
+Selection now also runs on onDidGrantWorkspaceTrust, resolves the managed
+interpreter before assigning it and preserves unrelated manual selections.
+This transition has a regression test; absence of the initial Python notification
+still requires the user's next Restricted-to-Trusted GUI run. Trust checks stay
+enabled. The API/HTTP/SMTP project and pre-commit passed manual tests; Spark Local
+printed 0–4, with Windows Hadoop/process teardown warnings remaining separate.
+
+## Native Windows Spark lifecycle follow-up
+
+CMD tracing isolated the startup path warning to find-spark-home.cmd using
+PYSPARK_PYTHON without quotes. Setting SPARK_HOME alone did not fix that branch.
+The standalone Windows example now prepends the current interpreter directory
+to PATH and uses python.exe for the CMD launcher; SparkConf retains the full
+worker executable. The environment is changed only in this Python process.
+
+PySpark registers an asynchronous taskkill callback at exit. An earlier atexit
+handler now waits for the owned gateway process after that callback launches,
+avoiding the Python-exit/process-tree race. It neither patches site-packages nor
+suppresses taskkill output; a cleanup timeout remains an error. This uses the
+Spark 4.x gateway launcher and explicit SparkContext constructor for a single
+standalone session. Do not copy it unchanged into embedded/multi-session apps.
+
+Real Windows tests in a path containing spaces produced rows 0–4 and executed
+Python workers, without the path error or ERROR process-termination messages.
+Hadoop native/winutils and incubator-module warnings remain visible. Successful
+termination can print SUCCESS lines, consistent with PySpark's own cleanup.

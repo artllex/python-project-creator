@@ -4,7 +4,8 @@
   "description": "Run Spark on this machine; requires compatible Java.",
   "category": "capability",
   "runtimeDependencies": [
-    "pyspark[sql]>=4,<5"
+    "pyspark[sql]>=4,<5",
+    "pandas>=2.2,<3"
   ],
   "devDependencies": [],
   "folders": [],

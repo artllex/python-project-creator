@@ -12,13 +12,13 @@ const {
   sample,
 } = require("./helpers/managerHarness.cjs")();
 
-test("VS Code uses portable environment folders and receives the selected Conda executable", () => {
+test("VS Code uses portable executable paths and receives the selected Conda executable", () => {
   const options = { modules: [], projectManager: "pdm" };
   assert.equal(
     JSON.parse(renderVscodeSettings({ kind: "windows" }, options))[
       "python.defaultInterpreterPath"
     ],
-    "${workspaceFolder}/.venv",
+    "${workspaceFolder}/.venv/Scripts/python.exe",
   );
   assert.equal(
     JSON.parse(
@@ -70,6 +70,10 @@ test("project interpreter selection repairs missing choice and preserves valid m
     mockVscode.workspace.workspaceFolders = [{ uri: Uri.file(root) }];
     await useProjectInterpreter(output);
     assert.equal(selected.length, 1);
+    active = path.join(root, ".venv");
+    await useProjectInterpreter(output);
+    assert.equal(selected.length, 2);
+    selected.pop();
     const manual = path.join(root, "manual.exe");
     await fs.writeFile(manual, "");
     active = manual;
@@ -77,6 +81,46 @@ test("project interpreter selection repairs missing choice and preserves valid m
     assert.equal(selected.length, 1);
     await useProjectInterpreter(output, true);
     assert.equal(selected.length, 2);
+    const trust = mockVscode.workspace.isTrusted;
+    const event = mockVscode.workspace.onDidGrantWorkspaceTrust;
+    let granted;
+    let resolutions = 0;
+    try {
+      mockVscode.workspace.isTrusted = false;
+      mockVscode.workspace.onDidGrantWorkspaceTrust = (callback) => {
+        granted = callback;
+        return { dispose() {} };
+      };
+      active = selected[0];
+      const {
+        registerProjectInterpreterSelection,
+      } = require("../out/projectInterpreter");
+      const originalActivate = mockVscode.extensions.getExtension;
+      mockVscode.extensions.getExtension = () => ({
+        activate: async () => ({
+          environments: {
+            getActiveEnvironmentPath: () => ({ path: active }),
+            resolveEnvironment: async () => {
+              resolutions++;
+              return { path: active };
+            },
+            updateActiveEnvironmentPath: async (executable) =>
+              selected.push(executable),
+          },
+        }),
+      });
+      registerProjectInterpreterSelection({ subscriptions: [] }, output);
+      assert.equal(selected.length, 2);
+      assert.equal(resolutions, 0);
+      mockVscode.workspace.isTrusted = true;
+      await granted();
+      assert.equal(resolutions, 1);
+      assert.equal(selected.length, 3);
+      mockVscode.extensions.getExtension = originalActivate;
+    } finally {
+      mockVscode.workspace.isTrusted = trust;
+      mockVscode.workspace.onDidGrantWorkspaceTrust = event;
+    }
   } finally {
     mockVscode.workspace.workspaceFolders = folders;
     mockVscode.extensions = extensions;

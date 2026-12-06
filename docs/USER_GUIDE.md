@@ -41,8 +41,8 @@ CatBoost, Optuna, SHAP and PyCaret. Bayesian Marketing extends Data Science
 with PyMC-Marketing, PyMC and ArviZ. Package adds build and twine as development
 dependencies for a reusable library.
 
-Data Science, Machine Learning and Bayesian Marketing initially select
-Jupyter, Quarto and SQLAlchemy. You can deselect them. Templates may recommend
+Data Science, Machine Learning and Bayesian Marketing suggest
+Jupyter, Quarto and SQLAlchemy; select them explicitly if needed. Templates may recommend
 different Python versions for compatibility.
 
 ## Modules and profiles
@@ -162,3 +162,10 @@ under project, environment, templates, development and capabilities. Empty
 categories are not generated. Add Modules migrates recognized flat guides and
 repairs index links while preserving their notes. Conflicting old/new copies
 stop the update before writes. Unknown user files are left untouched.
+
+## Capability selection
+
+Each new project starts with all optional capabilities unchecked, regardless of
+the previous selection or template suggestions. The list is grouped into
+Notebooks and reports, Data access, Spark processing, APIs and communication,
+and Automation. Required module dependencies are still added automatically.

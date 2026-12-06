@@ -33,12 +33,18 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.registerProjectInterpreterSelection = registerProjectInterpreterSelection;
 exports.useProjectInterpreter = useProjectInterpreter;
+const node_path_1 = require("node:path");
 const vscode = __importStar(require("vscode"));
 const tooling_1 = require("./tooling");
 const platform_1 = require("./platform");
 const projectAdoption_1 = require("./projectAdoption");
 const workspaceFs_1 = require("./workspaceFs");
+function registerProjectInterpreterSelection(context, output) {
+    context.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => useProjectInterpreter(output)));
+    void useProjectInterpreter(output);
+}
 async function useProjectInterpreter(output, force = false) {
     if (!vscode.workspace.isTrusted)
         return;
@@ -65,8 +71,26 @@ async function useProjectInterpreter(output, force = false) {
                 continue;
             }
             const active = api.environments.getActiveEnvironmentPath(folder.uri)?.path;
-            if (!force && active && (await (0, workspaceFs_1.uriExists)(vscode.Uri.file(active))))
+            const managedFolder = node_path_1.win32.dirname(node_path_1.win32.dirname(executable));
+            const isManagedFolder = active &&
+                node_path_1.win32.normalize(active).toLowerCase() ===
+                    node_path_1.win32
+                        .normalize(manifest.projectManager === "conda"
+                        ? node_path_1.win32.dirname(executable)
+                        : managedFolder)
+                        .toLowerCase();
+            if (!force &&
+                active &&
+                !isManagedFolder &&
+                node_path_1.win32.normalize(active).toLowerCase() !==
+                    node_path_1.win32.normalize(executable).toLowerCase() &&
+                (await (0, workspaceFs_1.uriExists)(vscode.Uri.file(active))))
                 continue;
+            if (api.environments.resolveEnvironment &&
+                !(await api.environments.resolveEnvironment(executable))) {
+                output.appendLine(`Project interpreter could not be resolved: ${executable}`);
+                continue;
+            }
             await api.environments.updateActiveEnvironmentPath(executable, folder.uri);
             output.appendLine(`Selected project interpreter: ${executable}`);
         }

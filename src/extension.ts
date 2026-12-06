@@ -1,4 +1,7 @@
-import { useProjectInterpreter } from "./projectInterpreter";
+import {
+  useProjectInterpreter,
+  registerProjectInterpreterSelection,
+} from "./projectInterpreter";
 import * as vscode from "vscode";
 import { configureToolInstallation } from "./toolInstallation";
 
@@ -28,7 +31,7 @@ export function activate(context: vscode.ExtensionContext): void {
       addModuleCommand(context, output),
     ),
   );
-  void useProjectInterpreter(output);
+  registerProjectInterpreterSelection(context, output);
 }
 
 export function deactivate(): void {

@@ -45,7 +45,7 @@ const ADD_MODULE_COMMAND = "pythonProjectCreator.addModule";
 function activate(context) {
     const output = vscode.window.createOutputChannel("Python Project Creator");
     context.subscriptions.push(output, vscode.commands.registerCommand("pythonProjectCreator.useProjectInterpreter", () => (0, projectInterpreter_1.useProjectInterpreter)(output, true)), vscode.commands.registerCommand("pythonProjectCreator.configureToolInstallation", toolInstallation_1.configureToolInstallation), vscode.commands.registerCommand(NEW_PROJECT_COMMAND, () => (0, createProjectCommand_1.createProjectCommand)(context, output)), vscode.commands.registerCommand(ADD_MODULE_COMMAND, () => (0, addModuleCommand_1.addModuleCommand)(context, output)));
-    void (0, projectInterpreter_1.useProjectInterpreter)(output);
+    (0, projectInterpreter_1.registerProjectInterpreterSelection)(context, output);
 }
 function deactivate() {
     // Resources are disposed through ExtensionContext subscriptions.

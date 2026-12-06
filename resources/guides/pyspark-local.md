@@ -23,3 +23,15 @@ Windows local Spark/Hadoop can impose additional filesystem/native-tool limits;
 the creator does not download unofficial winutils binaries. Use WSL if needed.
 Files only skips package installation; complete Java setup and manager install
 before running. See https://spark.apache.org/docs/latest/api/python/getting_started/install.html.
+
+## Windows startup and shutdown
+
+The standalone example uses spark_windows.py to handle paths containing spaces
+and wait for PySpark's asynchronous process-tree cleanup before Python exits.
+The worker interpreter remains the project's exact executable. PySpark itself
+is not patched; real startup errors and cleanup timeouts remain visible.
+PySpark may print successful process-termination messages on exit. The helper
+uses the Spark 4.x gateway launcher and explicit SparkContext constructor, and
+is intended for this single-session standalone example, not embedded applications.
+Warnings about missing native Hadoop/winutils are separate: this example does
+not install unofficial binaries or claim support for every Hadoop filesystem.
