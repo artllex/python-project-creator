@@ -1,4 +1,6 @@
-import { posix } from "node:path";
+import { GuideOwnership } from "./guideOwnership";
+import { migrateLegacyGuides } from "./guideMigration";
+import { guideCategories } from "./guideCatalog";
 import * as vscode from "vscode";
 
 import {
@@ -8,6 +10,7 @@ import {
   guideIdsForProject,
   renderGuide,
   renderGuideIndex,
+  guideValues,
 } from "./guideContent";
 import { moduleIds } from "./moduleGraph";
 import { ProjectOptions } from "./models";
@@ -39,7 +42,7 @@ export async function updateProjectDocumentation(
   options: ProjectOptions,
   includeGit: boolean,
   io: WorkspaceAccess = workspaceAccess,
-): Promise<void> {
+): Promise<{ preserved: string[] }> {
   const ids = guideIdsForProject(
     moduleIds(options.modules),
     includeGit,
@@ -47,9 +50,10 @@ export async function updateProjectDocumentation(
     options.pythonProvider ?? "uv",
     options.template.id,
   );
-  await writeGuides(rootUri, options, ids, false, io);
+  const result = await writeGuides(rootUri, options, ids, false, io);
   await ensureReadmeGuideLink(rootUri, io);
   await updateProjectStructure(rootUri, options, io);
+  return result;
 }
 
 async function writeGuides(
@@ -58,77 +62,54 @@ async function writeGuides(
   ids: readonly GuideId[],
   overwriteGuides: boolean,
   io: WorkspaceAccess,
-): Promise<void> {
+): Promise<{ preserved: string[] }> {
   const guidesUri = vscode.Uri.joinPath(rootUri, "docs", "guides");
   await io.createDirectory(guidesUri);
 
-  if (!overwriteGuides) {
-    for (const [oldPath, newPath] of Object.entries(guidePaths)) {
-      const oldUri = vscode.Uri.joinPath(guidesUri, oldPath),
-        newUri = vscode.Uri.joinPath(guidesUri, newPath);
-      if (!(await io.uriExists(oldUri))) continue;
-      const originalContent = await io.readText(oldUri);
-      const content = originalContent.replace(
-        /(\]\()([^\s)]+)(\))/g,
-        (_match, open: string, href: string, close: string) => {
-          if (/^(?:[a-z]+:|#|\/)/i.test(href)) return open + href + close;
-          const [file, anchor] = href.split("#");
-          const target = posix.normalize(file);
-          return (
-            open +
-            posix.relative(
-              posix.dirname(newPath),
-              guidePaths[target] ?? target,
-            ) +
-            (anchor ? "#" + anchor : "") +
-            close
-          );
-        },
-      );
-      if (await io.uriExists(newUri)) {
-        if ((await io.readText(newUri)) !== content)
-          throw new Error(
-            `Conflicting guide copies: ${oldPath} and ${newPath}. Both were preserved.`,
-          );
-      } else {
-        await io.createDirectory(
-          vscode.Uri.joinPath(guidesUri, newPath.split("/")[0]),
-        );
-        await io.writeText(newUri, content);
-      }
-      await io.deleteFile(oldUri);
-    }
-  }
+  const ownership = await GuideOwnership.load(rootUri, io);
+  if (!overwriteGuides) await migrateLegacyGuides(guidesUri, io);
   await Promise.all(
     ids.map(async (id) => {
       const descriptor = guideDescriptor(id);
       const uri = vscode.Uri.joinPath(guidesUri, descriptor.fileName);
-      if (!overwriteGuides && (await io.uriExists(uri))) {
+      const content = renderGuide(id, options);
+      if (
+        !overwriteGuides &&
+        (await io.uriExists(uri)) &&
+        !ownership.canReplace(
+          descriptor.fileName,
+          await io.readText(uri),
+          content,
+          id,
+          guideValues(options),
+        )
+      )
         return;
-      }
       await io.createDirectory(
         vscode.Uri.joinPath(guidesUri, descriptor.fileName.split("/")[0]),
       );
-      await io.writeText(uri, renderGuide(id, options));
+      await io.writeText(uri, content);
+      ownership.record(descriptor.fileName, content);
     }),
   );
 
   const indexUri = vscode.Uri.joinPath(guidesUri, "README.md");
   if (!overwriteGuides && (await io.uriExists(indexUri))) {
     const original = await io.readText(indexUri);
+    const next = renderGuideIndex(options.projectName, ids);
+    if (ownership.canReplace("README.md", original, next)) {
+      await io.writeText(indexUri, next);
+      ownership.record("README.md", next);
+      await ownership.save();
+      return { preserved: [...ownership.preserved] };
+    }
     let current = original;
     for (const [oldPath, newPath] of Object.entries(guidePaths))
       current = current
         .replaceAll(`](${oldPath})`, `](${newPath})`)
         .replaceAll(`](./${oldPath})`, `](./${newPath})`);
     if (current !== original) await io.writeText(indexUri, current);
-    const categories: Record<string, string> = {
-      project: "Project",
-      environment: "Environment",
-      templates: "Templates",
-      development: "Development",
-      capabilities: "Capabilities",
-    };
+    const categories = guideCategories;
     if (!/^## /m.test(current)) {
       const groups = new Map<string, string[]>();
       const rest = current
@@ -178,8 +159,12 @@ async function writeGuides(
     }
     if (current !== original) await io.writeText(indexUri, current);
   } else {
-    await io.writeText(indexUri, renderGuideIndex(options.projectName, ids));
+    const content = renderGuideIndex(options.projectName, ids);
+    await io.writeText(indexUri, content);
+    ownership.record("README.md", content);
   }
+  await ownership.save();
+  return { preserved: [...ownership.preserved] };
 }
 
 async function ensureReadmeGuideLink(

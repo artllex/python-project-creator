@@ -120,7 +120,7 @@ export async function runModuleAdditionWizard(
   };
 }
 
-async function chooseWorkspaceFolder(): Promise<
+export async function chooseWorkspaceFolder(): Promise<
   vscode.WorkspaceFolder | undefined
 > {
   const folders = vscode.workspace.workspaceFolders ?? [];

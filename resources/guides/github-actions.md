@@ -1,25 +1,51 @@
 # GitHub Actions
 
-The creator writes .github/workflows/ci.yml. A remote is not required to create
-the file; execution requires a repository on GitHub with Actions enabled.
-No repository, push, secret or remote workflow run is created by the wizard.
+Continuous integration (CI) runs checks automatically when code changes.
+This module creates .github/workflows/ci.yml. It checks the tools selected
+for this project: Ruff lint/format, pytest and mypy as applicable.
+Package projects also build a distribution and run twine check, without uploading.
 
-## Checks
+## First run
 
-CI installs the exact .python-version and selected project manager. It runs
-Ruff lint/format, pytest and mypy only when selected. The Package template also
-builds distributions and runs twine check. It never uploads a package.
-Commit the manager's lock/specification before running CI. Hatch files only
-requires generating pylock.toml first. CI uses uv to bootstrap portable Python
-and manager CLIs for virtualenv managers. Conda supplies its own Python from
-environment.yml and does not bootstrap through uv. An Existing Python path from
-your computer cannot be reused. Conda resolves its portable specification on the
-runner; platform-specific installed snapshots are not Linux lockfiles.
+Creating this file does not require a GitHub repository. To execute it on
+GitHub, create or use a repository where you have permission to push.
+Review the project files and secrets before uploading anything.
 
-## Maintain the workflow
+1. Commit the workflow, source, pyproject.toml and your manager's lock/specification.
+2. Push the commit to that GitHub repository using your normal Git workflow.
+3. Open the repository on GitHub and select Actions.
+4. Open the CI run for your commit, then the checks job.
+5. Expand an individual step to read its output.
 
-Add Modules updates the checks only while the generated workflow is unchanged.
-The hash comment identifies its original content. Manual edits take precedence;
-after editing, maintain subsequent check additions yourself. Existing unrelated
-CI files are not overwritten. Actions permissions are limited to contents: read.
-Actual hosted workflow execution must be verified in your own repository.
+Expected result: all selected steps have a green check. A red result means
+at least one step failed. Read the first failed step, fix the problem locally
+and push a new commit. Actions may require enabling or approval under your
+organization's policy. The creator never pushes or enables Actions for you.
+
+## Before pushing
+
+Run the relevant checks locally using the development guides. CI runs on
+Ubuntu, so a Windows-only path or dependency may still fail there.
+The workflow uses the exact Python patch recorded in .python-version.
+uv, Poetry, PDM and Hatch use their recorded locks. Hatch files-only projects
+need a lock before CI can synchronize. Conda uses environment.yml as a portable
+specification; its platform-specific installed snapshot is not a Linux lock.
+
+## Change the checks
+
+Adding a module can refresh an unchanged creator-generated workflow.
+If you edit ci.yml, your version is preserved; maintain its steps yourself.
+No remote URL is required merely to create or update this file.
+The workflow requests contents: read and does not publish packages or send mail.
+Do not put passwords, API keys or SMTP credentials in the workflow.
+
+## If something fails
+
+- No run appears: check that the workflow was committed and Actions is allowed.
+- Lock mismatch: intentionally update the local lock and commit it with the change.
+- Dependency installation fails only in CI: check Linux compatibility and
+  the failed step's resolver output rather than removing the lock check.
+
+## Learn more
+
+https://docs.github.com/en/actions/get-started/understand-github-actions

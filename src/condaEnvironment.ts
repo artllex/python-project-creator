@@ -1,3 +1,4 @@
+import { mapConcurrent } from "./asyncPool";
 import * as vscode from "vscode";
 import { ProcessExecutionError } from "./processRunner";
 import type { parse as ParseToml } from "smol-toml" with { "resolution-mode": "import" };
@@ -126,6 +127,7 @@ export async function planCondaSpecification(
     resolvedVersion,
   );
   const pyPI: string[] = [];
+  const pending: Array<{ requirement: string; native?: string }> = [];
   for (const requirement of requirements) {
     const name = dependencyName(requirement);
     if (!name) throw new Error(`Unsupported dependency: ${requirement}`);
@@ -136,14 +138,17 @@ export async function planCondaSpecification(
       .replace(/[-_.]+/g, "-");
     if (existing.has(name) || (nativeName && existing.has(nativeName)))
       continue; // User-managed constraints take precedence.
-    let available = false;
-    if (native) {
-      available = await isAvailable(native);
-    }
-    if (available) dependencies.add(native!);
-    else pyPI.push(requirement);
+    pending.push({ requirement, native });
     existing.add(name);
   }
+  // Only metadata searches run concurrently; package installation and file changes remain ordered.
+  const available = await mapConcurrent(pending, 3, (entry) =>
+    entry.native ? isAvailable(entry.native) : Promise.resolve(false),
+  );
+  pending.forEach((entry, index) => {
+    if (available[index]) dependencies.add(entry.native!);
+    else pyPI.push(entry.requirement);
+  });
   if (pyPI.length) {
     const approved = await approvePyPi(pyPI);
     if (!approved)

@@ -31,9 +31,15 @@ function createVscodeMock() {
     extensions: { all: [], getExtension: () => undefined },
     Uri,
     FileSystemError,
+    FileType: { File: 1, Directory: 2, SymbolicLink: 64 },
     workspace: {
       isTrusted: true,
       fs: {
+        readDirectory: async (u) =>
+          (await fs.readdir(u.fsPath, { withFileTypes: true })).map((entry) => [
+            entry.name,
+            entry.isFile() ? 1 : entry.isDirectory() ? 2 : 64,
+          ]),
         readFile: (u) => fs.readFile(u.fsPath),
         writeFile: (u, b) => fs.writeFile(u.fsPath, b),
         stat: (u) => fs.stat(u.fsPath),

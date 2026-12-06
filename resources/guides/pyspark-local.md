@@ -1,37 +1,62 @@
 # PySpark Local
 
-This variant runs Spark on the same machine as the project using local[*].
-It requires Python 3.11+ and Java 17 or 21 for this adapter's Spark 4.x range.
-Do not install Spark Connect Client in the same environment: both expose pyspark.
+Spark processes data using a Python interface and a Java engine.
+This module runs Spark on this machine with local[*], using available CPU cores.
+It adds pyspark[sql], compatible pandas and src/{{packageName}}/spark_local.py.
+It cannot coexist with Spark Connect Client in the same project environment.
 
-## Java
+## Check Java and Python
 
-The wizard checks Java in the selected Windows or WSL environment. Missing or
-incompatible Java offers Install Java / Create files only / Cancel. Installation
-uses Microsoft OpenJDK 17 through winget on Windows, or apt on Ubuntu/Debian WSL.
-Other distributions require manual installation. Installation is only attempted
-after your explicit choice. Set JAVA_HOME to the JDK directory, not java.exe.
-Restart the terminal if its inherited environment is stale.
+Open Terminal > New Terminal at the project root containing pyproject.toml.
+Install project dependencies using your manager guide first.
 
-## Run
+java -version
+{{run}} python --version
+
+This adapter targets Spark 4.x, Python 3.11+ and Java 17 or 21.
+JAVA_HOME, if needed, points to the JDK directory, not java.exe or the bin folder.
+After installing Java, open a new terminal so it receives the updated environment.
+
+The creator checks Java only when this module is selected. Its installation
+prompt offers Install, Create files only and Cancel. Windows uses an approved
+winget install; supported WSL/apt systems use an approved Java installation.
+Other distributions may need a manual JDK installation.
+Create files only leaves the example in place; install Java and the project
+dependencies before trying to run it.
+
+## First computation
 
 {{run}} python -m {{packageName}}.spark_local
 
-The example shows five rows and stops the SparkSession. It sets worker Python
-to the current interpreter. It does not configure a remote cluster or drivers.
-Windows local Spark/Hadoop can impose additional filesystem/native-tool limits;
-the creator does not download unofficial winutils binaries. Use WSL if needed.
-Files only skips package installation; complete Java setup and manager install
-before running. See https://spark.apache.org/docs/latest/api/python/getting_started/install.html.
+Expected result: a table with column id and rows 0 through 4, followed by a
+return to the terminal prompt. The example stops its session when finished.
+Spark prints startup logs as well as the table; logs alone do not mean failure.
 
-## Windows startup and shutdown
+## If something fails
 
-The standalone example uses spark_windows.py to handle paths containing spaces
-and wait for PySpark's asynchronous process-tree cleanup before Python exits.
-The worker interpreter remains the project's exact executable. PySpark itself
-is not patched; real startup errors and cleanup timeouts remain visible.
-PySpark may print successful process-termination messages on exit. The helper
-uses the Spark 4.x gateway launcher and explicit SparkContext constructor, and
-is intended for this single-session standalone example, not embedded applications.
-Warnings about missing native Hadoop/winutils are separate: this example does
-not install unofficial binaries or claim support for every Hadoop filesystem.
+- Java not found: check java -version and JAVA_HOME in this terminal.
+- SPARK_REMOTE is set: remove it for local mode. In PowerShell use
+  Remove-Item Env:SPARK_REMOTE; in WSL/bash use unset SPARK_REMOTE.
+- pandas compatibility: keep the generated pandas>=2.2,<3 constraint unless
+  you deliberately validate a newer combination.
+
+On Windows, warnings about winutils.exe, native Hadoop libraries or incubator
+modules can appear while this small local computation succeeds. They do not
+prove that every filesystem or Hadoop operation will work. Do not download
+an arbitrary winutils.exe to silence them. WSL is an alternative for workloads
+that depend on native Hadoop integration.
+
+The Windows example includes spark_windows.py for paths containing spaces
+and orderly process cleanup. Successful termination messages can appear at
+exit. Errors, a nonzero exit code or leftover processes require investigation.
+The helper targets this standalone Spark 4.x example and one session; review
+the lifecycle before embedding Spark in a larger, long-running application.
+
+## Next steps
+
+Replace the example range with your input and transformations. Keep reusable
+code under src. Start with a small dataset before using all available memory.
+
+## Learn more
+
+https://spark.apache.org/docs/latest/api/python/getting_started/index.html

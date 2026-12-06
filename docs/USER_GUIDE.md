@@ -78,7 +78,8 @@ The new MS-02 capabilities work in New Project and Add Modules:
   sends automatically. Export variables yourself; .env.example is not loaded.
 
 Each has a generated guide in docs/guides/capabilities. Existing examples,
-guides and environment values are preserved. Add Modules refreshes a generated
+edited guides and environment values are preserved. Unedited known generated
+guides can receive current instructions. Add Modules refreshes a generated
 CI workflow only if it still matches its recorded hash; edit its checks yourself
 after making manual changes. See [MS-02 details and validation](MS02_MODULES.md).
 
@@ -170,3 +171,16 @@ Each new project starts with all optional capabilities unchecked, regardless of
 the previous selection or template suggestions. The list is grouped into
 Notebooks and reports, Data access, Spark processing, APIs and communication,
 and Automation. Required module dependencies are still added automatically.
+
+## Refresh project guides
+
+Run Python Project Creator: Refresh Project Guides from the Command Palette.
+It updates recognizable, unedited guides and fills missing guides for modules
+already recorded in the project manifest. It does not install libraries, run
+Python, change the manager or alter application source. Output lists preserved
+manual or unknown guide versions. Add Modules also performs the same safe update.
+
+If the manager CLI works through the creator but not by name in a terminal,
+use its actual executable path from Output or the configured toolPaths setting.
+Generated VS Code guides explain the PowerShell call operator and WSL quoting.
+Direct tool installation leaves global PATH unchanged.

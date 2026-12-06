@@ -1,3 +1,4 @@
+import { moduleIds } from "./moduleCatalog";
 import {
   managers,
   managerDefinitions,
@@ -200,21 +201,7 @@ async function confirmPythonVersion(
   return selected?.trim();
 }
 
-const KNOWN_MODULES = [
-  "ruff",
-  "pytest",
-  "mypy",
-  "pre-commit",
-  "jupyter",
-  "quarto",
-  "sqlalchemy",
-  "github-actions",
-  "pyspark-local",
-  "spark-connect",
-  "rest-api",
-  "http-client",
-  "smtp-email",
-];
+const KNOWN_MODULES = moduleIds;
 const TEMPLATE_IDS = [
   "minimal",
   "data-science",
@@ -278,7 +265,7 @@ function isProjectManifest(
     !versionMatchesRequest(value.pythonResolved, value.pythonRequested)
   )
     return false;
-  const known = new Set(
+  const known = new Set<string>(
     allModules?.map((module) => module.id) ?? KNOWN_MODULES,
   );
   if (

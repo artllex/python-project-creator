@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.runProjectWizard = runProjectWizard;
 exports.suggestProjectName = suggestProjectName;
+const moduleCatalog_1 = require("./moduleCatalog");
 const pythonProviders_1 = require("./pythonProviders");
 const tooling_1 = require("./tooling");
 const platform_1 = require("./platform");
@@ -267,16 +268,9 @@ async function chooseActions(last) {
     };
 }
 async function chooseCapabilityModules(modules) {
-    const groups = [
-        ["Notebooks and reports", ["jupyter", "quarto"]],
-        ["Data access", ["sqlalchemy"]],
-        ["Spark processing", ["pyspark-local", "spark-connect"]],
-        ["APIs and communication", ["rest-api", "http-client", "smtp-email"]],
-        ["Automation", ["github-actions"]],
-    ];
     const items = [];
-    for (const [label, ids] of groups) {
-        const members = ids.flatMap((id) => modules.filter((m) => m.id === id));
+    for (const label of moduleCatalog_1.capabilityGroups) {
+        const members = modules.filter((module) => (0, moduleCatalog_1.moduleMetadata)(module.id).group === label);
         if (!members.length)
             continue;
         items.push({ label, kind: vscode.QuickPickItemKind.Separator });

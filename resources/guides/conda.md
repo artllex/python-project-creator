@@ -1,39 +1,60 @@
 # Conda
 
-Run these commands from the directory containing pyproject.toml.
+Conda manages both Python and packages in this project's .conda environment.
+It can install native libraries as well as Python packages. It is not combined
+with a separate Python or project manager in this creator.
+environment.yml is the desired package specification, using conda-forge.
 
-## Install and run
+## First check
+
+Open Terminal > New Terminal at the root containing pyproject.toml.
+If conda is not recognized, follow
+[Tool command not found](../project/vscode.md#tool-command-not-found).
 
 conda env update --prefix .conda --file environment.yml
+conda run --no-capture-output --prefix .conda python -m pip install --no-deps --editable .
 conda run --no-capture-output --prefix .conda python --version
 
-## Add packages
+Expected result: the exact project Python version. conda run uses the project
+environment without needing conda activate. --prefix .conda selects this folder,
+not a globally named environment. The editable step installs your own package;
+--no-deps leaves dependency management to Conda.
 
-Use Add Modules for supported modules. For manual native dependencies, edit
-environment.yml and update the environment. The creator preserves existing
-constraints. Native packages use the conda-forge channel. Requirements missing
-there, including PyPI-specific extras or markers, need explicit approval for
-the pip subsection. Do not put database passwords in this file.
+## Add or change packages
 
-## Python and environment
+Use Add Modules for supported capabilities and tools. For a manual native
+package, add its requirement to the existing dependencies list in environment.yml,
+then run the update command above. Preserve existing constraints and Python pin.
+If your application imports the Python library, also declare its requirement
+in project.dependencies in pyproject.toml so built packages describe it correctly.
+Operating-system/native-only libraries belong in environment.yml. Editing that
+file alone does not update Python package metadata.
+The creator requests approval before putting requirements unavailable natively,
+or requiring PyPI extras/markers, in the pip subsection. Do not install PyPI
+copies blindly over native Conda packages.
 
-Conda owns Python and the .conda environment. PYTHONNOUSERSITE=1 isolates user-site packages.
-The creator installs the project itself through pip with --no-deps, after
-Conda has installed the selected dependencies.
-
-## Reproduction
+## Reproduce the environment
 
 Commit environment.yml and the platform-specific installed snapshot
-environment/conda-explicit.txt. This explicit file describes native installed
-packages for the current platform, not a universal cross-platform lock.
-environment/pip-snapshot.txt is a diagnostic inventory, including packages
-visible to pip; do not replay it over native Conda packages blindly.
+environment/conda-explicit.txt. The snapshot describes installed native packages
+on the current platform; it is not a universal Windows/Linux lock.
+environment/pip-snapshot.txt is a diagnostic inventory, not a list to replay
+over native Conda packages. PYTHONNOUSERSITE=1 isolates user-site packages.
+Do not commit .conda or credentials.
 
-Files-only creates Python and pip but skips declared project packages. In that
-case the installed snapshot does not claim to lock the uninstalled specification.
-To install packages later, update from environment.yml, then run:
+Files-only creates Python and pip but skips declared project packages.
+Its snapshot does not claim to lock the skipped specification. Finish setup
+with the commands above. Manual changes later do not automatically refresh
+creator-generated snapshots; treat them as records of the last creator run.
 
-conda run --no-capture-output --prefix .conda python -m pip install --no-deps --editable .
+## If something fails
 
-Never run conda update python as part of Add Modules. The exact manifest pin
-is retained; reconcile intentional Python changes before adding modules.
+- Conda not found: select the distribution's executable, such as
+  Scripts/conda.exe on Windows, or use its full path in the terminal.
+- Packages not found: check channel availability and whether pip is appropriate.
+- Add Modules never runs conda update python; reconcile intentional version
+  changes before adding modules.
+
+## Learn more
+
+https://docs.conda.io/projects/conda/en/latest/user-guide/getting-started.html

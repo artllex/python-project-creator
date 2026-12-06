@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.readOrAdoptManifest = readOrAdoptManifest;
 exports.parseManifest = parseManifest;
 exports.assertCompatiblePyproject = assertCompatiblePyproject;
+const moduleCatalog_1 = require("./moduleCatalog");
 const managerPolicy_1 = require("./managerPolicy");
 const node_path_1 = require("node:path");
 const platform_1 = require("./platform");
@@ -168,21 +169,7 @@ async function confirmPythonVersion(rootUri, pyproject) {
     });
     return selected?.trim();
 }
-const KNOWN_MODULES = [
-    "ruff",
-    "pytest",
-    "mypy",
-    "pre-commit",
-    "jupyter",
-    "quarto",
-    "sqlalchemy",
-    "github-actions",
-    "pyspark-local",
-    "spark-connect",
-    "rest-api",
-    "http-client",
-    "smtp-email",
-];
+const KNOWN_MODULES = moduleCatalog_1.moduleIds;
 const TEMPLATE_IDS = [
     "minimal",
     "data-science",

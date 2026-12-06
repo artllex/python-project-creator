@@ -25,9 +25,9 @@ Każdy punkt startowy można uzupełnić o dodatkowe funkcje i narzędzia.
 2. Wybierz polecenie Python Project Creator: New Project.
 3. Przejdź przez kreator i zatwierdź proponowaną nazwę projektu.
 
-Wybierzesz lokalizację, szablon i wersję Pythona. Projektem może zarządzać
-uv, Poetry, PDM, Hatch albo Conda. Osobno wybierzesz dostawcę Pythona,
-w tym interpreter, który już masz. Możesz również włączyć Git, instalację
+Wybierzesz lokalizację, szablon i dostawcę Pythona. Przy zarządzanym Pythonie
+wskażesz wersję; istniejący interpreter dostarczy własną. Następnie wybierzesz
+menedżera projektu: uv, Poetry, PDM, Hatch albo Conda. Conda obsługuje obie role. Możesz również włączyć Git, instalację
 pakietów i otwarcie projektu w nowym oknie.
 
 Brakujące narzędzia są instalowane po Twojej zgodzie.
@@ -55,7 +55,9 @@ konfigurację podczas rozbudowy projektu.
 ## Poznaj swój projekt
 
 Plik README wyjaśnia, co znajduje się w projekcie. Krótkie przewodniki
-pokazują przydatne polecenia i podstawową obsługę wybranych narzędzi.
+pokazują pierwsze przykłady, oczekiwane wyniki i rozwiązania częstych problemów.
+Polecenie Python Project Creator: Refresh Project Guides odświeża niezmienione
+przewodniki w istniejącym projekcie, zachowując Twoje notatki.
 
 Możesz zacząć od niewielkiego projektu i poznawać kolejne możliwości wtedy,
 gdy będą Ci potrzebne.

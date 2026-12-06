@@ -1,113 +1,92 @@
 # Python Project Creator — roadmap
 
-Źródło: zatwierdzony brief użytkownika, 4 grudnia 2026.
-[Pełna specyfikacja](PROJECT_SPEC.md). [Stan walidacji](STABILITY_REPORT.md).
-Funkcji przyszłych wersji nie wdrażamy przed zamknięciem stabilizacji.
+Current status: 6 December 2026. This is a local review candidate, not a
+published stable release. The working directory remains unchanged.
+The canonical PM milestones retain their identifiers and revision history.
 
-## v0.8.1 — stabilizacja, bieżący etap
+## Current milestones
 
-- Lokalny baseline v0.8.0 na main i gałąź fix/v0.8.1-stability.
-- Edycja TOML/JSONC bez utraty komentarzy, wersji, extras i ręcznych ustawień;
-  pełna walidacja dokumentów oraz odmowa zapisu przy błędach.
-- Workspace Trust, poprawne Windows/WSL UNC i vscode-remote WSL.
-- Normalizacja PEP 508, walidacja manifestu oraz zgodność zależności modułów/profili/Pythona.
-- Odtwarzalna kompilacja z lockfile i oficjalnymi typami; zgodne out.
-- Brak narzuconego autora, zachowanie ręcznych przewodników i indeksu.
-- Regresje, idempotencja, tworzenie i rozszerzanie istniejącego projektu.
-- Rzetelny raport; pełne E2E Windows/WSL i przegląd gałęzi przed uznaniem za stabilne.
+- MS-01 — Stabilization: completed within its agreed scope. Parsing, manual
+  settings, pins, Windows/WSL routing and first-use fixes are implemented.
+- MS-02 — Capabilities: implemented for New Project and Add Modules.
+  GitHub Actions, PySpark Local, Spark Connect Client, REST API, HTTP client
+  and SMTP have generated examples and guides.
+- MS-07 — Python and project managers: implemented. uv, Poetry, PDM, Hatch
+  and Conda are supported; Existing Python can supply an interpreter.
+  Conda owns both roles. Windows and WSL installations remain independent.
+- MS-08 — First cleanup: completed. File planning, conflict protection,
+  manager policies, process cancellation and build cleanup remain in place.
+- MS-09 — Documentation coverage: completed. All current templates and
+  modules have guides, grouped by category. Coverage alone does not establish
+  beginner usability; the follow-up belongs to MS-11.
+- MS-11 — Beginner guides and maintainability: implementation and validation
+  in progress. First examples, expected results, troubleshooting, safe guide
+  updates, configuration-based detection, shared catalogs, generator/backend
+  boundaries, shared test setup and measured Conda metadata lookups.
 
-## MS-07 — Python and project managers
+## MS-03 — AI templates, planned
 
-Zlecona kolejność: etap Python manager; weryfikacja uv i Poetry; PDM jako
-dostawca Pythona oraz menedżer bibliotek; Hatch; Conda; testy i przewodniki.
-Obie role są osobnymi wyborami. Conda zarządza nimi łącznie.
-Bieżące wyniki i ograniczenia: [MANAGER_VALIDATION.md](MANAGER_VALIDATION.md).
-Nie oznacza to ukończenia przygotowania całego rozszerzenia do publikacji.
+- Deep Learning extends Data Science with torch, torchvision, tensorboard,
+  training/evaluation/model examples and models/checkpoints. Offer CPU/CUDA
+  deliberately; do not install device drivers automatically.
+- Generative AI extends Deep Learning with transformers, diffusers, accelerate,
+  safetensors, datasets and huggingface-hub for local text/image/multimodal work.
+  Do not download models automatically.
+- LLM Application stays lightweight and provider-neutral, using pydantic,
+  pydantic-settings, httpx and tenacity, with configuration, clients, schemas,
+  prompts, services and a secret-free .env.example.
+- Provider SDKs, RAG and vector stores can follow as separate capabilities.
 
-## MS-02 — v0.9 capabilities, implemented
+## MS-04 — Release preparation, planned
 
-Sześć nowych capabilities wdrożono dla New Project i Add Modules; każda ma guide
-w docs/guides/capabilities. Zakres weryfikacji i pozostałe próby zewnętrzne:
-[MS02_MODULES.md](MS02_MODULES.md). Nie oznacza to publikacji wersji v0.9.
+- Complete the cross-platform GUI/E2E release matrix, including heavy templates
+  and PySpark Local on WSL with compatible Java.
+- Validate the final VSIX and execute the generated workflow on hosted GitHub
+  Actions. Creating a workflow is not evidence that a hosted run passed.
+- Keep README.md as the primary English introduction and README.pl.md fully
+  Polish. Full wizard/manifest localization remains planned.
+- Review documentation and package contents for release. Publish only after
+  separate user approval; do not infer approval from a local commit or VSIX.
 
-| Moduł | Zakres |
-| --- | --- |
-| GitHub Actions | .github/workflows/ci.yml, uv/Poetry/PDM/Hatch/Conda; Ruff lint/format, pytest, mypy i build Package tylko jeśli wybrane; bez wymagania remote |
-| PySpark Local | pyspark[sql], SparkSession local[*]; Java/JAVA_HOME i zgodność; Install Java / Create files only / Cancel |
-| Spark Connect Client | pyspark-client; bez lokalnej Java, wymagany serwer |
-| REST API service | FastAPI + uvicorn, health endpoint i test |
-| HTTP API client | httpx + tenacity |
-| Email SMTP | stdlib smtplib/EmailMessage, .env.example bez sekretów |
+## MS-05 — Project Manager layout, planned
 
-## v0.10 — kolejne szablony, planowane
+Important integration milestone: product/source should be the programming
+project root inside a PM project. Preserve the PM root, UUID and management,
+AI and product areas. Support both PM and ordinary projects without creating
+PM automatically. Design adoption/migration, opening the right VS Code folder,
+Windows/WSL routing and one clear documentation source. Do not move the
+extension's current files as part of this cleanup.
 
-- Deep Learning rozszerza Data Science: torch/torchvision/tensorboard,
-  train/evaluate/model, models/checkpoints, wybór CPU/CUDA bez instalowania sterowników.
-- Generative AI rozszerza Deep Learning: transformers/diffusers/accelerate/
-  safetensors/datasets/huggingface-hub; lokalne modele tekstowe, obrazowe i multimodalne;
-  bez automatycznego pobierania modeli.
-- LLM Application: lekki projekt API/RAG niezależny od dostawcy i bez ciężkiego DL;
-  pydantic/pydantic-settings/httpx/tenacity, config/client/schema/prompts/services/.env.example.
-- SDK dostawców i RAG/vector store później jako capabilities.
+## MS-06 — Optional database drivers, planned
 
-## v1.0 — przygotowanie wydania, planowane
+Offer a deliberate database selection and, with consent, the appropriate
+Python driver plus any system/client/ODBC requirements. Distinguish SQLAlchemy
+from a database driver. Support New Project/Add Modules and guides, independently
+on Windows/WSL. Do not install drivers or pyodbc as part of the current cleanup.
 
-- Pełne E2E Windows/WSL, w tym rzeczywisty host rozszerzenia i kreatory VS Code.
-- Lokalny VSIX, kontrola zawartości i dokumentacja.
-- Krótki opis ENG w README.md i w pełni polski README.pl.md; aktualizacja
-  opisu przed wydaniem. Pełne tłumaczenie interfejsu PL/ENG pozostaje planowane.
-- Przygotowanie publikacji; publikacja dopiero za osobną zgodą użytkownika.
+## MS-10 — Remote execution, planned
 
-## Późniejsze rozważania
+Separate file location, development environment, Python provider, project manager
+and compute backend. A cloud service is not another Python manager choice.
+Suggested order: Remote SSH/general Linux; Jupyter/JupyterHub; Spark Connect
+(already shared with MS-02); Databricks Connect; official Colab integration;
+then assessment of Azure ML, SageMaker and Vertex AI Workbench.
 
-Docker oraz application settings. Nie należą do stabilizacji ani obecnego zakresu implementacji.
+Each integration needs a guide, connection test, compatibility/authentication
+rules and a clear statement of where files, packages, tests and debugging run.
+No automatic paid compute creation or secrets in manifests. Containers and
+Codespaces, Docker and application settings remain later considerations.
 
-## Historia przekazana przez użytkownika
+## Evidence and history
 
-v0.2 uv/Poetry/Windows/WSL → v0.2.1 open folder → v0.2.2 Bayesian →
-v0.3 Quarto → v0.4 Git/extensions/SQLAlchemy → v0.4.1 Minimal/Python 3.11 →
-v0.5 moduły/profile/manifest → v0.6 kolejność/adopcja → v0.6.1 latest patch →
-v0.7 refaktor → v0.8 przewodniki. Archiwum v13 odpowiada v0.8.0.
+Historical percentages and earlier failures remain in their dated reports;
+they do not override the current status above.
 
-## Documentation coverage — completed (MS-09)
-
-Wszystkie dotychczasowe moduły oraz sześć nowych capabilities MS-02 mają generowany guide. Dodano osobne przewodniki
-szablonów Minimal, Data Science, Machine Learning, Bayesian Marketing i Package
-(w tym build/twine). Nowe funkcje wymagają guide, indeksu, linków i zachowania
-ręcznych zmian. Dobierać instrukcje i polecenia do wybranego menedżera.
-
-## Remote execution — planned (MS-10)
-
-Rozdzielić lokalizację plików, środowisko developerskie, dostawcę Pythona,
-menedżera bibliotek i backend obliczeń. Nie dodawać usług compute do Python manager.
-
-Kolejność: Remote SSH / ogólny zdalny Linux; Jupyter/JupyterHub; Spark Connect
-(wspólnie z MS-02); Databricks Connect; oficjalna integracja Colab; ocena
-Azure ML, SageMaker i Vertex AI Workbench. Wersja wydania do ustalenia.
-Kontenery i Codespaces pozostają osobnym późniejszym zakresem.
-
-Każdy backend wymaga przewodnika, testu połączenia, kontroli kompatybilności,
-autoryzacji poza manifestem, określenia miejsca instalacji i uruchamiania oraz
-zakresu New Project/Add Modules. Bez automatycznego tworzenia płatnych zasobów.
-To plan, nie obecna funkcja. Obecny routing obsługuje Windows/WSL.
-
-Źródła projektu integracji:
-- [Remote SSH](https://code.visualstudio.com/docs/remote/ssh)
-- [Jupyter kernels](https://code.visualstudio.com/docs/datascience/jupyter-kernel-management)
-- [Spark Connect](https://spark.apache.org/docs/latest/spark-connect-overview.html)
-- [Databricks Connect](https://docs.databricks.com/aws/en/dev-tools/databricks-connect/python/install)
-- [Official Colab extension](https://github.com/googlecolab/colab-vscode)
-## Stabilization progress — 6 December 2026
-
-MS-09: zamknięty. Przewodniki wszystkich szablonów i obsługi kreatora są
-generowane modularnie, zachowują ręczne zmiany i mają wykonane przykłady.
-MS-01: 97%, nadal aktywny. Szablony Windows/WSL oraz lokalny VSIX zostały
-zweryfikowane. Pozostało potwierdzenie pełnego GUI; automatyzacja interfejsu
-nie startuje, a próba natywnego wyboru folderu w hoście zwróciła anulowanie.
-Szczegóły: [documentation and stability](DOCUMENTATION_AND_STABILITY.md).
-
-## Stabilization completed — 6 December 2026
-
-MS-01 zamknięty po ręcznym potwierdzeniu pierwszego otwarcia świeżego projektu
-bez ostrzeżeń, po poprawce Ruff. MS-09 również zakończony. Wcześniejszy wpis 97%
-jest historyczny. Pełna macierz GUI i przygotowanie publikacji nadal w MS-04.
+- [Specification](PROJECT_SPEC.md)
+- [Initial stability](STABILITY_REPORT.md)
+- [Manager validation](MANAGER_VALIDATION.md)
+- [Manager combinations](COMBINATION_VALIDATION.md)
+- [First cleanup](CLEANUP_REPORT.md)
+- [Documentation coverage](DOCUMENTATION_AND_STABILITY.md)
+- [MS-02 validation and trust fix](MS02_MODULES.md)
+- [Beginner documentation and second cleanup](BEGINNER_GUIDES_AND_CLEANUP.md)

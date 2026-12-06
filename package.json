@@ -22,7 +22,8 @@
     "onCommand:pythonProjectCreator.configureToolInstallation",
     "onStartupFinished",
     "onCommand:pythonProjectCreator.useProjectInterpreter",
-    "workspaceContains:.python-project-creator.json"
+    "workspaceContains:.python-project-creator.json",
+    "onCommand:pythonProjectCreator.refreshGuides"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -49,6 +50,11 @@
       {
         "command": "pythonProjectCreator.useProjectInterpreter",
         "title": "Use Project Interpreter",
+        "category": "Python Project Creator"
+      },
+      {
+        "command": "pythonProjectCreator.refreshGuides",
+        "title": "Refresh Project Guides",
         "category": "Python Project Creator"
       }
     ],

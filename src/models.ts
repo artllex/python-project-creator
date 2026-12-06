@@ -1,19 +1,7 @@
 import * as vscode from "vscode";
 
-export type ModuleId =
-  | "ruff"
-  | "pytest"
-  | "mypy"
-  | "pre-commit"
-  | "jupyter"
-  | "quarto"
-  | "sqlalchemy"
-  | "github-actions"
-  | "pyspark-local"
-  | "spark-connect"
-  | "rest-api"
-  | "http-client"
-  | "smtp-email";
+import type { ModuleId } from "./moduleCatalog";
+export type { ModuleId } from "./moduleCatalog";
 
 export type ToolingProfile = "quick" | "standard" | "strict" | "custom";
 

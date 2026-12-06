@@ -1,64 +1,20 @@
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const fs = require("node:fs/promises");
-const path = require("node:path");
-const os = require("node:os");
-const Module = require("node:module");
+const h = require("./helpers/managerHarness.cjs")();
 const {
-  dependencyName,
-  readTomlStringArray,
-  readTomlStringFromSection,
-  mergeTomlStringArrayInSection,
-  hasTomlSection,
-  insertBeforeBuildSystem,
-} = require("../out/tomlDocument.js");
-const {
-  parseJsoncObject,
-  mergeJsoncDefaults,
-  mergeJsoncRecommendations,
-} = require("../out/jsoncDocument.js");
-
-const { Uri, createVscodeMock } = require("./helpers/vscode.cjs");
-const mockVscode = createVscodeMock();
-mockVscode.extensions = {
-  all: [
-    "ms-python.python",
-    "charliermarsh.ruff",
-    "ms-toolsai.jupyter",
-    "quarto.quarto",
-  ].map((id) => ({ id })),
-};
-const originalLoad = Module._load;
-Module._load = function (request, ...args) {
-  return request === "vscode"
-    ? mockVscode
-    : originalLoad.call(this, request, ...args);
-};
-const {
-  createProjectTarget,
-  toVscodeWorkspaceUri,
-} = require("../out/platform.js");
-const {
+  assert,
+  fs,
+  path,
+  os,
+  Uri,
+  mockVscode,
+  resourceRoot,
+  loadModules,
+  loadTemplates,
+  createProjectFiles,
+  updateGeneratedProject,
+  provisionProject,
   parseManifest,
-  assertCompatiblePyproject,
-} = require("../out/projectAdoption.js");
-const { detectExistingModules } = require("../out/moduleDetection.js");
-const { createProjectFiles } = require("../out/projectFiles.js");
-const { updateGeneratedProject } = require("../out/projectUpdater.js");
-const { provisionProject } = require("../out/projectProvisioner.js");
-const { runProcess } = require("../out/processRunner.js");
-const { readOrAdoptManifest } = require("../out/projectAdoption.js");
-const { createProjectCommand } = require("../out/createProjectCommand.js");
-const { addModuleCommand } = require("../out/addModuleCommand.js");
-const { loadModules } = require("../out/moduleRepository.js");
-const { loadTemplates } = require("../out/templateRepository.js");
-const { resolveModuleDependencies } = require("../out/moduleGraph.js");
-const {
-  updateProjectStructure,
-  mergeStructureReadme,
-} = require("../out/projectStructure.js");
-Module._load = originalLoad;
-const resourceRoot = Uri.file(path.resolve(__dirname, ".."));
+  resolveModuleDependencies,
+} = h;
 // Opt-in: invokes real CLIs; installs declared Python/packages in disposable projects.
 // Tool CLIs must already be present. No automatic tool-install prompt is accepted.
 const distro = process.env.PPC_WSL;
@@ -84,34 +40,10 @@ const matrixPrefix = process.env.PPC_TEMPLATE
 const matrixManager = process.argv[2] || "uv";
 const matrixProvider = process.argv[3] || matrixManager;
 const filesOnlyCheck = process.env.PPC_FILES_ONLY_CHECK === "1";
-const toolRoot = path.resolve(
-  __dirname,
-  "..",
-  ".runtime-tests",
-  "manager-tools",
-  "Scripts",
+const tools = require("./helpers/runtimeTools.cjs")(
+  path.resolve(__dirname, ".."),
+  distro,
 );
-const tools = {
-  "windows.pdm": path.join(toolRoot, "pdm.exe"),
-  "windows.hatch": path.join(toolRoot, "hatch.exe"),
-  "windows.conda": path.resolve(
-    __dirname,
-    "..",
-    ".runtime-tests",
-    "miniforge",
-    "Scripts",
-    "conda.exe",
-  ),
-};
-if (distro)
-  Object.assign(tools, {
-    ["wsl." + distro + ".uv"]: "/var/tmp/ppc-validation/bin/uv",
-    ["wsl." + distro + ".poetry"]: "poetry",
-    ["wsl." + distro + ".pdm"]: "/var/tmp/ppc-validation/tools/bin/pdm",
-    ["wsl." + distro + ".hatch"]: "/var/tmp/ppc-validation/tools/bin/hatch",
-    ["wsl." + distro + ".conda"]: "/var/tmp/ppc-validation/miniforge/bin/conda",
-  });
-Object.assign(tools, JSON.parse(process.env.PPC_TOOL_PATHS || "{}"));
 mockVscode.workspace.getConfiguration = () => ({
   get: (key, fallback) => (key === "toolPaths" ? tools : fallback),
 });

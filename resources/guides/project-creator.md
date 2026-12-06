@@ -17,7 +17,8 @@ supported by the creator.
 Open the project root and run Python Project Creator: Add Modules to Current
 Project. Choose missing modules, then installation or files only. Required modules
 are included automatically. Add Modules preserves the recorded Python patch,
-existing constraints, manual settings and edited guides. It does not change the
+existing constraints, manual settings and edited guides. Unchanged generated
+guides can receive updated instructions. It does not change the
 project manager or convert the domain template.
 
 A compatible PEP 621 project without a manifest can be adopted after consent.
@@ -75,3 +76,12 @@ Existing Python reads the selected interpreter's exact version and skips the
 version question. Managed Python asks for a version after Python manager selection and before
 project manager selection.
 Template compatibility warnings cannot replace an existing interpreter's version.
+
+## Refresh the guides
+
+Run Python Project Creator: Refresh Project Guides from the Command Palette
+to receive current instructions without adding a module or installing packages.
+It updates recognizable, unedited guides and adds any missing selected guides.
+Your manual edits and unknown older versions are preserved. Guides from before
+ownership tracking are updated only when they exactly match a shipped baseline.
+The command does not change Python, dependencies or application source.

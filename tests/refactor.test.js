@@ -210,8 +210,8 @@ test("tool guides contain executable quick-reference commands", () => {
   const quarto = renderGuide("quarto", options);
   const preCommit = renderGuide("pre-commit", options);
 
-  assert.match(poetry, /poetry add pandas/);
-  assert.match(poetry, /poetry remove pandas/);
+  assert.match(poetry, /poetry add httpx/);
+  assert.match(poetry, /poetry remove httpx/);
   assert.match(quarto, /quarto render/);
   assert.match(quarto, /quarto check jupyter/);
   assert.match(preCommit, /pre-commit run --all-files/);

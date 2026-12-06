@@ -48,88 +48,39 @@ The host integration uses installed VS Code and Ubuntu-22.04. It checks actual
 extension activation, file creation and updates through Windows and WSL UNC.
 It uses a disposable VS Code profile that allows wsl.localhost.
 
+## Architecture after the second cleanup
+
+moduleCatalog owns module identifiers, guide presentation, capability groups,
+asset declarations and detection metadata. JSON resources retain dependency
+definitions. guideCatalog owns paths and categories. guideMigration handles old
+flat files; guideOwnership protects generated content and manual edits.
+projectDocumentation plans the update; Refresh Project Guides exposes it without
+installing packages. render remains a facade for the established import paths;
+pyprojectConfig, vscodeConfig, projectDependencies and ciWorkflow own their
+respective implementations. interpreterBackends separates modern/legacy APIs
+from event scheduling and shared interpreterPolicy ownership rules.
+
+Manager integration tests share runtimeTools and the existing VS Code harness.
+PPC_SPARK=none runs the MS-02 manager/documentation checks without a Spark package.
+The default Spark Connect scenario remains separate. HTTP/SMTP guide code is
+executed without network connections or email delivery.
+
+## Performance check
+
+node tests/conda-search.benchmark.js
+
+This opt-in script issues metadata searches only. It warms the same package
+cache, alternates serial/three-worker measurements and writes a JSON report.
+Set PPC_CONDA to override the executable and PPC_WSL for a WSL distribution.
+Only availability lookups run concurrently; installation and planned writes
+remain ordered. The pool drains started lookups before propagating a failure.
+Do not treat warm-cache lookup speed as whole-project installation speed.
+
 ## Current limits
 
-The manager validation report records real Windows and WSL creation and
-module-addition results. Complete wizard-dialog E2E, heavy template environments
-and a packaged VSIX still need validation before a stable release.
-
-Poetry Python downloads are experimental; Hatch's distribution catalogue does
-not support every exact patch. Conda uses conda-forge, not arbitrary channels,
-and its explicit native snapshot is platform-specific. Files-only lock behavior
-differs by manager, as documented in the user guide. Existing tool CLIs are
-required for Conda; the extension does not install its distribution.
-Multi-file writes and external commands are not one transaction with rollback.
-
-The earlier stability report is a dated snapshot; newer functionality is
-described in the user guide and feature guides.
-
-## Architecture and feature guides
-
-The command handlers share projectProvisioner.ts. wizard.ts collects options;
-the resources/templates and resources/modules JSON files define the selectable
-components. moduleGraph.ts resolves dependencies. projectFiles.ts creates files;
-projectUpdater.ts extends existing projects. TOML and JSONC editing validates
-the input and preserves manual configuration.
-
-- [Wizard, manager choice and name suggestions](guides/project-manager.md)
-- [Python managers and interpreter pins](guides/python-managers.md)
-- [Manager validation](MANAGER_VALIDATION.md)
-- [Generated structure descriptions](guides/project-structure.md)
-- [Complete handoff specification](PROJECT_SPEC.md)
-- [Roadmap](ROADMAP.md)
-- [Earlier stability evidence](STABILITY_REPORT.md)
-- [Language support](LOCALIZATION.md)
-
-## Cleanup architecture
-
-managerPolicy.ts owns shared manager metadata and compatibility. Provisioning
-passes ResolvedProjectOptions without mutating wizard input. filePlan.ts plans
-updates, checks concurrent changes and skips unchanged writes. Guide templates
-are resources/guides/*.md; target guides retain manual edits.
-
-verify builds once; compile removes stale outputs after successful compilation.
-Use npm run format:check for formatting and npm run test:process-wsl for the
-opt-in Linux process-group cancellation test. WSL uses setsid (util-linux).
-
-Process diagnostics include elapsed time. Version checks allow 15 seconds;
-package installation has no shared short timeout. Output capture fails explicitly
-above 32 MiB instead of returning truncated structured data.
-
-See [cleanup validation](CLEANUP_REPORT.md) for the tested scope and limits.
-
-## Review VSIX
-
-Compile first, then run powershell -File scripts/package-review.ps1.
-The pinned vsce tool builds from an allowlisted staging tree. The review package
-keeps relative links and has no invented remote repository or publication action.
-Its development scripts are omitted; runtime dependencies are included.
-Use PPC_PACKAGE_ROOT with tests/run-extension-host.ps1 to validate an installed
-review package in an isolated profile. See DOCUMENTATION_AND_STABILITY.md.
-
-PPC_TEMPLATE selects a template in tests/manager.integration.js;
-PPC_TEMPLATE_DEFAULTS=1 also includes its default capabilities. Test CLIs must
-already exist. A missing Quarto CLI uses files only, without auto-installation.
-Run node tests/guide-examples.integration.js after the template scenarios to
-execute the examples and local package builds without uploads.
-
-## MS-02 integration checks
-
-Run npm run test:ms02 for the opt-in disposable-project checks of the new modules.
-This installs project dependencies using already installed manager tools.
-See [MS-02 validation and configuration](MS02_MODULES.md) for manager/WSL cases,
-the loopback Spark Connect server test and the limits of hosted-CI validation.
-
-## Native trust transition regression
-
-On Windows with Python and Python Environments installed, run:
-
-powershell -File tests/run-trust-ui.ps1 -ProjectPath "PATH_TO_GENERATED_PROJECT"
-
-The test uses a fresh isolated profile, explicitly enables Python Environments,
-keeps trust enabled, clicks the real Trust button and watches for the invalid
-interpreter toast through Windows UI Automation. It verifies the project .venv
-after startup without manually invoking Use Project Interpreter. Each run uses
-a separate profile; normal user trust settings are not edited. The test briefly
-shows its own window. -ExpectInvalidToast is a positive control for an old
-project with the early generated defaultInterpreterPath still present.
+Release coverage is tracked in ROADMAP.md under MS-04. The review VSIX, native
+trust regression and selected Windows/WSL scenarios are exercised separately;
+they do not establish exhaustive GUI coverage or a hosted GitHub Actions run.
+Edited guides and unknown older guide variants are intentionally not overwritten.
+Detection of user-defined applications remains conservative and is reviewed
+during adoption; the creator does not execute Python files to classify them.

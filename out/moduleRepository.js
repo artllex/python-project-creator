@@ -34,37 +34,10 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.loadModules = loadModules;
+const moduleCatalog_1 = require("./moduleCatalog");
 const vscode = __importStar(require("vscode"));
-const MODULE_SOURCE_FILES = [
-    "ruff.json",
-    "pytest.json",
-    "mypy.json",
-    "pre-commit.json",
-    "jupyter.json",
-    "quarto.json",
-    "sqlalchemy.json",
-    "github-actions.json",
-    "pyspark-local.json",
-    "spark-connect.json",
-    "rest-api.json",
-    "http-client.json",
-    "smtp-email.json",
-];
-const KNOWN_MODULE_IDS = new Set([
-    "ruff",
-    "pytest",
-    "mypy",
-    "pre-commit",
-    "jupyter",
-    "quarto",
-    "sqlalchemy",
-    "github-actions",
-    "pyspark-local",
-    "spark-connect",
-    "rest-api",
-    "http-client",
-    "smtp-email",
-]);
+const MODULE_SOURCE_FILES = moduleCatalog_1.moduleIds.map((id) => `${id}.json`);
+const KNOWN_MODULE_IDS = new Set(moduleCatalog_1.moduleIds);
 async function loadModules(extensionUri) {
     const modules = [];
     for (const fileName of MODULE_SOURCE_FILES) {

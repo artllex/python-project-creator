@@ -35,73 +35,65 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.detectExistingModules = detectExistingModules;
 const vscode = __importStar(require("vscode"));
+const yaml_1 = require("yaml");
+const moduleCatalog_1 = require("./moduleCatalog");
 const workspaceFs_1 = require("./workspaceFs");
 const tomlDocument_1 = require("./tomlDocument");
-const DETECTORS = [
-    {
-        id: "github-actions",
-        markerFiles: ["docs/guides/capabilities/github-actions.md"],
-    },
-    {
-        id: "pyspark-local",
-        packages: ["pyspark"],
-        markerFiles: ["docs/guides/capabilities/pyspark-local.md"],
-    },
-    {
-        id: "spark-connect",
-        packages: ["pyspark-client"],
-        markerFiles: ["docs/guides/capabilities/spark-connect.md"],
-    },
-    { id: "rest-api", markerFiles: ["docs/guides/capabilities/rest-api.md"] },
-    {
-        id: "http-client",
-        markerFiles: ["docs/guides/capabilities/http-client.md"],
-    },
-    { id: "smtp-email", markerFiles: ["docs/guides/capabilities/smtp-email.md"] },
-    { id: "ruff", packages: ["ruff"], sections: ["tool.ruff", "tool.ruff.lint"] },
-    {
-        id: "pytest",
-        packages: ["pytest", "pytest-cov"],
-        sections: ["tool.pytest.ini_options"],
-    },
-    { id: "mypy", packages: ["mypy"], sections: ["tool.mypy"] },
-    {
-        id: "pre-commit",
-        packages: ["pre-commit"],
-        markerFiles: [".pre-commit-config.yaml"],
-    },
-    { id: "jupyter", packages: ["jupyterlab", "ipykernel"] },
-    { id: "quarto", markerFiles: ["_quarto.yml"] },
-    { id: "sqlalchemy", packages: ["sqlalchemy"] },
-];
+// Documentation is descriptive, not evidence that a functional module exists.
 async function detectExistingModules(rootUri, pyproject, allModules) {
-    const available = new Set(allModules.map((module) => module.id));
     const names = new Set([
         ...(0, tomlDocument_1.readTomlStringArray)(pyproject, "project", "dependencies"),
         ...(0, tomlDocument_1.readTomlStringArray)(pyproject, "dependency-groups", "dev"),
     ].map(tomlDocument_1.dependencyName));
+    const packageName = (0, tomlDocument_1.inferPoetryPackageInclude)(pyproject) ??
+        (0, tomlDocument_1.readTomlStringFromSection)(pyproject, "project", "name")?.replace(/[-.]+/g, "_");
     const detected = [];
-    for (const detector of DETECTORS) {
-        if (!available.has(detector.id)) {
-            continue;
+    for (const module of allModules) {
+        const rule = (0, moduleCatalog_1.moduleMetadata)(module.id).detection;
+        const dependencyMatch = rule.packages?.some((name) => names.has(name)) ?? false;
+        const sectionMatch = rule.sections?.some((section) => (0, tomlDocument_1.hasTomlSection)(pyproject, section)) ??
+            false;
+        let fileMatch = false;
+        for (const path of rule.markerFiles ?? []) {
+            if (await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(rootUri, path))) {
+                fileMatch = true;
+                break;
+            }
         }
-        const pyprojectMatch = (detector.packages?.some((pkg) => names.has(pkg)) ?? false) ||
-            (detector.sections?.some((section) => (0, tomlDocument_1.hasTomlSection)(pyproject, section)) ??
-                false);
-        const fileMatch = await anyMarkerExists(rootUri, detector.markerFiles ?? []);
-        if (pyprojectMatch || fileMatch) {
-            detected.push(detector.id);
+        if (rule.pythonFile &&
+            (!rule.allPackages || rule.allPackages.every((name) => names.has(name)))) {
+            const paths = ["src/" + rule.pythonFile, rule.pythonFile];
+            if (packageName && /^[A-Za-z_][A-Za-z0-9_]*$/.test(packageName))
+                paths.push(`src/${packageName}/${rule.pythonFile}`, `${packageName}/${rule.pythonFile}`);
+            for (const path of paths) {
+                const uri = vscode.Uri.joinPath(rootUri, path);
+                if (!(await (0, workspaceFs_1.uriExists)(uri)))
+                    continue;
+                const content = await (0, workspaceFs_1.readText)(uri);
+                const symbol = rule.symbol;
+                if (new RegExp(`^(?:async +)?def +${symbol}\\b|^${symbol}\\s*=`, "m").test(content)) {
+                    fileMatch = true;
+                    break;
+                }
+            }
         }
+        if (rule.workflow) {
+            const workflows = vscode.Uri.joinPath(rootUri, ".github", "workflows");
+            if (await (0, workspaceFs_1.uriExists)(workflows)) {
+                for (const [name, type] of await vscode.workspace.fs.readDirectory(workflows)) {
+                    if (type !== vscode.FileType.File || !/\.ya?ml$/i.test(name))
+                        continue;
+                    const doc = (0, yaml_1.parseDocument)(await (0, workspaceFs_1.readText)(vscode.Uri.joinPath(workflows, name)));
+                    if (doc.errors.length)
+                        throw new Error(`Invalid GitHub Actions workflow: ${name}`);
+                    if ((0, yaml_1.isMap)(doc.get("jobs", true)))
+                        fileMatch = true;
+                }
+            }
+        }
+        if (dependencyMatch || sectionMatch || fileMatch)
+            detected.push(module.id);
     }
     return detected;
-}
-async function anyMarkerExists(rootUri, relativePaths) {
-    for (const relativePath of relativePaths) {
-        const uri = vscode.Uri.joinPath(rootUri, ...relativePath.split("/"));
-        if (await (0, workspaceFs_1.uriExists)(uri)) {
-            return true;
-        }
-    }
-    return false;
 }
 //# sourceMappingURL=moduleDetection.js.map

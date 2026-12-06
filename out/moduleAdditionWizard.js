@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.runModuleAdditionWizard = runModuleAdditionWizard;
+exports.chooseWorkspaceFolder = chooseWorkspaceFolder;
 const vscode = __importStar(require("vscode"));
 const moduleGraph_1 = require("./moduleGraph");
 const platform_1 = require("./platform");

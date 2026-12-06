@@ -25,10 +25,10 @@ Each starting point can be extended with additional capabilities and tools.
 2. Select Python Project Creator: New Project.
 3. Follow the wizard and confirm the suggested project name.
 
-Choose a location, template and Python version. Select uv, Poetry, PDM, Hatch
-or Conda to supply Python, or select an existing interpreter. Then choose the
-project manager. Existing Python lets you use
-an interpreter you already have. You can also initialise Git, install packages
+Choose a location and template, then a Python manager. Select uv, Poetry, PDM,
+Hatch, Conda or an existing interpreter. Managed Python asks for a version;
+an existing interpreter supplies its own. Then choose the project manager.
+Conda handles both roles. You can also initialise Git, install packages
 and open the project in a new window.
 
 Missing tools are installed only with your approval.
@@ -56,7 +56,9 @@ configuration when extending the project.
 ## Understand your project
 
 The project README explains what belongs where. Short guides show useful
-commands and how to use the tools you selected.
+commands, first examples, expected results and help with common problems.
+Run Python Project Creator: Refresh Project Guides to update unedited guides
+in an existing project while preserving your notes.
 
 Start with a small project and explore more features as you need them.
 

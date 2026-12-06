@@ -1,28 +1,18 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.effectiveDevDependencies = exports.effectiveRuntimeDependencies = exports.renderVscodeExtensions = exports.renderVscodeSettings = exports.renderModuleToolConfig = exports.renderToolSections = exports.renderPyproject = void 0;
 exports.renderReadme = renderReadme;
 exports.renderGitignore = renderGitignore;
-exports.renderPyproject = renderPyproject;
-exports.renderToolSections = renderToolSections;
-exports.renderModuleToolConfig = renderModuleToolConfig;
 exports.renderPackageInit = renderPackageInit;
 exports.renderPythonVersion = renderPythonVersion;
 exports.renderManifest = renderManifest;
-exports.renderVscodeSettings = renderVscodeSettings;
-exports.renderVscodeExtensions = renderVscodeExtensions;
 exports.renderQuartoConfig = renderQuartoConfig;
 exports.renderQuartoReport = renderQuartoReport;
 exports.renderPytestSmokeTest = renderPytestSmokeTest;
 exports.renderPreCommitConfig = renderPreCommitConfig;
-exports.effectiveRuntimeDependencies = effectiveRuntimeDependencies;
-exports.effectiveDevDependencies = effectiveDevDependencies;
 exports.moduleConfigSectionNames = moduleConfigSectionNames;
 const managerPolicy_1 = require("./managerPolicy");
-const collections_1 = require("./collections");
 const moduleGraph_1 = require("./moduleGraph");
-const naming_1 = require("./naming");
-const quartoRuntime_1 = require("./quartoRuntime");
-const vscodeExtensions_1 = require("./vscodeExtensions");
 function renderReadme(options, resolvedPythonVersion) {
     const requestNote = options.pythonVersion === resolvedPythonVersion
         ? resolvedPythonVersion
@@ -118,79 +108,10 @@ function renderGitignore(options) {
     entries.push("", "# Local operating-system files", ".DS_Store", "Thumbs.db", "");
     return entries.join("\n");
 }
-function renderPyproject(options) {
-    const runtimeDependencies = renderTomlArray(effectiveRuntimeDependencies(options));
-    const devDependencies = renderTomlArray(effectiveDevDependencies(options));
-    const poetry = (options.projectManager ?? "poetry") === "poetry";
-    const packageConfig = poetry
-        ? `[tool.poetry]\npackages = [\n  { include = "${options.packageName}", from = "src" }\n]`
-        : `[tool.hatch.build.targets.wheel]\npackages = ["src/${options.packageName}"]`;
-    const buildRequires = poetry ? "poetry-core>=2.0,<3.0" : "hatchling";
-    const buildBackend = poetry ? "poetry.core.masonry.api" : "hatchling.build";
-    const rendered = `[project]
-name = "${options.projectName}"
-version = "0.1.0"
-description = "${escapeToml(options.template.description)}"
-readme = "README.md"
-requires-python = "${(0, naming_1.pythonRequirement)(options.pythonVersion)}"
-dependencies = ${runtimeDependencies}
-
-[dependency-groups]
-dev = ${devDependencies}
-
-${packageConfig}
-${renderToolSections(options)}
-[build-system]
-requires = ["${buildRequires}"]
-build-backend = "${buildBackend}"
-`;
-    const hatchEnv = options.projectManager === "hatch"
-        ? '\n[tool.hatch.envs.default]\npath = ".venv"\nlocked = true\ninstaller = "uv"\nlocker = "uv"\ndependency-groups = ["dev"]\n'
-        : "";
-    return rendered + hatchEnv;
-}
-function renderToolSections(options) {
-    const sections = ["ruff", "pytest", "mypy"]
-        .filter((moduleId) => (0, moduleGraph_1.hasModule)(options.modules, moduleId))
-        .map((moduleId) => renderModuleToolConfig(options, moduleId))
-        .filter(Boolean);
-    return sections.length ? `\n${sections.join("\n")}\n` : "\n";
-}
-function renderModuleToolConfig(options, moduleId) {
-    const minor = (0, naming_1.pythonMinor)(options.pythonVersion);
-    switch (moduleId) {
-        case "ruff":
-            return `[tool.ruff]
-line-length = 79
-extend-exclude = [".conda"]
-target-version = "py${minor.replace(".", "")}"
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
-`;
-        case "pytest":
-            return `[tool.pytest.ini_options]
-addopts = "-q --cov=${options.packageName} --cov-report=term-missing"
-testpaths = ["tests"]
-`;
-        case "mypy":
-            return `[tool.mypy]
-python_version = "${minor}"
-mypy_path = ["src"]
-ignore_missing_imports = true
-warn_unused_ignores = true
-warn_redundant_casts = true
-warn_return_any = true
-warn_unreachable = true
-no_implicit_optional = true
-check_untyped_defs = true
-pretty = true
-show_error_codes = true
-`;
-        default:
-            return "";
-    }
-}
+var pyprojectConfig_1 = require("./pyprojectConfig");
+Object.defineProperty(exports, "renderPyproject", { enumerable: true, get: function () { return pyprojectConfig_1.renderPyproject; } });
+Object.defineProperty(exports, "renderToolSections", { enumerable: true, get: function () { return pyprojectConfig_1.renderToolSections; } });
+Object.defineProperty(exports, "renderModuleToolConfig", { enumerable: true, get: function () { return pyprojectConfig_1.renderModuleToolConfig; } });
 function renderPackageInit(options) {
     return `"""${options.packageName} package."""\n`;
 }
@@ -214,69 +135,9 @@ function renderManifest(options, resolvedPythonVersion) {
     };
     return `${JSON.stringify(manifest, null, 2)}\n`;
 }
-function renderVscodeSettings(target, options, quarto) {
-    const interpreterPath = options.projectManager === "conda"
-        ? "${workspaceFolder}/.conda"
-        : "${workspaceFolder}/.venv";
-    const settings = {
-        "python-envs.workspaceSearchPaths": [
-            options.projectManager === "conda" ? "./.conda" : "./.venv",
-        ],
-    };
-    if (target.kind === "wsl")
-        settings["python.defaultInterpreterPath"] = interpreterPath + "/bin/python";
-    if (options.javaHome)
-        settings[target.kind === "windows"
-            ? "terminal.integrated.env.windows"
-            : "terminal.integrated.env.linux"] = { JAVA_HOME: options.javaHome };
-    if (options.projectManager === "conda" && options.condaExecutable)
-        settings["python.condaPath"] = options.condaExecutable;
-    if ((0, moduleGraph_1.hasModule)(options.modules, "ruff")) {
-        settings["ruff.interpreter"] = [
-            interpreterPath +
-                (target.kind === "wsl"
-                    ? "/bin/python"
-                    : options.projectManager === "conda"
-                        ? "/python.exe"
-                        : "/Scripts/python.exe"),
-        ];
-        settings["[python]"] = {
-            "editor.defaultFormatter": "charliermarsh.ruff",
-            "editor.formatOnSave": true,
-            "editor.codeActionsOnSave": {
-                "source.fixAll.ruff": "explicit",
-                "source.organizeImports.ruff": "explicit",
-            },
-        };
-    }
-    if ((0, moduleGraph_1.hasModule)(options.modules, "quarto")) {
-        if (quarto)
-            settings["quarto.path"] = quarto.executable;
-        const binDir = (0, quartoRuntime_1.quartoBinDirectory)(quarto);
-        if (target.kind === "windows") {
-            settings["terminal.integrated.env.windows"] = {
-                ...(options.javaHome ? { JAVA_HOME: options.javaHome } : {}),
-                QUARTO_PYTHON: options.projectManager === "conda"
-                    ? "${workspaceFolder}\\.conda\\python.exe"
-                    : "${workspaceFolder}\\.venv\\Scripts\\python.exe",
-                ...(binDir ? { PATH: `${binDir};${"${env:PATH}"}` } : {}),
-            };
-        }
-        else {
-            settings["terminal.integrated.env.linux"] = {
-                ...(options.javaHome ? { JAVA_HOME: options.javaHome } : {}),
-                QUARTO_PYTHON: options.projectManager === "conda"
-                    ? "${workspaceFolder}/.conda/bin/python"
-                    : "${workspaceFolder}/.venv/bin/python",
-                ...(binDir ? { PATH: `${binDir}:${"${env:PATH}"}` } : {}),
-            };
-        }
-    }
-    return `${JSON.stringify(settings, null, 2)}\n`;
-}
-function renderVscodeExtensions(options) {
-    return `${JSON.stringify({ recommendations: (0, vscodeExtensions_1.recommendedExtensionIds)(options) }, null, 2)}\n`;
-}
+var vscodeConfig_1 = require("./vscodeConfig");
+Object.defineProperty(exports, "renderVscodeSettings", { enumerable: true, get: function () { return vscodeConfig_1.renderVscodeSettings; } });
+Object.defineProperty(exports, "renderVscodeExtensions", { enumerable: true, get: function () { return vscodeConfig_1.renderVscodeExtensions; } });
 function renderQuartoConfig() {
     return `project:
   type: default
@@ -348,23 +209,9 @@ function renderPreCommitConfig(manager, target) {
         types: [python]
 `;
 }
-function effectiveRuntimeDependencies(options) {
-    return (0, collections_1.unique)([
-        ...options.template.runtimeDependencies,
-        ...options.modules.flatMap((module) => module.runtimeDependencies),
-    ]);
-}
-function effectiveDevDependencies(options) {
-    const values = [
-        ...options.template.devDependencies,
-        ...options.modules.flatMap((module) => module.devDependencies),
-    ];
-    if ((0, moduleGraph_1.hasModule)(options.modules, "mypy") &&
-        effectiveRuntimeDependencies(options).includes("pandas")) {
-        values.push("pandas-stubs", "types-python-dateutil");
-    }
-    return (0, collections_1.unique)(values);
-}
+var projectDependencies_1 = require("./projectDependencies");
+Object.defineProperty(exports, "effectiveRuntimeDependencies", { enumerable: true, get: function () { return projectDependencies_1.effectiveRuntimeDependencies; } });
+Object.defineProperty(exports, "effectiveDevDependencies", { enumerable: true, get: function () { return projectDependencies_1.effectiveDevDependencies; } });
 function moduleConfigSectionNames(moduleId) {
     switch (moduleId) {
         case "ruff":
@@ -376,17 +223,6 @@ function moduleConfigSectionNames(moduleId) {
         default:
             return [];
     }
-}
-function renderTomlArray(values) {
-    if (values.length === 0) {
-        return "[]";
-    }
-    return `[\n${values
-        .map((value) => `  "${escapeToml(value)}",`)
-        .join("\n")}\n]`;
-}
-function escapeToml(value) {
-    return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
 }
 function escapeYaml(value) {
     return value.replaceAll('"', '\\"');

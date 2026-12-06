@@ -1,3 +1,4 @@
+import { refreshGuidesCommand } from "./refreshGuidesCommand";
 import {
   useProjectInterpreter,
   registerProjectInterpreterSelection,
@@ -16,6 +17,9 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     output,
+    vscode.commands.registerCommand("pythonProjectCreator.refreshGuides", () =>
+      refreshGuidesCommand(context, output),
+    ),
     vscode.commands.registerCommand(
       "pythonProjectCreator.useProjectInterpreter",
       () => useProjectInterpreter(output, true),

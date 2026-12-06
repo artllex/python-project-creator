@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.activate = activate;
 exports.deactivate = deactivate;
+const refreshGuidesCommand_1 = require("./refreshGuidesCommand");
 const projectInterpreter_1 = require("./projectInterpreter");
 const vscode = __importStar(require("vscode"));
 const toolInstallation_1 = require("./toolInstallation");
@@ -44,7 +45,7 @@ const NEW_PROJECT_COMMAND = "pythonProjectCreator.newProject";
 const ADD_MODULE_COMMAND = "pythonProjectCreator.addModule";
 function activate(context) {
     const output = vscode.window.createOutputChannel("Python Project Creator");
-    context.subscriptions.push(output, vscode.commands.registerCommand("pythonProjectCreator.useProjectInterpreter", () => (0, projectInterpreter_1.useProjectInterpreter)(output, true)), vscode.commands.registerCommand("pythonProjectCreator.configureToolInstallation", toolInstallation_1.configureToolInstallation), vscode.commands.registerCommand(NEW_PROJECT_COMMAND, () => (0, createProjectCommand_1.createProjectCommand)(context, output)), vscode.commands.registerCommand(ADD_MODULE_COMMAND, () => (0, addModuleCommand_1.addModuleCommand)(context, output)));
+    context.subscriptions.push(output, vscode.commands.registerCommand("pythonProjectCreator.refreshGuides", () => (0, refreshGuidesCommand_1.refreshGuidesCommand)(context, output)), vscode.commands.registerCommand("pythonProjectCreator.useProjectInterpreter", () => (0, projectInterpreter_1.useProjectInterpreter)(output, true)), vscode.commands.registerCommand("pythonProjectCreator.configureToolInstallation", toolInstallation_1.configureToolInstallation), vscode.commands.registerCommand(NEW_PROJECT_COMMAND, () => (0, createProjectCommand_1.createProjectCommand)(context, output)), vscode.commands.registerCommand(ADD_MODULE_COMMAND, () => (0, addModuleCommand_1.addModuleCommand)(context, output)));
     (0, projectInterpreter_1.registerProjectInterpreterSelection)(context, output);
 }
 function deactivate() {

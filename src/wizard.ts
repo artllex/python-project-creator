@@ -1,3 +1,4 @@
+import { capabilityGroups, moduleMetadata } from "./moduleCatalog";
 import { inspectInterpreter } from "./pythonProviders";
 import { managers, managerLabel } from "./tooling";
 import { createProjectTarget } from "./platform";
@@ -342,16 +343,11 @@ async function chooseActions(
 async function chooseCapabilityModules(
   modules: ProjectModuleDefinition[],
 ): Promise<ModuleId[] | undefined> {
-  const groups: Array<[string, ModuleId[]]> = [
-    ["Notebooks and reports", ["jupyter", "quarto"]],
-    ["Data access", ["sqlalchemy"]],
-    ["Spark processing", ["pyspark-local", "spark-connect"]],
-    ["APIs and communication", ["rest-api", "http-client", "smtp-email"]],
-    ["Automation", ["github-actions"]],
-  ];
   const items: vscode.QuickPickItem[] = [];
-  for (const [label, ids] of groups) {
-    const members = ids.flatMap((id) => modules.filter((m) => m.id === id));
+  for (const label of capabilityGroups) {
+    const members = modules.filter(
+      (module) => moduleMetadata(module.id).group === label,
+    );
     if (!members.length) continue;
     items.push({ label, kind: vscode.QuickPickItemKind.Separator });
     for (const module of members)

@@ -38,6 +38,7 @@ exports.condaRequirements = condaRequirements;
 exports.validateCondaSpecification = validateCondaSpecification;
 exports.planCondaSpecification = planCondaSpecification;
 exports.createCondaEnvironment = createCondaEnvironment;
+const asyncPool_1 = require("./asyncPool");
 const vscode = __importStar(require("vscode"));
 const processRunner_1 = require("./processRunner");
 const { parse } = require("smol-toml");
@@ -123,6 +124,7 @@ function validateCondaSpecification(current, resolvedVersion) {
 async function planCondaSpecification(current, requirements, resolvedVersion, isAvailable, approvePyPi) {
     const { doc, dependencies, existing } = validateCondaSpecification(current, resolvedVersion);
     const pyPI = [];
+    const pending = [];
     for (const requirement of requirements) {
         const name = (0, tomlDocument_1.dependencyName)(requirement);
         if (!name)
@@ -134,16 +136,17 @@ async function planCondaSpecification(current, requirements, resolvedVersion, is
             .replace(/[-_.]+/g, "-");
         if (existing.has(name) || (nativeName && existing.has(nativeName)))
             continue; // User-managed constraints take precedence.
-        let available = false;
-        if (native) {
-            available = await isAvailable(native);
-        }
-        if (available)
-            dependencies.add(native);
-        else
-            pyPI.push(requirement);
+        pending.push({ requirement, native });
         existing.add(name);
     }
+    // Only metadata searches run concurrently; package installation and file changes remain ordered.
+    const available = await (0, asyncPool_1.mapConcurrent)(pending, 3, (entry) => entry.native ? isAvailable(entry.native) : Promise.resolve(false));
+    pending.forEach((entry, index) => {
+        if (available[index])
+            dependencies.add(entry.native);
+        else
+            pyPI.push(entry.requirement);
+    });
     if (pyPI.length) {
         const approved = await approvePyPi(pyPI);
         if (!approved)

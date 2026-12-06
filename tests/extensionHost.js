@@ -22,6 +22,7 @@ exports.run = async function () {
     const commands = await vscode.commands.getCommands(true);
     assert.ok(commands.includes("pythonProjectCreator.newProject"));
     assert.ok(commands.includes("pythonProjectCreator.addModule"));
+    assert.ok(commands.includes("pythonProjectCreator.refreshGuides"));
     assert.ok(
       commands.includes("pythonProjectCreator.configureToolInstallation"),
     );
@@ -252,7 +253,7 @@ exports.run = async function () {
             "five manager file-generation paths",
             "extension activation",
             "real QuickPick acceptance and cancellation",
-            "three registered commands",
+            "creator commands including guide refresh",
             "actual workspace.fs creation",
             "add all compatible modules",
             "manual JSONC preservation",

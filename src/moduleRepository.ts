@@ -1,38 +1,10 @@
+import { moduleIds } from "./moduleCatalog";
 import * as vscode from "vscode";
 
 import { ModuleId, ProjectModuleDefinition } from "./models";
 
-const MODULE_SOURCE_FILES = [
-  "ruff.json",
-  "pytest.json",
-  "mypy.json",
-  "pre-commit.json",
-  "jupyter.json",
-  "quarto.json",
-  "sqlalchemy.json",
-  "github-actions.json",
-  "pyspark-local.json",
-  "spark-connect.json",
-  "rest-api.json",
-  "http-client.json",
-  "smtp-email.json",
-];
-
-const KNOWN_MODULE_IDS = new Set<ModuleId>([
-  "ruff",
-  "pytest",
-  "mypy",
-  "pre-commit",
-  "jupyter",
-  "quarto",
-  "sqlalchemy",
-  "github-actions",
-  "pyspark-local",
-  "spark-connect",
-  "rest-api",
-  "http-client",
-  "smtp-email",
-]);
+const MODULE_SOURCE_FILES = moduleIds.map((id) => `${id}.json`);
+const KNOWN_MODULE_IDS = new Set<string>(moduleIds);
 
 export async function loadModules(
   extensionUri: vscode.Uri,

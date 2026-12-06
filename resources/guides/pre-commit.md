@@ -1,6 +1,9 @@
 # pre-commit
 
-This is a compact quick reference for the configuration generated in this project.
+pre-commit runs checks before Git creates a commit. This project uses it to
+run Ruff lint and formatting automatically. It needs Git and installed project
+tools; installing the hook is separate from creating its YAML configuration.
+Open Terminal > New Terminal at the project root.
 
 Hook definitions are stored in `.pre-commit-config.yaml`. The generated hooks
 run Ruff checks and formatting before a commit is created. New hooks invoke
@@ -29,3 +32,19 @@ Existing hand-written hook configurations are preserved.
 
 A failed hook can modify files. Review the changes, stage them again and rerun
 the commit.
+
+## Read the result
+
+The install command should report that a hook was installed in .git/hooks.
+The all-files command prints Passed, Failed or Skipped for each check.
+If formatting changes a file, review it, run git add for the intended changes
+and retry your commit. Skipped can mean there are no matching Python files.
+Tests and mypy are not added as hooks by this starter.
+
+If Git is missing or the folder is not a repository, initialize Git only when
+you want version control. If tools were skipped during creation, install them
+using your manager guide before installing or running the hook.
+
+## Learn more
+
+https://pre-commit.com/#usage

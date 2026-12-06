@@ -35,3 +35,7 @@ Never put tokens in pyproject.toml, README or the creator manifest. TestPyPI and
 PyPI have separate accounts and indexes; dependencies may be unavailable on
 TestPyPI. Production publication is a separate explicit release action and is
 never performed by the creator.
+
+A successful twine check reports PASSED for each distribution. A failure
+requires reviewing its metadata error before considering an upload.
+See https://packaging.python.org/en/latest/tutorials/packaging-projects/.

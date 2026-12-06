@@ -15,16 +15,28 @@ Run commands from the project root so relative data paths resolve consistently.
 Data directories are not automatically excluded from Git. Check size, privacy
 and licensing before committing datasets.
 
+Open Terminal > New Terminal at the project root containing pyproject.toml.
+Install dependencies using your manager guide before running examples.
+
 ## First analysis
 
-Place a CSV with a numeric amount column in data/raw/example.csv.
+Create data/raw/example.csv with this content:
+
+```text
+amount
+10
+20
+30
+```
 Create src/analyse.py:
 
+```python
 import pandas as pd
 
 data = pd.read_csv("data/raw/example.csv")
 print(data["amount"].describe())
 data.to_parquet("data/processed/example.parquet", index=False)
+```
 
 Run:
 
@@ -35,3 +47,7 @@ Run:
 Jupyter, Quarto and SQLAlchemy are optional selections. Their guides are
 included only when selected. Keep reusable logic in src, and notebooks for
 exploration. Do not put database credentials in notebooks or tracked files.
+
+Expected result: summary statistics for amount and a new
+data/processed/example.parquet file. A missing-file error means the input path
+or current working directory is wrong.

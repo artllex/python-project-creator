@@ -25,21 +25,10 @@ if (distro)
     Uri.file(path.win32.join(uri.fsPath, ...parts));
 const manager = process.env.PPC_MANAGER || "uv";
 const spark = process.env.PPC_SPARK || "spark-connect";
-const tools = {
-  "windows.pdm": path.resolve(".runtime-tests/manager-tools/Scripts/pdm.exe"),
-  "windows.hatch": path.resolve(
-    ".runtime-tests/manager-tools/Scripts/hatch.exe",
-  ),
-  "windows.conda": path.resolve(".runtime-tests/miniforge/Scripts/conda.exe"),
-};
-if (distro)
-  Object.assign(tools, {
-    ["wsl." + distro + ".uv"]: "/var/tmp/ppc-validation/bin/uv",
-    ["wsl." + distro + ".poetry"]: "poetry",
-    ["wsl." + distro + ".pdm"]: "/var/tmp/ppc-validation/tools/bin/pdm",
-    ["wsl." + distro + ".hatch"]: "/var/tmp/ppc-validation/tools/bin/hatch",
-    ["wsl." + distro + ".conda"]: "/var/tmp/ppc-validation/miniforge/bin/conda",
-  });
+const tools = require("./helpers/runtimeTools.cjs")(
+  path.resolve(__dirname, ".."),
+  distro,
+);
 mockVscode.workspace.getConfiguration = () => ({
   get: (key, fallback) => (key === "toolPaths" ? tools : fallback),
 });
@@ -114,7 +103,7 @@ const progress = { report: () => {} };
     "ruff",
     "pytest",
     "mypy",
-    spark,
+    ...(spark === "none" ? [] : [spark]),
   ];
   const expanded = {
     ...options,
@@ -166,6 +155,9 @@ const progress = { report: () => {} };
     console.log("Check:", args.join(" "));
     await runProjectTool(manager, exe, result.target, args, output, token);
   }
+  await require("./helpers/guideExamples.cjs")(base, (args) =>
+    runProjectTool(manager, exe, result.target, args, output, token),
+  );
   if (spark === "pyspark-local") {
     console.log("Running actual Spark local session");
     const settings = h.parseJsoncObject(
@@ -201,12 +193,15 @@ const progress = { report: () => {} };
       "health endpoint",
       "HTTP retry/4xx/5xx",
       "SMTP TLS mock (no mail sent)",
+      "actual beginner HTTP/SMTP guide snippets without network",
       "pytest",
       "ruff check/format",
       "mypy",
       spark === "pyspark-local"
         ? "real local Spark range.show"
-        : "Connect client installed; missing endpoint rejected; no remote connection",
+        : spark === "none"
+          ? "Spark omitted for manager/documentation validation"
+          : "Connect client installed; missing endpoint rejected; no remote connection",
     ],
   };
   await fs.writeFile(

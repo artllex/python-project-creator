@@ -7,6 +7,7 @@ const { createProjectTarget, runTarget, projectPath, environmentPython } =
     ...require("../out/platform"),
     ...require("../out/tooling"),
   }));
+const { renderGuide } = require("../out/guideContent");
 const root = path.resolve(__dirname, ".."),
   results = [],
   lines = [];
@@ -45,14 +46,21 @@ const token = {
         await run(["-m", "build"]);
         await run(["-m", "twine", "check", "dist/*"]);
       } else {
-        const guide = await fs.readFile(
-          path.join(base, "docs/guides/templates", `${template}.md`),
-          "utf8",
+        const manifest = JSON.parse(
+          await fs.readFile(
+            path.join(base, ".python-project-creator.json"),
+            "utf8",
+          ),
         );
-        const match = /Create src\/[^:]+:\n\n([\s\S]*?)\n\nRun/.exec(
-          guide.replace(/\r\n/g, "\n"),
-        );
-        assert.ok(match, "Guide example found");
+        const guide = renderGuide("template-" + template, {
+          projectName: manifest.projectName,
+          packageName: manifest.packageName,
+          pythonVersion: manifest.pythonRequested,
+          projectManager: "uv",
+          pythonProvider: "uv",
+        });
+        const match = /```python\r?\n([\s\S]*?)```/.exec(guide);
+        assert.ok(match, "Current guide has a runnable Python example");
         if (template === "data-science")
           await fs.writeFile(
             path.join(base, "data/raw/example.csv"),
