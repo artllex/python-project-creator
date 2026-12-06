@@ -225,6 +225,14 @@ function renderVscodeSettings(target, options, quarto) {
     if (options.projectManager === "conda" && options.condaExecutable)
         settings["python.condaPath"] = options.condaExecutable;
     if ((0, moduleGraph_1.hasModule)(options.modules, "ruff")) {
+        settings["ruff.interpreter"] = [
+            interpreterPath +
+                (target.kind === "wsl"
+                    ? "/bin/python"
+                    : options.projectManager === "conda"
+                        ? "/python.exe"
+                        : "/Scripts/python.exe"),
+        ];
         settings["[python]"] = {
             "editor.defaultFormatter": "charliermarsh.ruff",
             "editor.formatOnSave": true,

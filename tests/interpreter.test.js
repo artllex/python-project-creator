@@ -83,3 +83,31 @@ test("project interpreter selection repairs missing choice and preserves valid m
     await fs.rm(root, { recursive: true, force: true });
   }
 });
+
+test("Ruff receives an executable, not the environment directory, on Windows and WSL", () => {
+  for (const manager of ["uv", "poetry", "pdm", "hatch", "conda"])
+    for (const kind of ["windows", "wsl"]) {
+      const settings = JSON.parse(
+        renderVscodeSettings(
+          { kind },
+          { projectManager: manager, modules: [{ id: "ruff" }] },
+        ),
+      );
+      const folder = manager === "conda" ? ".conda" : ".venv";
+      const suffix =
+        kind === "wsl"
+          ? "/bin/python"
+          : manager === "conda"
+            ? "/python.exe"
+            : "/Scripts/python.exe";
+      assert.deepEqual(settings["ruff.interpreter"], [
+        "${workspaceFolder}/" + folder + suffix,
+      ]);
+    }
+  assert.equal(
+    JSON.parse(renderVscodeSettings({ kind: "windows" }, { modules: [] }))[
+      "ruff.interpreter"
+    ],
+    undefined,
+  );
+});

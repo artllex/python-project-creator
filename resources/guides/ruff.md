@@ -25,3 +25,11 @@ Ruff configuration is stored in `pyproject.toml`.
 
 VS Code is configured to use Ruff as the Python formatter when this module is
 selected.
+
+## VS Code executable discovery
+
+The creator sets ruff.interpreter to the project Python executable. This is
+different from python.defaultInterpreterPath, which can name an environment
+directory. If Ruff reports an executable lookup error, inspect its Output log
+and confirm the Python file exists. Existing custom Ruff settings are preserved.
+See https://docs.astral.sh/ruff/editors/settings/#interpreter.

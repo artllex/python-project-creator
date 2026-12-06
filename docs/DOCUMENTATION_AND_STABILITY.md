@@ -84,3 +84,15 @@ Log Python potwierdził następnie aktywne .venv/Scripts/python.exe i 3.11.15.
 Po Developer: Reload Window użytkownik potwierdził brak ponownego dymka.
 To wskazówka dotycząca startu/wykrywania środowiska, nie dowód usunięcia przyczyny.
 Pełna walidacja Add Modules w GUI i wyjaśnienie ostrzeżenia pozostają otwarte.
+## Ruff GUI discovery fix
+
+GUI log showed Ruff 2026.98.0 attempting to spawn the .venv directory from
+python.defaultInterpreterPath, even after Python selected the correct executable.
+The generated Ruff settings now explicitly select the project Python file using
+ruff.interpreter. Current project settings were merged without overwriting manual
+values. Ruff CLI 0.17.6 worked before the change. 70/70 regressions pass; the
+regression covers five managers on Windows and WSL. GUI confirmation after
+reloading remains required; no claim is made that the earlier Python popup is fixed.
+
+The missing mypy.md editor was a restored tab at the old flat guide location.
+The guide exists at docs/guides/development/mypy.md and was opened there.
