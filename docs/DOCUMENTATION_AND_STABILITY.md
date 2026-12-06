@@ -96,3 +96,7 @@ reloading remains required; no claim is made that the earlier Python popup is fi
 
 The missing mypy.md editor was a restored tab at the old flat guide location.
 The guide exists at docs/guides/development/mypy.md and was opened there.
+
+Po poprawce Ruff b5284fd użytkownik potwierdził, że po Reload Window ostrzeżenia
+nie wróciły. Nadal do potwierdzenia: pierwszy start całkiem nowego projektu
+utworzonego poprawioną wersją, bez korzystania z wcześniej wykrytego środowiska.
