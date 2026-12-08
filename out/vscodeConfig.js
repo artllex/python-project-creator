@@ -74,8 +74,16 @@ function vscodeSettings(target, options, quarto) {
     }
     if (options.editor) {
         const save = options.editor.formatOnSave !== "off";
-        if (!(0, moduleGraph_1.hasModule)(options.modules, "ruff") && !save)
-            settings["[python]"] = { "editor.formatOnSave": false };
+        if (!(0, moduleGraph_1.hasModule)(options.modules, "ruff"))
+            settings["[python]"] = {
+                "editor.formatOnSave": false,
+                "editor.codeActionsOnSave": {
+                    "source.fixAll": "never",
+                    "source.organizeImports": "never",
+                    "source.fixAll.ruff": "never",
+                    "source.organizeImports.ruff": "never",
+                },
+            };
         const format = (language, formatter) => {
             settings[`[${language}]`] = {
                 "editor.defaultFormatter": formatter,
@@ -83,6 +91,7 @@ function vscodeSettings(target, options, quarto) {
             };
         };
         if (options.editor.documents) {
+            settings["json.format.keepLines"] = true;
             for (const language of ["json", "jsonc"])
                 format(language, "vscode.json-language-features");
             for (const language of ["markdown", "yaml"])
@@ -102,6 +111,53 @@ function vscodeSettings(target, options, quarto) {
                 "typescriptreact",
             ])
                 format(language, "esbenp.prettier-vscode");
+        // Explicit negatives prevent user-profile settings from silently restoring disabled features.
+        if (!options.editor.documents)
+            for (const language of ["json", "jsonc", "markdown", "yaml", "toml"])
+                settings[`[${language}]`] = { "editor.formatOnSave": false };
+        if (!options.editor.documents || !(0, moduleGraph_1.hasModule)(options.modules, "quarto"))
+            settings["[quarto]"] = { "editor.formatOnSave": false };
+        if (!options.editor.web)
+            for (const language of [
+                "html",
+                "css",
+                "scss",
+                "javascript",
+                "javascriptreact",
+                "typescript",
+                "typescriptreact",
+            ])
+                settings[`[${language}]`] = { "editor.formatOnSave": false };
+        const ruff = (0, moduleGraph_1.hasModule)(options.modules, "ruff");
+        const fix = ruff &&
+            (options.editor.fixOnSave ?? options.editor.formatOnSave === "fix");
+        if (!fix) {
+            const python = settings["[python]"];
+            const actions = python["editor.codeActionsOnSave"];
+            actions["source.fixAll"] = "never";
+            actions["source.organizeImports"] = "never";
+        }
+        const notebook = ruff && (0, moduleGraph_1.hasModule)(options.modules, "jupyter");
+        settings["notebook.formatOnSave.enabled"] = notebook && save;
+        if (notebook)
+            settings["notebook.defaultFormatter"] = "charliermarsh.ruff";
+        const notebookFix = notebook && fix ? "explicit" : "never";
+        settings["notebook.codeActionsOnSave"] = {
+            // Cell-by-cell fixes are unsupported by Ruff; use whole-notebook actions.
+            "source.fixAll": "never",
+            "source.organizeImports": "never",
+            "source.fixAll.ruff": "never",
+            "source.organizeImports.ruff": "never",
+            "notebook.source.fixAll": notebookFix,
+            "notebook.source.organizeImports": notebookFix,
+            "notebook.source.fixAll.ruff": notebookFix,
+            "notebook.source.organizeImports.ruff": notebookFix,
+        };
+        settings["python.testing.pytestEnabled"] = (0, moduleGraph_1.hasModule)(options.modules, "pytest");
+        settings["python.testing.unittestEnabled"] = false;
+        settings["python.analysis.typeCheckingMode"] = options.editor.typeChecking
+            ? "basic"
+            : "off";
         if (options.editor.typeChecking) {
             settings["python.analysis.typeCheckingMode"] = "basic";
             settings["python.analysis.diagnosticMode"] = "openFilesOnly";
@@ -118,7 +174,10 @@ function renderVscodeSettings(target, options, quarto) {
         return JSON.stringify(settings, null, 2) + "\n";
     const groups = new Map();
     for (const [key, value] of Object.entries(settings)) {
-        const title = key.startsWith("[") || key.startsWith("ruff.")
+        const title = key.startsWith("[") ||
+            key.startsWith("ruff.") ||
+            key.startsWith("notebook.") ||
+            key.startsWith("json.format.")
             ? "Formatting and explicit save actions"
             : key.startsWith("python.analysis.")
                 ? "Type analysis"

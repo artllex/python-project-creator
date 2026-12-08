@@ -76,7 +76,7 @@ test("editor modes route languages, retain runtime selection and distinguish for
     assert.equal(settings["[toml]"]["editor.formatOnSave"], mode !== "off");
     assert.equal(settings["[sql]"], undefined);
     assert.equal(settings["[julia]"], undefined);
-    assert.equal(settings["[javascript]"], undefined);
+    assert.equal(settings["[javascript]"]["editor.formatOnSave"], false);
     assert.equal(settings["editor.rulers"], undefined);
   }
   const minimal = parseJsoncObject(
@@ -92,8 +92,8 @@ test("editor modes route languages, retain runtime selection and distinguish for
       },
     }),
   );
-  assert.equal(minimal["[markdown]"], undefined);
-  assert.equal(minimal["python.analysis.typeCheckingMode"], undefined);
+  assert.equal(minimal["[markdown]"]["editor.formatOnSave"], false);
+  assert.equal(minimal["python.analysis.typeCheckingMode"], "off");
 });
 
 test("extension selection is conditional, unique, and built-in formatters need no install", () => {
@@ -517,4 +517,219 @@ test("format and fix switches operate independently while legacy fix mode remain
       ),
     /invalid/,
   );
+});
+
+test("no Ruff blocks inherited Python save actions while other languages retain formatting", () => {
+  const settings = parseJsoncObject(
+    renderVscodeSettings(windows, {
+      ...options,
+      modules: [],
+      editor: { ...editor, formatOnSave: "format", fixOnSave: true },
+    }),
+  );
+  const python = settings["[python]"];
+  assert.equal(python["editor.formatOnSave"], false);
+  for (const action of [
+    "source.fixAll",
+    "source.organizeImports",
+    "source.fixAll.ruff",
+    "source.organizeImports.ruff",
+  ])
+    assert.equal(python["editor.codeActionsOnSave"][action], "never");
+  assert.equal(settings["[markdown]"]["editor.formatOnSave"], true);
+  assert.equal(settings["ruff.interpreter"], undefined);
+});
+
+test("save policy matrix blocks inherited notebook actions and separates module/format/fix choices", () => {
+  for (const ruff of [false, true])
+    for (const jupyter of [false, true])
+      for (const format of [false, true])
+        for (const fix of [false, true]) {
+          const modules = [
+            ...(ruff ? [{ id: "ruff" }] : []),
+            ...(jupyter ? [{ id: "jupyter" }] : []),
+          ];
+          const settings = parseJsoncObject(
+            renderVscodeSettings(windows, {
+              ...options,
+              modules,
+              editor: {
+                ...editor,
+                formatOnSave: format ? "format" : "off",
+                fixOnSave: fix,
+              },
+            }),
+          );
+          assert.equal(
+            settings["[python]"]["editor.formatOnSave"],
+            ruff && format,
+          );
+          assert.equal(settings["[markdown]"]["editor.formatOnSave"], format);
+          assert.equal(
+            settings["notebook.formatOnSave.enabled"],
+            ruff && jupyter && format,
+          );
+          assert.equal(
+            settings["notebook.codeActionsOnSave"]["source.fixAll"],
+            "never",
+          );
+          assert.equal(
+            settings["notebook.codeActionsOnSave"][
+              "notebook.source.fixAll.ruff"
+            ],
+            ruff && jupyter && fix ? "explicit" : "never",
+          );
+          if (!ruff || !fix)
+            assert.equal(
+              settings["[python]"]["editor.codeActionsOnSave"]["source.fixAll"],
+              "never",
+            );
+        }
+});
+
+test("disabled document/web/type/testing features override active profile settings without recommending their tools", () => {
+  const opts = {
+    ...options,
+    modules: [],
+    editor: {
+      ...editor,
+      documents: false,
+      web: false,
+      typeChecking: false,
+      debug: false,
+      tasks: false,
+      formatOnSave: "format",
+      fixOnSave: true,
+    },
+  };
+  const settings = parseJsoncObject(renderVscodeSettings(windows, opts));
+  for (const language of [
+    "json",
+    "jsonc",
+    "markdown",
+    "yaml",
+    "toml",
+    "quarto",
+    "html",
+    "css",
+    "scss",
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact",
+  ]) {
+    const inherited = {
+      "editor.formatOnSave": true,
+      ...settings[`[${language}]`],
+    };
+    assert.equal(inherited["editor.formatOnSave"], false);
+  }
+  assert.equal(settings["python.analysis.typeCheckingMode"], "off");
+  assert.equal(settings["python.testing.pytestEnabled"], false);
+  assert.equal(settings["python.testing.unittestEnabled"], false);
+  assert.equal(settings["notebook.formatOnSave.enabled"], false);
+  assert.ok(!recommendedExtensionIds(opts).includes("esbenp.prettier-vscode"));
+  assert.deepEqual(editorTasks(windows, opts), []);
+  assert.deepEqual(editorLaunch(opts), []);
+  const enabled = parseJsoncObject(
+    renderVscodeSettings(windows, {
+      ...options,
+      modules: [{ id: "pytest" }, { id: "quarto" }],
+      editor: { ...editor },
+    }),
+  );
+  assert.equal(enabled["python.testing.pytestEnabled"], true);
+  assert.equal(enabled["[quarto]"]["editor.formatOnSave"], true);
+});
+
+test("individual task selection generates only compatible choices and valid aggregate dependencies", () => {
+  const allOptions = {
+    ...options,
+    modules: [{ id: "ruff" }, { id: "pytest" }, { id: "mypy" }],
+  };
+  const subset = editorTasks(windows, {
+    ...allOptions,
+    editor: { ...editor, taskIds: ["tests", "check-all", "build"] },
+  });
+  assert.deepEqual(
+    subset.map((task) => task.label),
+    ["PPC: Tests", "PPC: Check all"],
+  );
+  assert.deepEqual(subset[1].dependsOn, ["PPC: Tests"]);
+  assert.ok(subset.every((task) => task.detail.length > 10));
+  assert.deepEqual(
+    editorTasks(windows, { ...allOptions, editor: { ...editor, taskIds: [] } }),
+    [],
+  );
+  assert.deepEqual(
+    editorTasks(windows, {
+      ...allOptions,
+      editor: { ...editor, taskIds: ["check-all"] },
+    }),
+    [],
+  );
+  for (const projectManager of ["hatch", "conda"]) {
+    const tasks = editorTasks(windows, {
+      ...allOptions,
+      projectManager,
+      editor: { ...editor, taskIds: ["install-dependencies"] },
+    });
+    assert.equal(tasks.length, 3);
+    assert.ok(
+      tasks
+        .at(-1)
+        .dependsOn.every((label) => tasks.some((task) => task.label === label)),
+    );
+  }
+  const noTools = editorTasks(windows, {
+    ...allOptions,
+    modules: [],
+    editor: {
+      ...editor,
+      taskIds: ["lint", "tests", "types", "build", "check-all"],
+    },
+  });
+  assert.deepEqual(noTools, []);
+});
+
+test("manifest persists selected tasks, rejects invalid IDs and keeps legacy defaults", () => {
+  const choices = { ...editor, taskIds: ["tests", "format-check"] };
+  assert.deepEqual(
+    parseManifest(JSON.stringify({ ...sample, editor: choices })).editor
+      .taskIds,
+    choices.taskIds,
+  );
+  for (const taskIds of [["unknown"], ["tests", "tests"], "tests"])
+    assert.throws(
+      () =>
+        parseManifest(
+          JSON.stringify({ ...sample, editor: { ...editor, taskIds } }),
+        ),
+      /invalid/,
+    );
+  assert.equal(
+    parseManifest(JSON.stringify({ ...sample, editor })).editor.taskIds,
+    undefined,
+  );
+});
+
+test("task picker subset is mapped into editor options rather than restored by the parent group", async () => {
+  const ui = require("../out/projectSetupPreview");
+  const previous = ui.pickProjectSetup;
+  try {
+    ui.pickProjectSetup = async () => new Set(["task:tests", "task:check-all"]);
+    const result = await require("../out/editorWizard").chooseProjectSetup({});
+    assert.equal(result.editor.tasks, true);
+    assert.deepEqual(result.editor.taskIds, ["tests", "check-all"]);
+    assert.deepEqual(
+      editorTasks(windows, {
+        ...options,
+        modules: [{ id: "pytest" }],
+        editor: result.editor,
+      }).map((task) => task.label),
+      ["PPC: Tests", "PPC: Check all"],
+    );
+  } finally {
+    ui.pickProjectSetup = previous;
+  }
 });

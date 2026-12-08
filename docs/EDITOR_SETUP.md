@@ -100,3 +100,34 @@ older manifests without that field retain legacy off/format/fix semantics.
 The full language configuration and basic Pylance analysis do not depend on either
 switch. Step 7 capability selection remains unchecked. All four save combinations
 are covered by regression tests.
+
+
+### Expandable Step 6
+
+The accepted expandable picker is now used by the real creation wizard. The
+preview and wizard share one implementation. Acceptance returns the stored
+choices, including hidden Format/Fix values; cancellation returns no setup.
+Separators isolate the save group. The UI bridge ignores intermediate selection
+resets during item replacement and never waits for a selection echo after normal
+checkbox changes. No extra wizard step was added.
+
+
+### Individual task selection in Step 6
+
+VS Code tasks is now an expandable checkbox group with descriptions. Its ten
+catalog entries share labels/descriptions with tasks.json and the generated
+VS Code guide. All task choices start selected; hidden choices survive collapse.
+Task IDs are stored in EditorOptions/taskIds and validated on manifest load.
+Legacy manifests without taskIds keep all compatible tasks.
+
+Step 6 precedes module selection: descriptions explain requirements, and later
+generation filters choices against modules, template and manager. Check all
+contains only selected, available check tasks and is omitted when empty. The
+Hatch/Conda install aggregate includes its two prerequisite tasks; deselecting a
+prerequisite also deselects the aggregate in the picker. Existing manual tasks
+are preserved by the normal ownership/conflict policy.
+
+117 regression tests passed, including individual choices, manifest validation,
+aggregate dependencies, picker persistence and blank selection without an echo.
+Real-host task expansion and selection checks are in tests/extensionHost.js.
+The shared guide contains the full task table and a first debugger exercise.

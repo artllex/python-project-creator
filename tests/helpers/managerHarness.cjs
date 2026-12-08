@@ -50,6 +50,27 @@ module.exports = function createManagerHarness() {
     updateProjectStructure,
     mergeStructureReadme,
   } = require("../../out/projectStructure.js");
+  const pickerModule = require("../../out/projectSetupPreview");
+  pickerModule.pickProjectSetup = async () => {
+    const mapping = {
+      git: "initializeGit",
+      packages: "installPackages",
+      open: "openInVscode",
+      format: "formatOnSave",
+      fix: "fixOnSave",
+      extensions: "extensions",
+      tasks: "tasks",
+      debug: "debug",
+    };
+    const selected = await mockVscode.window.showQuickPick(
+      Object.entries(mapping).map(([id, key]) => ({ id, key, picked: true })),
+      {
+        title: "Python Project Creator � Step 6: Project setup",
+        canPickMany: true,
+      },
+    );
+    return selected && new Set(selected.map((item) => item.id));
+  };
   Module._load = originalLoad;
   const resourceRoot = Uri.file(path.resolve(__dirname, "../.."));
   const { managers, runPrefix } = require("../../out/managerPolicy");

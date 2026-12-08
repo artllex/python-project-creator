@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.editorTasks = editorTasks;
 exports.editorLaunch = editorLaunch;
 exports.planEditorFiles = planEditorFiles;
+const editorTaskCatalog_1 = require("./editorTaskCatalog");
 const managerPolicy_1 = require("./managerPolicy");
 const jsoncDocument_1 = require("./jsoncDocument");
 const vscode = __importStar(require("vscode"));
@@ -123,7 +124,26 @@ function editorTasks(target, options) {
             problemMatcher: [],
             group: "test",
         });
-    return tasks;
+    const wanted = new Set(options.editor.taskIds ?? editorTaskCatalog_1.editorTaskCatalog.map((entry) => entry.id));
+    const allowed = new Set(editorTaskCatalog_1.editorTaskCatalog
+        .filter((entry) => wanted.has(entry.id))
+        .map((entry) => entry.label));
+    if (allowed.has("PPC: Install dependencies") &&
+        tasks.some((task) => task.label === "PPC: Install dependencies")) {
+        allowed.add("PPC: Synchronize dependencies");
+        allowed.add("PPC: Install project package");
+    }
+    const filtered = tasks.filter((task) => allowed.has(task.label));
+    const all = filtered.find((task) => task.label === "PPC: Check all");
+    if (all)
+        all.dependsOn = all.dependsOn.filter((label) => allowed.has(label));
+    return filtered
+        .filter((task) => task !== all || all.dependsOn.length > 0)
+        .map((task) => ({
+        ...task,
+        detail: editorTaskCatalog_1.editorTaskCatalog.find((entry) => entry.label === task.label)
+            .detail,
+    }));
 }
 function editorLaunch(options) {
     return options.editor?.debug

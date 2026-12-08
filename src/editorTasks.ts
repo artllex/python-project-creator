@@ -1,3 +1,4 @@
+import { editorTaskCatalog } from "./editorTaskCatalog";
 import type {
   ProjectOptions,
   ProjectTarget,
@@ -121,7 +122,34 @@ export function editorTasks(
       problemMatcher: [],
       group: "test",
     });
-  return tasks;
+  const wanted = new Set(
+    options.editor.taskIds ?? editorTaskCatalog.map((entry) => entry.id),
+  );
+  const allowed = new Set(
+    editorTaskCatalog
+      .filter((entry) => wanted.has(entry.id))
+      .map((entry) => entry.label as string),
+  );
+  if (
+    allowed.has("PPC: Install dependencies") &&
+    tasks.some((task) => task.label === "PPC: Install dependencies")
+  ) {
+    allowed.add("PPC: Synchronize dependencies");
+    allowed.add("PPC: Install project package");
+  }
+  const filtered = tasks.filter((task) => allowed.has(task.label));
+  const all = filtered.find((task) => task.label === "PPC: Check all");
+  if (all)
+    all.dependsOn = (all.dependsOn as string[]).filter((label) =>
+      allowed.has(label),
+    );
+  return filtered
+    .filter((task) => task !== all || (all.dependsOn as string[]).length > 0)
+    .map((task) => ({
+      ...task,
+      detail: editorTaskCatalog.find((entry) => entry.label === task.label)!
+        .detail,
+    }));
 }
 
 export function editorLaunch(

@@ -1,3 +1,4 @@
+import { editorTaskCatalog } from "./editorTaskCatalog";
 import { renderGuideTemplate } from "./guideTemplates";
 import {
   runPrefix,
@@ -100,6 +101,11 @@ export function guideValues(options: GuideOptions): Record<string, string> {
   const folder = environmentFolder(manager);
   return {
     ...pythonGuideValues(options),
+    editorTaskTable:
+      "| Task | Purpose and requirements |\n| --- | --- |\n" +
+      editorTaskCatalog
+        .map((task) => `| **${task.label}** | ${task.detail} |`)
+        .join("\n"),
     projectName: options.projectName,
     packageName: options.packageName,
     run: runPrefix(manager),

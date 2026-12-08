@@ -50,6 +50,7 @@ export interface DatabricksOptions {
 }
 
 export interface EditorOptions {
+  taskIds?: import("./editorTaskCatalog").EditorTaskId[];
   fixOnSave?: boolean;
   formatOnSave: "off" | "format" | "fix";
   documents: boolean;

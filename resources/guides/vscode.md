@@ -98,6 +98,10 @@ Project setup groups project actions, saving and development features on one
 checklist. Every selectable item starts checked for each new project; uncheck
 anything you do not need. Capability selection in the next step stays unchecked.
 
+Use the arrow on **On save** to expand or collapse its two options. The group
+checkbox toggles both together. Collapsing keeps your individual choices.
+Separators distinguish project actions, saving and development tools.
+
 - **Format on save** formats all configured languages on Ctrl+S: Python with
   Ruff when selected; Markdown/YAML and web languages with Prettier; JSON/JSONC
   with the built-in formatter; TOML with Even Better TOML; Quarto when selected.
@@ -169,3 +173,242 @@ on this machine. Review it after moving the project to another machine.
 Personal themes, fonts, credentials, connection profiles, approval policies and
 unrelated language runtimes belong in user settings. Generated `settings.json`
 is JSONC: section comments are intentional and supported by VS Code.
+
+
+### JSON arrays on one line
+
+Generated editor settings enable `json.format.keepLines`. The built-in JSON
+formatter preserves your existing line breaks, including short arrays written
+as `[10, 20, 12]`. To collapse an already multiline array, put it on one line
+manually and save. This setting preserves line layout for the whole JSON/JSONC
+document; it does not automatically choose compact layouts based on line length.
+Set it to false if you prefer the formatter to expand the document consistently.
+
+
+### Python saving without Ruff
+
+When Ruff is not selected, new projects explicitly disable Python format-on-save
+and automatic fix/import actions, overriding inherited user save settings. The
+full formatting package still applies to other configured languages. Manual
+Format Document can still use a formatter installed in your VS Code profile.
+Selecting Format/Fix does not automatically add the Ruff capability.
+
+
+### Disabled options and inherited user settings
+
+For projects with Editor setup, disabled features have explicit project values:
+format-on-save is false for unselected document/web groups and for Quarto without
+its capability; basic type checking is off when that saved option is false.
+With Fix off, generic Python fix/import save actions are also disabled so a user
+profile cannot restore them through a broader action name.
+
+Notebook saving has separate VS Code settings. Automatic notebook formatting
+requires Jupyter, Ruff and Format on save; automatic Ruff notebook fixes require
+Jupyter, Ruff and Fix on save. Unsupported per-cell source actions are disabled;
+notebook-prefixed actions apply fixes across cells. This does not execute cells.
+Notebook formatting/fixes require their own manual acceptance test.
+
+Test Explorer selects pytest only when pytest is a project module and disables
+unittest discovery (the creator has no unittest capability). Disabling type
+checking does not disable IntelliSense or all Pylance diagnostics. Disabling
+debugging/tasks does not disable VS Code's built-in Run/Debug/Task menus or remove
+your global tasks; it only skips generating the creator configurations.
+
+Existing projects keep explicit settings, including manually edited false values.
+Adding modules does not overwrite these choices: if you intentionally re-enable
+an editor feature, also review its saved workspace setting. Older manifests
+without Editor setup retain their legacy behaviour. Global user settings and
+unrelated extensions are never edited by the creator.
+
+
+## Choose individual VS Code tasks
+
+In **Project setup**, use the arrow beside **VS Code tasks**. All task choices
+start checked. Uncheck individual tasks to omit them; the group checkbox selects
+or clears all tasks. Collapsing the list keeps individual choices. Descriptions
+explain which tools each task requires and whether it changes files.
+
+Step 6 precedes module selection: the list is a catalog of possible tasks.
+Generation later keeps only selected tasks compatible with your final modules,
+manager and template. For example, without mypy there is no Type checks task.
+The selected IDs are recorded in the creator manifest. Older manifests without
+individual IDs retain the original all-compatible-tasks behaviour.
+
+{{editorTaskTable}}
+
+**Check all** includes only selected, available lint, formatting-check, pytest and
+mypy tasks. It never silently restores an unchecked check, never formats files,
+and is omitted if none of those checks are selected. **Install dependencies**
+for Hatch/Conda includes Synchronize dependencies and Install project package;
+selecting it selects those prerequisites. Unchecking a prerequisite also removes
+the aggregate. These tasks run only when you explicitly invoke them: selecting
+one here does not execute it during file generation.
+
+Use **Terminal > Run Task**, choose a `PPC:` name and read its terminal output.
+Red output or a nonzero exit code means that task needs attention. Install tools
+first if setup used files-only mode. For uv create/update the lockfile before
+locked synchronization. For paths moved to another computer, review the saved
+manager executable and environment paths.
+
+## Debugger first exercise
+
+Select **Python debugging** in Project setup. Open a Python file, click beside a
+line number to set a breakpoint, then choose **PPC: Python current file** in Run
+and Debug and press F5. Inspect Variables while paused, use F10 to step over or
+F11 to enter a function, and F5 to continue. Shift+F5 stops debugging. The debugger
+runs project code, so review the file and select the intended project interpreter.
+For WSL use a Remote WSL window. This configuration does not debug Databricks
+compute. Unchecking debugging skips launch.json without disabling VS Code itself.
+
+
+## Tasks explained with first examples
+
+A task is a saved command, not another Python tool. Selecting it in Project setup
+adds it to tasks.json; it does not run it. **Install packages now** is a separate
+creation-time action. Start a task from Terminal > Run Task and choose its PPC name.
+You can inspect its exact command in .vscode/tasks.json. Commands below are terminal
+alternatives; replace a manager name with its full executable path if needed.
+
+### Synchronize dependencies
+
+Use this after cloning a project or after its declared dependencies change. It
+asks your manager to install/synchronize libraries in the project environment.
+For example, after a teammate adds a dependency and updates the lockfile, run
+**PPC: Synchronize dependencies** before using the new code. This changes installed
+packages. uv uses locked synchronization: if the lock is missing/stale, create or
+update it deliberately with `uv lock`, review it, then retry. Other managers use
+their own installation/synchronization commands; not all have identical lock rules.
+
+### Install project package
+
+Hatch/Conda only. This installs your own code from src/ in editable mode, without
+installing its dependencies. For example, after creating
+`src/{{packageName}}/calculations.py`, imports such as
+`from {{packageName}}.calculations import total` can find your package. Subsequent
+edits to that source are visible without reinstalling. The environment and its
+packages must exist first; this task does not replace dependency synchronization.
+
+### Install dependencies
+
+Hatch/Conda only. This is a sequence of **Synchronize dependencies**, followed by
+**Install project package**. Use it when preparing the complete development
+environment after cloning. It changes the environment and installs your package,
+but does not publish or upload it. Selecting this aggregate includes both tasks
+it needs; removing either prerequisite removes the aggregate selection.
+
+### Ruff lint
+
+Requires Ruff. This reports lint problems without applying fixes. For example,
+`import os` without any use of os can produce an unused-import diagnostic. Run
+**PPC: Ruff lint** before committing. Its terminal equivalent is:
+
+```bash
+{{run}} ruff check .
+```
+
+A failure means review the reported file/line and rule. It is not necessarily a
+failure to start Ruff. This check is separate from tests and formatting.
+
+### Check formatting
+
+Requires Ruff. This answers whether files already follow the project's formatting
+rules, without rewriting them. For example, `values=[10,20,12]` needs formatting.
+The task reports the files that would change and can return a nonzero exit code.
+Use it in a final review or CI. Terminal alternative:
+
+```bash
+{{run}} ruff format --check .
+```
+
+### Format
+
+Requires Ruff. This actually rewrites supported files to standardize spacing,
+indentation and line breaks. For example, `values=[10,20,12]` becomes
+`values = [10, 20, 12]`. Review the changes in Git. It does not mean all lint
+problems are repaired, and it runs on request even if Format on save is off.
+Terminal alternative:
+
+```bash
+{{run}} ruff format .
+```
+
+### Tests
+
+Requires pytest. Tests verify behaviour you explicitly describe. As a first
+exercise, create `src/{{packageName}}/calculations.py`:
+
+```python
+def total(values: list[int]) -> int:
+    return sum(values)
+```
+
+Create `tests/test_calculations.py`:
+
+```python
+from {{packageName}}.calculations import total
+
+
+def test_total():
+    assert total([10, 20, 12]) == 42
+```
+
+Run **PPC: Tests**, or:
+
+```bash
+{{run}} pytest
+```
+
+Expect the new test to pass. Change the expected value to 43 to see a genuine
+failed test, then restore 42. A passing smoke test alone does not verify your own
+logic. Coverage measures code reached by tests, not whether the program is correct.
+
+### Type checks
+
+Requires mypy. It analyzes the project's package without running your program.
+For example, calling a function declared as `double(value: int) -> int` with
+`double("21")` is a type mismatch. Run **PPC: Type checks** to see it, then fix
+the argument to `double(21)`. Terminal alternative:
+
+```bash
+{{run}} mypy src/{{packageName}}
+```
+
+Type checks complement tests; they do not prove calculations are correct. Pylance
+basic in the editor is separate from this mypy task.
+
+### Build package
+
+Package template only. Use this to prepare your code for installation elsewhere.
+It runs Python's build tool and writes distribution artifacts under dist/, normally
+a wheel (.whl) and a source distribution (.tar.gz). Terminal alternative:
+
+```bash
+{{run}} python -m build
+```
+
+Inspect dist/ after the task completes. Building may install build requirements
+in an isolated build environment. It does not publish to PyPI or deploy anything.
+
+### Check all
+
+This runs selected available lint, formatting-check, pytest and mypy tasks in
+sequence. For example, selecting Ruff lint, Tests and Check all, but unchecking
+Check formatting, makes Check all run lint and tests only. A failed prerequisite
+stops the aggregate. Fix the issue and run it again.
+
+It never synchronizes dependencies, rewrites formatting or builds a package.
+It is omitted if none of its checks are selected. Use it as your final pre-commit
+check; select the individual task when investigating one specific failure.
+
+### Tasks, saving and debugging are different
+
+- Save actions run on Ctrl+S according to Format/Fix choices.
+- Tasks run commands when you explicitly choose them; they can process many files.
+- Debugging runs a Python file and lets you pause to inspect execution.
+
+For a concrete debugging exercise, open calculations.py from the test above and
+add `print(total([10, 20, 12]))` below the function. Put a breakpoint on its return
+line, select PPC: Python current file and press F5. Expect a pause with values
+containing 10, 20 and 12; press F5 again to see 42. The first debugger exercise
+above explains stepping and stopping. Neither tasks nor debugging execute merely
+because you selected their configurations in the creator.

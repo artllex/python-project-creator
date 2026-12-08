@@ -5,6 +5,7 @@ exports.guideIdsForProject = guideIdsForProject;
 exports.renderGuideIndex = renderGuideIndex;
 exports.renderGuide = renderGuide;
 exports.guideValues = guideValues;
+const editorTaskCatalog_1 = require("./editorTaskCatalog");
 const guideTemplates_1 = require("./guideTemplates");
 const managerPolicy_1 = require("./managerPolicy");
 const managerGuideContent_1 = require("./managerGuideContent");
@@ -80,6 +81,10 @@ function guideValues(options) {
     const folder = (0, managerPolicy_1.environmentFolder)(manager);
     return {
         ...(0, managerGuideContent_1.pythonGuideValues)(options),
+        editorTaskTable: "| Task | Purpose and requirements |\n| --- | --- |\n" +
+            editorTaskCatalog_1.editorTaskCatalog
+                .map((task) => `| **${task.label}** | ${task.detail} |`)
+                .join("\n"),
         projectName: options.projectName,
         packageName: options.packageName,
         run: (0, managerPolicy_1.runPrefix)(manager),
