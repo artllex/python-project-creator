@@ -1,0 +1,15 @@
+{
+  "id": "databricks",
+  "label": "Databricks",
+  "description": "Prepare a bundle, notebook and Python example; connect using the official extension.",
+  "category": "capability",
+  "runtimeDependencies": [],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [
+    "databricks.databricks",
+    "ms-toolsai.jupyter"
+  ],
+  "requiresModules": [],
+  "requiresGit": false
+}

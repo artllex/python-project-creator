@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.renderCi = void 0;
 exports.writeModuleAssets = writeModuleAssets;
+const databricksFiles_1 = require("./databricksFiles");
 const moduleCatalog_1 = require("./moduleCatalog");
 const vscode = __importStar(require("vscode"));
 const node_fs_1 = require("node:fs");
@@ -48,6 +49,8 @@ async function writeModuleAssets(root, options, io) {
     if (options.modules.some((m) => m.id === "pyspark-local") &&
         options.modules.some((m) => m.id === "spark-connect"))
         throw new Error("Choose PySpark Local or Spark Connect Client, not both.");
+    if (options.modules.some((m) => m.id === "databricks"))
+        await (0, databricksFiles_1.planDatabricksFiles)(root, options.projectName, options.packageName, options.databricks, io);
     const files = {};
     for (const module of options.modules) {
         if ((0, moduleCatalog_1.moduleMetadata)(module.id).assets) {

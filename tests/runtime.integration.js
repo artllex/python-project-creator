@@ -79,6 +79,19 @@ const progress = { report: () => {} };
     loadTemplates(resourceRoot),
   ]);
   const options = {
+    ...(process.env.PPC_EDITOR_TEST
+      ? {
+          editor: {
+            formatOnSave: "fix",
+            documents: true,
+            web: false,
+            tasks: true,
+            debug: true,
+            typeChecking: true,
+            extensions: "recommend",
+          },
+        }
+      : {}),
     parentUri: Uri.file(parent),
     projectManager: process.env.PPC_PROJECT_MANAGER === "uv" ? "uv" : "poetry",
     projectName: "runtime-demo",
@@ -181,6 +194,28 @@ const progress = { report: () => {} };
     console.log(result.stdout, result.stderr);
     assert.equal(result.status, 0);
   };
+  if (process.env.PPC_EDITOR_TEST) {
+    const tasks = parseJsoncObject(await read(".vscode/tasks.json")).tasks;
+    for (const task of tasks.filter(
+      (task) =>
+        task.type === "process" &&
+        ["PPC: Tests", "PPC: Ruff lint", "PPC: Check formatting"].includes(
+          task.label,
+        ),
+    )) {
+      const command = task.command.replaceAll("${workspaceFolder}", base);
+      const result = spawnSync(command, task.args, {
+        cwd: base,
+        encoding: "utf8",
+      });
+      assert.equal(
+        result.status,
+        0,
+        `${task.label}: ${result.stderr} ${result.stdout}`,
+      );
+      console.log(`Generated task PASS: ${task.label}`);
+    }
+  }
   run(["run", "pytest"]);
   run(["run", "ruff", "check", "."]);
   run(["run", "ruff", "format", "--check", "."]);

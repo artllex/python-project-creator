@@ -1,7 +1,7 @@
 import { ensureSparkRuntime } from "./javaRuntime";
 import * as vscode from "vscode";
 import { readText, writeText } from "./workspaceFs";
-import { mergeJsoncDefaults } from "./jsoncDocument";
+import { parseJsoncObject, mergeJsoncDefaults } from "./jsoncDocument";
 import { renderVscodeSettings } from "./render";
 
 import { ensureGitAvailable, initializeGit } from "./gitRepository";
@@ -89,6 +89,7 @@ export async function provisionProject(
     output,
     token,
   );
+  options.projectManagerExecutable = managerExecutable;
   if (manager === "conda") options.condaExecutable = managerExecutable;
   options.javaHome = await ensureSparkRuntime(
     options,
@@ -131,7 +132,7 @@ export async function provisionProject(
       const current = await readText(settingsUri);
       const merged = mergeJsoncDefaults(
         current,
-        JSON.parse(renderVscodeSettings(target, request.options, quarto)),
+        parseJsoncObject(renderVscodeSettings(target, request.options, quarto)),
       );
       if (merged !== current) await writeText(settingsUri, merged);
     }

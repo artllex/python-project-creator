@@ -41,7 +41,28 @@ export interface ProjectActions {
 export type ProjectManager = "uv" | "poetry" | "pdm" | "hatch" | "conda";
 export type PythonProvider = ProjectManager | "existing";
 
+export interface DatabricksOptions {
+  bundleName: string;
+  workspaceHost?: string;
+  target: string;
+  extraExcludes: string[];
+  examples: boolean;
+}
+
+export interface EditorOptions {
+  fixOnSave?: boolean;
+  formatOnSave: "off" | "format" | "fix";
+  documents: boolean;
+  web: boolean;
+  tasks: boolean;
+  debug: boolean;
+  typeChecking: boolean;
+  extensions: "install" | "recommend";
+}
+
 export interface ProjectOptions {
+  editor?: EditorOptions;
+  databricks?: DatabricksOptions;
   projectManager?: ProjectManager;
   pythonProvider?: PythonProvider;
   pythonExecutable?: string;
@@ -56,6 +77,7 @@ export interface ProjectOptions {
 }
 
 export interface ProjectEnvironmentContext {
+  projectManagerExecutable?: string;
   javaHome?: string;
   condaExecutable?: string;
 }
@@ -123,6 +145,7 @@ export interface LastSelections {
 }
 
 export interface ProjectManifest {
+  editor?: EditorOptions;
   projectManager?: ProjectManager;
   pythonProvider?: PythonProvider;
   pythonExecutable?: string;

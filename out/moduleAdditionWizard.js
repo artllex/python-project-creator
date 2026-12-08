@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.runModuleAdditionWizard = runModuleAdditionWizard;
 exports.chooseWorkspaceFolder = chooseWorkspaceFolder;
+const databricksWizard_1 = require("./databricksWizard");
 const vscode = __importStar(require("vscode"));
 const moduleGraph_1 = require("./moduleGraph");
 const platform_1 = require("./platform");
@@ -69,6 +70,11 @@ async function runModuleAdditionWizard(templates, allModules) {
     }
     const resolvedModules = (0, moduleGraph_1.resolveModuleDependencies)([...manifest.modules, ...selected.map((module) => module.id)], allModules);
     const addedModuleIds = (0, moduleGraph_1.newlyAddedModuleIds)(manifest.modules, resolvedModules);
+    const databricks = addedModuleIds.includes("databricks")
+        ? await (0, databricksWizard_1.chooseDatabricksOptions)(manifest.projectName, false, await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(workspaceFolder.uri, "databricks.yml")))
+        : undefined;
+    if (addedModuleIds.includes("databricks") && !databricks)
+        return undefined;
     const gitRepositoryExists = await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(workspaceFolder.uri, ".git"));
     const initializeGit = await chooseGitAction(addedModuleIds.includes("pre-commit"), gitRepositoryExists);
     if (initializeGit === undefined) {
@@ -85,8 +91,10 @@ async function runModuleAdditionWizard(templates, allModules) {
         addedModuleIds,
         gitRepositoryExists,
         options: {
+            databricks,
             projectManager: manifest.projectManager ?? "poetry",
             pythonProvider: manifest.pythonProvider ?? "uv",
+            editor: manifest.editor,
             pythonExecutable: manifest.pythonExecutable,
             parentUri: workspaceFolder.uri,
             projectName: manifest.projectName,

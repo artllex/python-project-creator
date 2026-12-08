@@ -184,3 +184,36 @@ If the manager CLI works through the creator but not by name in a terminal,
 use its actual executable path from Output or the configured toolPaths setting.
 Generated VS Code guides explain the PowerShell call operator and WSL quoting.
 Direct tool installation leaves global PATH unchanged.
+
+## Database access
+
+Select SQLAlchemy to add the toolkit. SQLite works without an extra driver or
+server. For another database, add its appropriate driver using the selected
+project manager; the generated SQLAlchemy guide contains PostgreSQL, MySQL/
+MariaDB and SQL Server examples and explains system prerequisites.
+
+There is no database catalog, driver-selection wizard, server installation or
+credentials form. These are application/infrastructure choices. A driver import
+is only an environment check: validate actual access with a connection and query.
+Store credentials outside tracked files. Windows and WSL system components are
+installed independently. Future database integrations are considered separately.
+
+
+## Databricks development starter — 2026-12-07
+
+Scope: use cases 1–4 (existing company checkout, new project, notebooks, reusable
+Python logic and local tests). New Project offers an unchecked Databricks capability;
+Add Modules supports creator projects. Configure Databricks works independently of
+manifest adoption and does not run manager tools or rebuild the environment.
+Existing root databricks.yml is validated as YAML and preserved byte for byte.
+New configuration contains the final project-derived bundle name, a dev development
+target, optional HTTPS workspace host and sync exclusions. Authentication and compute
+selection belong to the official Databricks extension. No credentials, uploads or
+paid compute are created by PPC. Optional .ipynb, src/package/databricks_example.py
+and unittest demonstrate shared logic with expected total 42. Examples are not Spark
+connection tests. Conflicting example sets and existing guides are preserved.
+Missing VS Code settings use manual Databricks Python setup; existing settings win.
+The local environment remains under the project's manager. Connect/runtime matching,
+SQL clients, production Jobs/Workflows and CI deployment remain separate follow-up work.
+A complete remote acceptance test requires an authenticated company workspace.
+The new starter does not qualify every cloud/runtime combination.

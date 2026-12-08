@@ -1,3 +1,4 @@
+import { configureDatabricksCommand } from "./databricksCommand";
 import { refreshGuidesCommand } from "./refreshGuidesCommand";
 import {
   useProjectInterpreter,
@@ -17,6 +18,10 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     output,
+    vscode.commands.registerCommand(
+      "pythonProjectCreator.configureDatabricks",
+      () => configureDatabricksCommand(output),
+    ),
     vscode.commands.registerCommand("pythonProjectCreator.refreshGuides", () =>
       refreshGuidesCommand(context, output),
     ),

@@ -35,6 +35,18 @@ SMTP are implemented through the shared New Project/Add Modules pipeline.
 Rules, generated files, guides and validation: [MS02_MODULES.md](MS02_MODULES.md).
 The immutable handoff brief below describes the original agreed roadmap.
 
+## Database scope decision — 7 December 2026
+
+MS-06 is closed with a documentation-only scope. SQLAlchemy remains a capability;
+database-specific Python drivers are added by the user through the selected
+project manager. Do not implement a comprehensive database catalog, automatic
+driver/system-component installation, database-server setup or credentials step.
+Provide beginner instructions, a SQLite example, a few manager-specific driver
+examples, and a clear separation of driver loading from a real connection test.
+Concrete future integrations may be proposed separately when justified; MS-13
+is an assessment, not an implementation commitment. This decision supersedes
+earlier proposals for a full database/driver picker.
+
 ## Pełny przekazany brief
 
 Continuing from [Tworzenie projektu w WSL](chatgpt-conversation://6a6e5266-2cf0-83eb-a215-86d14a19448d): Przejmij całą pracę nad Python Project Creator. Użytkownik ponawia handoff i wymaga pełnej ciągłości. Pracuj bezpośrednio w C:\CODE\temp\ChatGPT\python-project-creator-v13\python-project-creator-v13, nie przenoś katalogu. Poniższy brief jest samodzielną specyfikacją. Zapisz ją w docs/PROJECT_SPEC.md i docs/ROADMAP.md po zabezpieczeniu baseline Git.
@@ -48,3 +60,23 @@ ZATWIERDZONA STABILIZACJA v0.8.1: lokalny Git main baseline commit/tag v0.8.0, b
 KANDYDAT: wcześniejszy ChatGPT po nieudanym handoff wykonał poprawki na odrębnej kopii, NIE na dysku użytkownika. Artefakty python-project-creator-0.8.1-candidate.zip (file_000000001ddc821082fb617a064c4977), python-project-creator-0.8.1.bundle (file_0000000024148210ae329ba8209d05bb), python-project-creator-0.8.1.patch (file_00000000e86c82109f604d70342adc0c). Deklarowane 22/22 testów, 13 nowych, tomllib validation, commit 5b0c297 baseline i e611ea4 stability, brak lockfile i oficjalnych typów npm (tymczasowe typy), brak E2E. Sprawdź Pobrane/załączniki, jeśli brak nie blokuj prac, napraw lokalny kod zgodnie z audytem. Jeśli wykorzystasz patch, najpierw porównaj diff i zabezpiecz lokalny baseline. Użytkownik miał problemy z pobieraniem sandbox linków.
 ROADMAP (nie implementować przed stabilizacją): v0.9 moduły GitHub Actions (dynamiczne Ruff lint/format, pytest, mypy, build Package tylko jeśli wybrane, .github/workflows/ci.yml, uv/Poetry, bez remote requirement), PySpark Local (pyspark[sql], SparkSession local[*], Java/JAVA_HOME i zgodność, Install Java/Create files only/Cancel) lub Spark Connect Client (pyspark-client, bez lokalnej Java, wymaga serwera), REST API service FastAPI+uvicorn health/test, HTTP API client httpx+tenacity, Email SMTP stdlib smtplib/EmailMessage .env.example bez sekretów. v0.10 szablony Deep Learning extends DS torch/torchvision/tensorboard train/evaluate/model, models/checkpoints, CPU/CUDA wybór bez automatycznych sterowników; Generative AI extends DL transformers/diffusers/accelerate/safetensors/datasets/huggingface-hub lokalne modele tekst/obraz/multimodalne, bez auto-download modeli; LLM Application lekki provider-neutral API/RAG bez DL, pydantic/pydantic-settings/httpx/tenacity, config/client/schema/prompts/services/.env.example; provider SDK, RAG/vector store później jako capabilities. v1.0 E2E Windows/WSL, VSIX, dokumentacja, przygotowanie publikacji. Każdy nowy moduł działa także w istniejącym projekcie i ma przewodnik. Docker i application settings rozważane później.
 PIERWSZY KROK: zweryfikuj lokalny katalog i Git, dostępność kandydata, zabezpiecz v0.8.0, wykonaj zatwierdzoną stabilizację v0.8.1, dokumentację spec/roadmap i raport faktycznych testów, blockerów, decyzji. Nie wymagaj od użytkownika ponownego opowiadania koncepcji. Nie publikuj zdalnie ani nie przenoś katalogu. Pracuj po polsku.
+
+
+## Databricks development starter — 2026-12-07
+
+Scope: use cases 1–4 (existing company checkout, new project, notebooks, reusable
+Python logic and local tests). New Project offers an unchecked Databricks capability;
+Add Modules supports creator projects. Configure Databricks works independently of
+manifest adoption and does not run manager tools or rebuild the environment.
+Existing root databricks.yml is validated as YAML and preserved byte for byte.
+New configuration contains the final project-derived bundle name, a dev development
+target, optional HTTPS workspace host and sync exclusions. Authentication and compute
+selection belong to the official Databricks extension. No credentials, uploads or
+paid compute are created by PPC. Optional .ipynb, src/package/databricks_example.py
+and unittest demonstrate shared logic with expected total 42. Examples are not Spark
+connection tests. Conflicting example sets and existing guides are preserved.
+Missing VS Code settings use manual Databricks Python setup; existing settings win.
+The local environment remains under the project's manager. Connect/runtime matching,
+SQL clients, production Jobs/Workflows and CI deployment remain separate follow-up work.
+A complete remote acceptance test requires an authenticated company workspace.
+The new starter does not qualify every cloud/runtime combination.

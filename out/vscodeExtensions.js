@@ -40,6 +40,7 @@ const collections_1 = require("./collections");
 const processRunner_1 = require("./processRunner");
 const wslRunner_1 = require("./wslRunner");
 const EXTENSION_LABELS = {
+    "databricks.databricks": "Databricks",
     "ms-python.python": "Python",
     "ms-toolsai.jupyter": "Jupyter",
     "charliermarsh.ruff": "Ruff",
@@ -48,10 +49,20 @@ const EXTENSION_LABELS = {
 function recommendedExtensionIds(options) {
     return (0, collections_1.unique)([
         ...options.template.recommendedExtensions,
+        ...(options.editor?.typeChecking ? ["ms-python.vscode-pylance"] : []),
+        ...(options.editor?.debug ? ["ms-python.debugpy"] : []),
+        ...(options.editor?.documents || options.editor?.web
+            ? ["esbenp.prettier-vscode"]
+            : []),
+        ...(options.editor?.documents ? ["tamasfe.even-better-toml"] : []),
         ...options.modules.flatMap((module) => module.recommendedExtensions),
     ].map((value) => value.toLowerCase()));
 }
 async function offerRecommendedExtensionInstallation(target, options, output, token) {
+    if (options.editor?.extensions === "recommend") {
+        output.appendLine("Extension recommendations saved; installation was not selected.");
+        return;
+    }
     const recommendations = recommendedExtensionIds(options).map((id) => ({
         id,
         label: EXTENSION_LABELS[id] ?? id,
@@ -67,23 +78,41 @@ async function offerRecommendedExtensionInstallation(target, options, output, to
         return;
     }
     const list = missing
-        .map((recommendation) => `• ${recommendation.label}`)
+        .map((recommendation) => `â€˘ ${recommendation.label}`)
         .join("\n");
-    const selection = await vscode.window.showInformationMessage(`Some recommended VS Code extensions are missing:\n\n${list}`, { modal: true }, "Install recommended extensions", "Not now");
+    const selection = options.editor?.extensions === "install"
+        ? "Install recommended extensions"
+        : await vscode.window.showInformationMessage(`Some recommended VS Code extensions are missing:\n\n${list}`, { modal: true }, "Install recommended extensions", "Not now");
     if (selection !== "Install recommended extensions") {
         output.appendLine("Recommended VS Code extension installation was skipped.");
         return;
     }
-    if (target.kind === "windows") {
-        for (const recommendation of missing) {
+    const failed = [];
+    let completed = 0;
+    for (const recommendation of missing) {
+        if (token.isCancellationRequested) {
+            output.appendLine("Extension installation cancelled. Recommendations remain available.");
+            break;
+        }
+        try {
             output.appendLine(`Installing VS Code extension: ${recommendation.id}`);
-            await vscode.commands.executeCommand("workbench.extensions.installExtension", recommendation.id);
+            if (target.kind === "windows") {
+                await vscode.commands.executeCommand("workbench.extensions.installExtension", recommendation.id);
+            }
+            else {
+                await installExtensionsInWsl(target, [recommendation.id], output, token);
+            }
+            completed++;
+        }
+        catch (error) {
+            failed.push(recommendation.id);
+            output.appendLine(`Could not install ${recommendation.id}: ${String(error)}`);
         }
     }
-    else {
-        await installExtensionsInWsl(target, missing.map((recommendation) => recommendation.id), output, token);
+    output.appendLine(`Extension installation: ${completed}/${missing.length} completed. Installation does not verify activation or formatter runtimes.`);
+    if (failed.length) {
+        await vscode.window.showWarningMessage(`Could not install: ${failed.join(", ")}. Open Extensions and search @recommended to retry. Project creation has completed.`);
     }
-    output.appendLine(`Installed ${missing.length} recommended VS Code extension(s).`);
 }
 async function installedExtensionIds(target, output, token) {
     if (target.kind === "windows") {
@@ -111,7 +140,7 @@ async function installExtensionsInWsl(target, extensionIds, output, token) {
     const script = String.raw `set -euo pipefail
 command -v code >/dev/null 2>&1
 for extension_id in "$@"; do
-  code --install-extension "$extension_id" --force
+  code --install-extension "$extension_id"
 done
 `;
     try {

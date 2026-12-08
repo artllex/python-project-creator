@@ -1,3 +1,4 @@
+import { chooseDatabricksOptions } from "./databricksWizard";
 import * as vscode from "vscode";
 
 import { newlyAddedModuleIds, resolveModuleDependencies } from "./moduleGraph";
@@ -75,6 +76,17 @@ export async function runModuleAdditionWizard(
   );
   const addedModuleIds = newlyAddedModuleIds(manifest.modules, resolvedModules);
 
+  const databricks = addedModuleIds.includes("databricks")
+    ? await chooseDatabricksOptions(
+        manifest.projectName,
+        false,
+        await uriExists(
+          vscode.Uri.joinPath(workspaceFolder.uri, "databricks.yml"),
+        ),
+      )
+    : undefined;
+  if (addedModuleIds.includes("databricks") && !databricks) return undefined;
+
   const gitRepositoryExists = await uriExists(
     vscode.Uri.joinPath(workspaceFolder.uri, ".git"),
   );
@@ -101,8 +113,10 @@ export async function runModuleAdditionWizard(
     addedModuleIds,
     gitRepositoryExists,
     options: {
+      databricks,
       projectManager: manifest.projectManager ?? "poetry",
       pythonProvider: manifest.pythonProvider ?? "uv",
+      editor: manifest.editor,
       pythonExecutable: manifest.pythonExecutable,
       parentUri: workspaceFolder.uri,
       projectName: manifest.projectName,

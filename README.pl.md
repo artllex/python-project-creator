@@ -19,6 +19,14 @@ oraz opis, do czego służą poszczególne pliki.
 
 Każdy punkt startowy można uzupełnić o dodatkowe funkcje i narzędzia.
 
+## Pracuj z Databricks
+
+Wybierz Databricks w kreatorze nowego projektu albo uruchom polecenie
+Python Project Creator: Configure Databricks w istniejącym repozytorium.
+Zachowasz strukturę firmy lub dodasz przykładowy notebook, kod Python i testy.
+Kreator zachowuje istniejącą konfigurację i dodaje przewodnik. Połączenie,
+wybór zasobów obliczeniowych i uruchamianie obsługuje oficjalne rozszerzenie Databricks.
+
 ## Utwórz pierwszy projekt
 
 1. Otwórz paletę poleceń VS Code: Ctrl+Shift+P.
@@ -71,3 +79,13 @@ Dokumentacja szczegółowa jest obecnie dostępna po angielsku:
 
 Nazwy poleceń powyżej odpowiadają ich obecnym podpisom w VS Code.
 Sam interfejs kreatora jest obecnie angielski.
+
+
+## Opcjonalna konfiguracja edytora
+
+Kreator pozwala wybra� formatowanie przy zapisie, formatowanie dokument�w
+i konfiguracji oraz j�zyk�w webowych, zadania, debugowanie Pythona i podstawow�
+analiz� Pylance. Mo�na zainstalowa� brakuj�ce rozszerzenia albo zapisa� same
+rekomendacje. Opcje s� dobrowolne; ustawienia dotycz� projektu. Instrukcja krok
+po kroku znajduje si� w generowanym przewodniku VS Code. Formatowanie kodu
+osadzonego wed�ug j�zyka pozostaje osobnym MS-15.

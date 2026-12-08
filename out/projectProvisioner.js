@@ -64,6 +64,7 @@ async function provisionProject(request, progress, output, token) {
     request = { ...request, options };
     report(progress, "Checking the selected project manager and system tools…", 15);
     const managerExecutable = await (0, tooling_1.ensureTool)(manager, request.target, output, token);
+    options.projectManagerExecutable = managerExecutable;
     if (manager === "conda")
         options.condaExecutable = managerExecutable;
     options.javaHome = await (0, javaRuntime_1.ensureSparkRuntime)(options, request.target, output, token);
@@ -82,7 +83,7 @@ async function provisionProject(request, progress, output, token) {
         if (quarto) {
             const settingsUri = vscode.Uri.joinPath(target.projectUri, ".vscode", "settings.json");
             const current = await (0, workspaceFs_1.readText)(settingsUri);
-            const merged = (0, jsoncDocument_1.mergeJsoncDefaults)(current, JSON.parse((0, render_1.renderVscodeSettings)(target, request.options, quarto)));
+            const merged = (0, jsoncDocument_1.mergeJsoncDefaults)(current, (0, jsoncDocument_1.parseJsoncObject)((0, render_1.renderVscodeSettings)(target, request.options, quarto)));
             if (merged !== current)
                 await (0, workspaceFs_1.writeText)(settingsUri, merged);
         }

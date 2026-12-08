@@ -14,6 +14,15 @@ export interface ModuleMetadata {
   };
 }
 export const moduleCatalog = {
+  databricks: {
+    guide: {
+      title: "Databricks",
+      summary:
+        "Develop notebooks and Python code with the official Databricks extension.",
+    },
+    group: "Cloud platforms",
+    detection: { markerFiles: ["databricks.yml"] },
+  },
   "github-actions": {
     guide: {
       title: "GitHub Actions",
@@ -162,6 +171,7 @@ export const moduleIds: readonly ModuleId[] = Object.keys(
 export const moduleMetadata = (id: ModuleId): ModuleMetadata =>
   moduleCatalog[id];
 export const capabilityGroups = [
+  "Cloud platforms",
   "Notebooks and reports",
   "Data access",
   "Spark processing",

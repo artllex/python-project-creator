@@ -10,7 +10,8 @@ manager roles and skips the second manager question.
 The Python manager supplies the interpreter. The project manager owns the
 project environment and dependencies. Existing Python accepts a full interpreter
 path. Tools in Windows and WSL are independent; SSH/cloud targets are not yet
-supported by the creator.
+supported as project locations by the creator. The optional Databricks capability
+prepares a local project for remote execution through the official Databricks extension.
 
 ## Extend this project
 
@@ -85,3 +86,12 @@ It updates recognizable, unedited guides and adds any missing selected guides.
 Your manual edits and unknown older versions are preserved. Guides from before
 ownership tracking are updated only when they exactly match a shipped baseline.
 The command does not change Python, dependencies or application source.
+
+## Work with Databricks
+
+Select Databricks in New Project for configuration and optional notebook/code/tests.
+For an existing company checkout, Configure Databricks prepares missing files without
+adopting or rebuilding its environment. Existing databricks.yml and edited files are
+preserved. In a creator project, Add Modules also offers the capability through the
+usual environment pipeline. Read the generated Databricks guide before connecting:
+local Python, remote compute, Git and Workspace sync have different roles.

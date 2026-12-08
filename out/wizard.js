@@ -35,6 +35,8 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.runProjectWizard = runProjectWizard;
 exports.suggestProjectName = suggestProjectName;
+const editorWizard_1 = require("./editorWizard");
+const databricksWizard_1 = require("./databricksWizard");
 const moduleCatalog_1 = require("./moduleCatalog");
 const pythonProviders_1 = require("./pythonProviders");
 const tooling_1 = require("./tooling");
@@ -132,8 +134,8 @@ async function runProjectWizard(context, templates, modules) {
             pythonExecutable = undefined;
         }
     }
-    const initialActions = await chooseActions(last);
-    if (!initialActions) {
+    const setup = await (0, editorWizard_1.chooseProjectSetup)(last);
+    if (!setup) {
         return undefined;
     }
     const capabilityIds = await chooseCapabilityModules(modules);
@@ -151,10 +153,14 @@ async function runProjectWizard(context, templates, modules) {
         return undefined;
     }
     const selectedModules = (0, moduleGraph_1.resolveModuleDependencies)([...capabilityIds, ...developmentIds], modules);
-    const actions = await ensureModuleActionRequirements(initialActions, selectedModules);
+    const actions = await ensureModuleActionRequirements(setup.actions, selectedModules);
     if (!actions) {
         return undefined;
     }
+    const editor = { ...setup.editor };
+    if (editor.formatOnSave === "fix" &&
+        !selectedModules.some((module) => module.id === "ruff"))
+        editor.formatOnSave = "format";
     const projectName = await vscode.window.showInputBox({
         title: "Python Project Creator — Step 9: Project name",
         prompt: "Confirm or edit the suggested project name",
@@ -165,7 +171,14 @@ async function runProjectWizard(context, templates, modules) {
     if (projectName === undefined)
         return undefined;
     const normalizedProjectName = projectName.trim();
+    const databricks = capabilityIds.includes("databricks")
+        ? await (0, databricksWizard_1.chooseDatabricksOptions)(normalizedProjectName, true)
+        : undefined;
+    if (capabilityIds.includes("databricks") && !databricks)
+        return undefined;
     const options = {
+        editor,
+        databricks,
         projectManager: projectManager,
         pythonProvider: pythonProvider,
         pythonExecutable: pythonExecutable,
@@ -229,43 +242,6 @@ async function chooseTemplate(templates, lastTemplateId) {
         ignoreFocusOut: true,
     });
     return selected?.template;
-}
-async function chooseActions(last) {
-    const items = [
-        {
-            label: "$(source-control) Initialize Git repository",
-            detail: "Run git init in the generated project.",
-            picked: last.initializeGit !== false,
-            action: "initializeGit",
-        },
-        {
-            label: "$(cloud-download) Install packages now",
-            detail: "Install project dependencies using the selected manager.",
-            picked: last.installPackages ?? true,
-            action: "installPackages",
-        },
-        {
-            label: "$(window) Open project in a new VS Code window",
-            detail: "Open the generated folder after the bootstrap finishes.",
-            picked: last.openInVscode ?? true,
-            action: "openInVscode",
-        },
-    ];
-    const selected = await vscode.window.showQuickPick(items, {
-        title: "Python Project Creator — Step 6: Project setup",
-        placeHolder: "Select Git, package installation and opening behaviour",
-        canPickMany: true,
-        ignoreFocusOut: true,
-    });
-    if (!selected) {
-        return undefined;
-    }
-    const selectedActions = new Set(selected.map((item) => item.action));
-    return {
-        initializeGit: selectedActions.has("initializeGit"),
-        installPackages: selectedActions.has("installPackages"),
-        openInVscode: selectedActions.has("openInVscode"),
-    };
 }
 async function chooseCapabilityModules(modules) {
     const items = [];

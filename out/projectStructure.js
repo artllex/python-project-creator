@@ -41,6 +41,10 @@ const vscode = __importStar(require("vscode"));
 const filePlan_1 = require("./filePlan");
 const entries = [
     {
+        path: "databricks.yml",
+        purpose: "Konfiguracja projektu Databricks: nazwa bundle, cel dev i reguły synchronizacji.",
+    },
+    {
         path: ".github",
         purpose: "Konfiguracja GitHub i automatycznych kontroli projektu (GitHub Actions).",
     },

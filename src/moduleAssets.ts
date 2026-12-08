@@ -1,3 +1,4 @@
+import { planDatabricksFiles } from "./databricksFiles";
 import { moduleMetadata } from "./moduleCatalog";
 import * as vscode from "vscode";
 import { readFileSync } from "node:fs";
@@ -21,6 +22,14 @@ export async function writeModuleAssets(
     options.modules.some((m) => m.id === "spark-connect")
   )
     throw new Error("Choose PySpark Local or Spark Connect Client, not both.");
+  if (options.modules.some((m) => m.id === "databricks"))
+    await planDatabricksFiles(
+      root,
+      options.projectName,
+      options.packageName,
+      options.databricks,
+      io,
+    );
   const files: Record<string, string> = {};
   for (const module of options.modules) {
     if (moduleMetadata(module.id).assets) {

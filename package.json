@@ -23,7 +23,8 @@
     "onStartupFinished",
     "onCommand:pythonProjectCreator.useProjectInterpreter",
     "workspaceContains:.python-project-creator.json",
-    "onCommand:pythonProjectCreator.refreshGuides"
+    "onCommand:pythonProjectCreator.refreshGuides",
+    "onCommand:pythonProjectCreator.configureDatabricks"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -55,6 +56,11 @@
       {
         "command": "pythonProjectCreator.refreshGuides",
         "title": "Refresh Project Guides",
+        "category": "Python Project Creator"
+      },
+      {
+        "command": "pythonProjectCreator.configureDatabricks",
+        "title": "Configure Databricks",
         "category": "Python Project Creator"
       }
     ],

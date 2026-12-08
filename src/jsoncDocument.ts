@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   createScanner,
   getNodeValue,
@@ -132,4 +133,88 @@ export function mergeJsoncRecommendations(
         added.map((value) => JSON.stringify(value)),
       )
     : mergeJsoncDefaults(text, { recommendations: added });
+}
+
+// A label/name is never proof of ownership. Refresh only entries with a matching recorded hash.
+export function mergeJsoncNamedEntries(
+  text: string,
+  key: string,
+  identity: string,
+  desired: readonly Record<string, unknown>[],
+  owned: Record<string, string> = {},
+): string {
+  const root = tree(text);
+  const array = property(root, key);
+  if (!array) return mergeJsoncDefaults(text, { [key]: desired });
+  if (array.type !== "array") throw new Error(`Invalid ${key} array.`);
+  const current = getNodeValue(array) as unknown[];
+  const names = new Set<string>();
+  for (const entry of current) {
+    if (
+      !entry ||
+      typeof entry !== "object" ||
+      typeof (entry as Record<string, unknown>)[identity] !== "string"
+    )
+      throw new Error(`Invalid ${key} entry.`);
+    const name = (entry as Record<string, unknown>)[identity] as string;
+    if (names.has(name)) throw new Error(`Duplicate ${key} entry: ${name}.`);
+    names.add(name);
+  }
+  const normalize = (value: unknown): string => {
+    if (Array.isArray(value)) return "[" + value.map(normalize).join(",") + "]";
+    if (value && typeof value === "object")
+      return (
+        "{" +
+        Object.entries(value)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([k, v]) => JSON.stringify(k) + ":" + normalize(v))
+          .join(",") +
+        "}"
+      );
+    return JSON.stringify(value);
+  };
+  const missing: string[] = [];
+  for (const entry of desired) {
+    const name = entry[identity] as string;
+    const old = current.find(
+      (candidate) => (candidate as Record<string, unknown>)[identity] === name,
+    );
+    if (old && normalize(old) !== normalize(entry)) {
+      const node = array.children![current.indexOf(old)];
+      const raw = text.slice(node.offset, node.offset + node.length);
+      if (owned[name] === entryHash(raw)) {
+        text =
+          text.slice(0, node.offset) +
+          JSON.stringify(entry) +
+          text.slice(node.offset + node.length);
+        // Offsets changed: merge the remaining entries against a fresh tree.
+        return mergeJsoncNamedEntries(text, key, identity, desired, owned);
+      }
+      throw new Error(
+        `Existing ${key} entry '${name}' differs. Rename it or reconcile it manually; no configuration was updated.`,
+      );
+    }
+    if (!old) missing.push(JSON.stringify(entry));
+  }
+  return insert(text, array, missing);
+}
+
+const entryHash = (raw: string): string =>
+  createHash("sha256").update(raw).digest("hex");
+
+export function jsoncEntryHashes(
+  text: string,
+  key: string,
+  identity: string,
+): Record<string, string> {
+  const array = property(tree(text), key);
+  const hashes: Record<string, string> = Object.create(null);
+  for (const node of array?.children ?? []) {
+    const value = getNodeValue(node) as Record<string, unknown>;
+    if (typeof value[identity] === "string")
+      hashes[value[identity] as string] = entryHash(
+        text.slice(node.offset, node.offset + node.length),
+      );
+  }
+  return hashes;
 }

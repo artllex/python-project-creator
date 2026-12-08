@@ -99,6 +99,9 @@ export function renderGitignore(options: ProjectOptions): string {
     "!.env.example",
   ];
 
+  if (hasModule(options.modules, "databricks"))
+    entries.push("", "# Databricks local state", ".databricks/");
+
   if (hasModule(options.modules, "pytest")) {
     entries.push(
       "",
@@ -152,6 +155,7 @@ export function renderManifest(
 ): string {
   const manifest: ProjectManifest = {
     schemaVersion: 1,
+    editor: options.editor,
     projectManager: options.projectManager ?? "poetry",
     pythonProvider: options.pythonProvider ?? "uv",
     pythonExecutable: options.pythonExecutable,

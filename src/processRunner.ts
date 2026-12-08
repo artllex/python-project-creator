@@ -1,3 +1,4 @@
+import { gitConfigEnvironment } from "./gitConfigEnvironment";
 import { spawn, ChildProcess } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import * as vscode from "vscode";
@@ -82,7 +83,10 @@ export async function runProcess(
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd,
-      env: env ?? process.env,
+      env:
+        process.platform === "win32"
+          ? gitConfigEnvironment(env ?? process.env)
+          : (env ?? process.env),
       shell: false,
       windowsHide: true,
       detached: process.platform !== "win32",

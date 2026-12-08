@@ -70,6 +70,7 @@ async function refreshGuidesCommand(context, output) {
             projectName: manifest.projectName,
             packageName: manifest.packageName,
             pythonVersion: manifest.pythonRequested,
+            editor: manifest.editor,
             pythonExecutable: manifest.pythonExecutable,
             pythonProvider: manifest.pythonProvider,
             projectManager: manifest.projectManager,

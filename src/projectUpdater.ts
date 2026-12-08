@@ -1,3 +1,4 @@
+import { planEditorFiles } from "./editorTasks";
 import { writeModuleAssets } from "./moduleAssets";
 import {
   validateCondaSpecification,
@@ -35,7 +36,11 @@ import {
 import { ProjectFilePlan, WorkspaceAccess } from "./filePlan";
 import { parseDocument } from "yaml";
 
-import { mergeJsoncDefaults, mergeJsoncRecommendations } from "./jsoncDocument";
+import {
+  parseJsoncObject,
+  mergeJsoncDefaults,
+  mergeJsoncRecommendations,
+} from "./jsoncDocument";
 
 export async function updateGeneratedProject(
   target: ProjectTarget,
@@ -58,6 +63,7 @@ export async function updateGeneratedProject(
       "Python pin conflicts with the resolved interpreter. No configuration was updated.",
     );
   const vscodeFiles = await planVscodeFiles(target, options, quarto, io);
+  await planEditorFiles(target, options, io);
   const pyproject = await planPyproject(
     target.projectUri,
     options,
@@ -232,6 +238,7 @@ async function updateGitignore(
   const uri = vscode.Uri.joinPath(rootUri, ".gitignore");
   let content = (await io.uriExists(uri)) ? await io.readText(uri) : "";
   const entries: Array<[boolean, string[]]> = [
+    [hasModule(options.modules, "databricks"), [".databricks/"]],
     [
       hasModule(options.modules, "smtp-email"),
       [".env", ".env.*", "!.env.example"],
@@ -273,7 +280,7 @@ async function planVscodeFiles(
   const currentExtensions = extensionsExists
     ? await io.readText(extensionsUri)
     : "{}\n";
-  const desiredSettings = JSON.parse(
+  const desiredSettings = parseJsoncObject(
     renderVscodeSettings(target, options, quarto),
   ) as Record<string, unknown>;
   const desiredExtensions = JSON.parse(renderVscodeExtensions(options)) as {
@@ -306,6 +313,7 @@ async function updateManifest(
 ): Promise<void> {
   const updated: ProjectManifest = {
     ...previousManifest,
+    editor: options.editor ?? previousManifest.editor,
     projectManager:
       options.projectManager ?? previousManifest.projectManager ?? "poetry",
     pythonProvider:

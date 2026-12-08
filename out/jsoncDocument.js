@@ -3,6 +3,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.parseJsoncObject = parseJsoncObject;
 exports.mergeJsoncDefaults = mergeJsoncDefaults;
 exports.mergeJsoncRecommendations = mergeJsoncRecommendations;
+exports.mergeJsoncNamedEntries = mergeJsoncNamedEntries;
+exports.jsoncEntryHashes = jsoncEntryHashes;
+const node_crypto_1 = require("node:crypto");
 const jsonc_parser_1 = require("jsonc-parser");
 // Parse with the same JSONC grammar used by VS Code. Only insert at tree
 // boundaries; never reserialize existing user values, comments or whitespace.
@@ -105,5 +108,70 @@ function mergeJsoncRecommendations(text, desired) {
     return current
         ? insert(text, current, added.map((value) => JSON.stringify(value)))
         : mergeJsoncDefaults(text, { recommendations: added });
+}
+// A label/name is never proof of ownership. Refresh only entries with a matching recorded hash.
+function mergeJsoncNamedEntries(text, key, identity, desired, owned = {}) {
+    const root = tree(text);
+    const array = property(root, key);
+    if (!array)
+        return mergeJsoncDefaults(text, { [key]: desired });
+    if (array.type !== "array")
+        throw new Error(`Invalid ${key} array.`);
+    const current = (0, jsonc_parser_1.getNodeValue)(array);
+    const names = new Set();
+    for (const entry of current) {
+        if (!entry ||
+            typeof entry !== "object" ||
+            typeof entry[identity] !== "string")
+            throw new Error(`Invalid ${key} entry.`);
+        const name = entry[identity];
+        if (names.has(name))
+            throw new Error(`Duplicate ${key} entry: ${name}.`);
+        names.add(name);
+    }
+    const normalize = (value) => {
+        if (Array.isArray(value))
+            return "[" + value.map(normalize).join(",") + "]";
+        if (value && typeof value === "object")
+            return ("{" +
+                Object.entries(value)
+                    .sort(([a], [b]) => a.localeCompare(b))
+                    .map(([k, v]) => JSON.stringify(k) + ":" + normalize(v))
+                    .join(",") +
+                "}");
+        return JSON.stringify(value);
+    };
+    const missing = [];
+    for (const entry of desired) {
+        const name = entry[identity];
+        const old = current.find((candidate) => candidate[identity] === name);
+        if (old && normalize(old) !== normalize(entry)) {
+            const node = array.children[current.indexOf(old)];
+            const raw = text.slice(node.offset, node.offset + node.length);
+            if (owned[name] === entryHash(raw)) {
+                text =
+                    text.slice(0, node.offset) +
+                        JSON.stringify(entry) +
+                        text.slice(node.offset + node.length);
+                // Offsets changed: merge the remaining entries against a fresh tree.
+                return mergeJsoncNamedEntries(text, key, identity, desired, owned);
+            }
+            throw new Error(`Existing ${key} entry '${name}' differs. Rename it or reconcile it manually; no configuration was updated.`);
+        }
+        if (!old)
+            missing.push(JSON.stringify(entry));
+    }
+    return insert(text, array, missing);
+}
+const entryHash = (raw) => (0, node_crypto_1.createHash)("sha256").update(raw).digest("hex");
+function jsoncEntryHashes(text, key, identity) {
+    const array = property(tree(text), key);
+    const hashes = Object.create(null);
+    for (const node of array?.children ?? []) {
+        const value = (0, jsonc_parser_1.getNodeValue)(node);
+        if (typeof value[identity] === "string")
+            hashes[value[identity]] = entryHash(text.slice(node.offset, node.offset + node.length));
+    }
+    return hashes;
 }
 //# sourceMappingURL=jsoncDocument.js.map

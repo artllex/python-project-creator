@@ -43,6 +43,7 @@ const platform_1 = require("./platform");
 const tooling_1 = require("./tooling");
 const vscode = __importStar(require("vscode"));
 const moduleDetection_1 = require("./moduleDetection");
+const editorOptions_1 = require("./editorOptions");
 const naming_1 = require("./naming");
 const pythonRequest_1 = require("./pythonRequest");
 const tomlDocument_1 = require("./tomlDocument");
@@ -193,6 +194,7 @@ function validVersion(value) {
 function isProjectManifest(value, allModules) {
     if (!(0, workspaceFs_1.isRecord)(value) ||
         value.schemaVersion !== 1 ||
+        (value.editor !== undefined && !(0, editorOptions_1.isEditorOptions)(value.editor)) ||
         (value.pythonProvider !== undefined &&
             ![...managerPolicy_1.managers, "existing"].includes(String(value.pythonProvider))) ||
         (value.pythonExecutable !== undefined &&

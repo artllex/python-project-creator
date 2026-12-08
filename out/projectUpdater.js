@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateGeneratedProject = updateGeneratedProject;
+const editorTasks_1 = require("./editorTasks");
 const moduleAssets_1 = require("./moduleAssets");
 const condaEnvironment_1 = require("./condaEnvironment");
 const vscode = __importStar(require("vscode"));
@@ -55,6 +56,7 @@ async function updateGeneratedProject(target, previousManifest, options, addedMo
         !(0, pythonRequest_1.versionMatchesRequest)(previousManifest.pythonResolved, previousPin))
         throw new Error("Python pin conflicts with the resolved interpreter. No configuration was updated.");
     const vscodeFiles = await planVscodeFiles(target, options, quarto, io);
+    await (0, editorTasks_1.planEditorFiles)(target, options, io);
     const pyproject = await planPyproject(target.projectUri, options, addedModuleIds, io);
     if (options.projectManager === "conda") {
         (0, condaEnvironment_1.condaRequirements)(pyproject.content);
@@ -167,6 +169,7 @@ async function updateGitignore(rootUri, options, io) {
     const uri = vscode.Uri.joinPath(rootUri, ".gitignore");
     let content = (await io.uriExists(uri)) ? await io.readText(uri) : "";
     const entries = [
+        [(0, moduleGraph_1.hasModule)(options.modules, "databricks"), [".databricks/"]],
         [
             (0, moduleGraph_1.hasModule)(options.modules, "smtp-email"),
             [".env", ".env.*", "!.env.example"],
@@ -201,7 +204,7 @@ async function planVscodeFiles(target, options, quarto, io) {
     const currentExtensions = extensionsExists
         ? await io.readText(extensionsUri)
         : "{}\n";
-    const desiredSettings = JSON.parse((0, render_1.renderVscodeSettings)(target, options, quarto));
+    const desiredSettings = (0, jsoncDocument_1.parseJsoncObject)((0, render_1.renderVscodeSettings)(target, options, quarto));
     const desiredExtensions = JSON.parse((0, render_1.renderVscodeExtensions)(options));
     const settings = (0, jsoncDocument_1.mergeJsoncDefaults)(currentSettings, desiredSettings);
     const extensions = (0, jsoncDocument_1.mergeJsoncRecommendations)(currentExtensions, desiredExtensions.recommendations);
@@ -221,6 +224,7 @@ async function planVscodeFiles(target, options, quarto, io) {
 async function updateManifest(rootUri, previousManifest, options, io) {
     const updated = {
         ...previousManifest,
+        editor: options.editor ?? previousManifest.editor,
         projectManager: options.projectManager ?? previousManifest.projectManager ?? "poetry",
         pythonProvider: options.pythonProvider ?? previousManifest.pythonProvider ?? "uv",
         pythonExecutable: options.pythonExecutable ?? previousManifest.pythonExecutable,

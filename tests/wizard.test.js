@@ -64,6 +64,7 @@ test("nine-step wizard keeps editable generated name last and saves manager/prov
     )
       return items.find((i) => i.action === "type");
     if (options.canPickMany) return [];
+    if (options.title.includes("Editor setup")) return items[0];
     if (options.title.includes("template"))
       return items.find((item) => item.template.id === "minimal");
     if (options.title.includes("Project manager")) {

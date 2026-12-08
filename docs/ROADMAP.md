@@ -1,6 +1,6 @@
 # Python Project Creator — roadmap
 
-Current status: 6 December 2026. This is a local review candidate, not a
+Current status: 7 December 2026. This is a local review candidate, not a
 published stable release. The working directory remains unchanged.
 The canonical PM milestones retain their identifiers and revision history.
 
@@ -57,12 +57,19 @@ PM automatically. Design adoption/migration, opening the right VS Code folder,
 Windows/WSL routing and one clear documentation source. Do not move the
 extension's current files as part of this cleanup.
 
-## MS-06 — Optional database drivers, planned
+## MS-06 — Database access documentation, completed
 
-Offer a deliberate database selection and, with consent, the appropriate
-Python driver plus any system/client/ODBC requirements. Distinguish SQLAlchemy
-from a database driver. Support New Project/Add Modules and guides, independently
-on Windows/WSL. Do not install drivers or pyodbc as part of the current cleanup.
+Scope narrowed by user decision on 7 December 2026. Keep SQLAlchemy as an
+optional capability; do not add a comprehensive database catalog or a driver
+selection/installation step. The generated guide explains SQLite, separate
+drivers and servers, manager-specific installation examples, system prerequisites,
+credentials and the difference between loading a driver and connecting.
+
+Manual tests passed: SQLite; psycopg installation/loading; PostgreSQL 17.12 in
+a temporary Docker container with SQLAlchemy/psycopg 3.3.9, transaction and
+readback. This is not a claim that every database/provider combination is tested.
+Future concrete integrations require a separate justified scope and approval.
+MS-13 remains an assessment of ideas, not a reinstated catalog commitment.
 
 ## MS-10 — Remote execution, planned
 
@@ -90,3 +97,33 @@ they do not override the current status above.
 - [Documentation coverage](DOCUMENTATION_AND_STABILITY.md)
 - [MS-02 validation and trust fix](MS02_MODULES.md)
 - [Beginner documentation and second cleanup](BEGINNER_GUIDES_AND_CLEANUP.md)
+
+
+## MS-14 — Databricks development starter
+
+Implemented locally for use cases 1–4: optional capability, existing-folder command,
+safe bundle preparation, official-extension recommendation, notebook/shared-code/test
+example and beginner guide. Existing company bundle configuration and environments
+are preserved. Databricks Connect, SQL access and production deployment are outside
+this milestone. Local verification and VS Code host evidence are recorded in the
+Databricks implementation report; authenticated workspace execution remains pending.
+This starter is a bounded part of the MS-10/MS-13 ideas, not completion of cloud support.
+
+
+## MS-12 � Optional editor setup, implementation under verification
+
+The new-project wizard records save behaviour (off/format/format+Ruff fixes),
+optional document/config and web formatters, tasks, Python debugging, basic type
+analysis, and the extension-installation choice. Only selected features generate
+configuration; comments group settings. Existing manual settings take precedence.
+Task and launch updates require unchanged recorded generated content; conflicts
+abort the staged configuration update. Missing extension installation reports
+partial failures without losing the created project.
+
+## MS-15 � Language-aware formatting of embedded code, planned
+
+Route Markdown/Quarto code blocks through their language formatter without
+executing code. Preserve fences, Quarto options and incomplete/unknown snippets;
+avoid competing save handlers, loops and overwriting concurrent edits. Include
+compatibility checks, dependencies, beginner guides and real save tests.
+This is separate from document formatting in MS-12.

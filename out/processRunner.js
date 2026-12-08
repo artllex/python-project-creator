@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.ProcessOutputLimitError = exports.ProcessTimeoutError = exports.ProcessCancelledError = exports.ProcessExecutionError = void 0;
 exports.isUnavailableTool = isUnavailableTool;
 exports.runProcess = runProcess;
+const gitConfigEnvironment_1 = require("./gitConfigEnvironment");
 const node_child_process_1 = require("node:child_process");
 const node_perf_hooks_1 = require("node:perf_hooks");
 const vscode = __importStar(require("vscode"));
@@ -109,7 +110,9 @@ async function runProcess(command, args, options) {
     return new Promise((resolve, reject) => {
         const child = (0, node_child_process_1.spawn)(command, args, {
             cwd,
-            env: env ?? process.env,
+            env: process.platform === "win32"
+                ? (0, gitConfigEnvironment_1.gitConfigEnvironment)(env ?? process.env)
+                : (env ?? process.env),
             shell: false,
             windowsHide: true,
             detached: process.platform !== "win32",

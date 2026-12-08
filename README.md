@@ -40,6 +40,7 @@ Python Project Creator: Add Modules to Current Project.
 
 Add any of these to the project you already have:
 
+- Databricks — prepare notebooks and Python code for your company workspace.
 - Jupyter — notebooks for experiments and analysis.
 - Quarto — reports combining explanations, code and results.
 - SQLAlchemy — database access, with database-specific drivers added separately.
@@ -52,6 +53,14 @@ Add any of these to the project you already have:
 
 The creator handles dependencies between modules and preserves your manual
 configuration when extending the project.
+
+## Work with Databricks
+
+Select Databricks in New Project, or run Python Project Creator: Configure Databricks
+inside an existing repository. Keep the company structure or add a small notebook,
+Python example and local tests. Existing bundle configuration is preserved.
+The generated guide explains connecting, syncing and running through the official
+Databricks extension. You choose authentication and compute there.
 
 ## Understand your project
 
@@ -66,3 +75,12 @@ Start with a small project and explore more features as you need them.
 
 - [Wizard, requirements and modules](docs/USER_GUIDE.md)
 - [Development and current validation limits](docs/DEVELOPMENT.md)
+
+
+## Optional editor setup
+
+The creation wizard now offers save behaviour, document/configuration and web
+formatting, tasks, Python debugging and basic Pylance analysis. Install missing
+recommended extensions or keep recommendations only. Each feature is optional;
+settings are project-local. See the generated VS Code guide for first-use steps.
+Language-aware code-fence formatting is tracked separately in MS-15.

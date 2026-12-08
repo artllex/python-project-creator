@@ -9,6 +9,11 @@ interface Entry {
 }
 const entries: readonly Entry[] = [
   {
+    path: "databricks.yml",
+    purpose:
+      "Konfiguracja projektu Databricks: nazwa bundle, cel dev i reguły synchronizacji.",
+  },
+  {
     path: ".github",
     purpose:
       "Konfiguracja GitHub i automatycznych kontroli projektu (GitHub Actions).",

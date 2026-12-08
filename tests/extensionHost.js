@@ -23,6 +23,7 @@ exports.run = async function () {
     assert.ok(commands.includes("pythonProjectCreator.newProject"));
     assert.ok(commands.includes("pythonProjectCreator.addModule"));
     assert.ok(commands.includes("pythonProjectCreator.refreshGuides"));
+    assert.ok(commands.includes("pythonProjectCreator.configureDatabricks"));
     assert.ok(
       commands.includes("pythonProjectCreator.configureToolInstallation"),
     );
@@ -69,6 +70,22 @@ exports.run = async function () {
     const { parseJsoncObject } = require(
       path.join(runtimeRoot, "out/jsoncDocument"),
     );
+    const { chooseProjectSetup } = require(
+      path.join(runtimeRoot, "out/editorWizard"),
+    );
+    const editorChoice = chooseProjectSetup({});
+    for (let step = 0; step < 1; step++) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      await vscode.commands.executeCommand(accept);
+    }
+    const chosenEditor = await editorChoice;
+    assert.equal(chosenEditor.editor.formatOnSave, "format");
+    assert.equal(chosenEditor.editor.tasks, true);
+    assert.equal(chosenEditor.editor.extensions, "install");
+    const editorCancelled = chooseProjectSetup({});
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await vscode.commands.executeCommand(cancel);
+    assert.equal(await editorCancelled, undefined);
     const [modules, templates] = await Promise.all([
       loadModules(vscode.Uri.file(runtimeRoot)),
       loadTemplates(vscode.Uri.file(runtimeRoot)),
@@ -83,10 +100,25 @@ exports.run = async function () {
         projectName: "host-demo",
         packageName: "host_demo",
         pythonVersion: "3.11",
+        editor: {
+          formatOnSave: "fix",
+          documents: true,
+          web: true,
+          tasks: true,
+          debug: true,
+          typeChecking: true,
+          extensions: "recommend",
+        },
         projectManager: manager,
         pythonProvider: manager,
         template: templates.find((t) => t.id === "minimal"),
         profile: "custom",
+        databricks: {
+          bundleName: "host-demo",
+          target: "dev",
+          examples: true,
+          extraExcludes: [],
+        },
         modules: modules.filter((m) => m.id !== "spark-connect"),
         actions: {
           initializeGit: false,
@@ -95,12 +127,38 @@ exports.run = async function () {
         },
       };
       const generated = await createProjectFiles(config, "3.11.15", undefined);
-      const settings = JSON.parse(
+      assert.ok(
+        await fs.readFile(
+          path.join(generated.projectPath, "notebooks/databricks_start.ipynb"),
+          "utf8",
+        ),
+      );
+      const settings = parseJsoncObject(
         await fs.readFile(
           path.join(generated.projectPath, ".vscode/settings.json"),
           "utf8",
         ),
       );
+      assert.equal(
+        settings["[markdown]"]["editor.defaultFormatter"],
+        "esbenp.prettier-vscode",
+      );
+      assert.equal(settings["[python]"]["editor.formatOnSave"], true);
+      assert.equal(settings["python.defaultInterpreterPath"], undefined);
+      const taskConfig = parseJsoncObject(
+        await fs.readFile(
+          path.join(generated.projectPath, ".vscode/tasks.json"),
+          "utf8",
+        ),
+      );
+      assert.ok(taskConfig.tasks.some((task) => task.label === "PPC: Tests"));
+      const launchConfig = parseJsoncObject(
+        await fs.readFile(
+          path.join(generated.projectPath, ".vscode/launch.json"),
+          "utf8",
+        ),
+      );
+      assert.equal(launchConfig.configurations[0].type, "debugpy");
       assert.ok(
         settings["ruff.interpreter"][0].includes(
           manager === "conda" ? ".conda" : ".venv",
@@ -251,6 +309,8 @@ exports.run = async function () {
           isTrusted: vscode.workspace.isTrusted,
           checks: [
             "five manager file-generation paths",
+            "editor setup QuickPick acceptance and cancellation",
+            "editor settings, tasks and debug configuration generation",
             "extension activation",
             "real QuickPick acceptance and cancellation",
             "creator commands including guide refresh",

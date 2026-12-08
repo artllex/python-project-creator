@@ -1,3 +1,4 @@
+import { planEditorFiles } from "./editorTasks";
 import { writeModuleAssets } from "./moduleAssets";
 import { workspaceAccess } from "./filePlan";
 import { randomUUID } from "node:crypto";
@@ -169,6 +170,11 @@ async function writeProject(
   }
 
   await Promise.all(writes);
+  await planEditorFiles(
+    { ...target, projectUri: rootUri },
+    options,
+    workspaceAccess,
+  );
   await writeModuleAssets(rootUri, options, workspaceAccess);
   await createProjectDocumentation(
     rootUri,

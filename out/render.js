@@ -90,6 +90,8 @@ function renderGitignore(options) {
         ".env.*",
         "!.env.example",
     ];
+    if ((0, moduleGraph_1.hasModule)(options.modules, "databricks"))
+        entries.push("", "# Databricks local state", ".databricks/");
     if ((0, moduleGraph_1.hasModule)(options.modules, "pytest")) {
         entries.push("", "# Tests and coverage", ".pytest_cache/", ".coverage", "coverage.xml", "htmlcov/");
     }
@@ -121,6 +123,7 @@ function renderPythonVersion(resolvedPythonVersion) {
 function renderManifest(options, resolvedPythonVersion) {
     const manifest = {
         schemaVersion: 1,
+        editor: options.editor,
         projectManager: options.projectManager ?? "poetry",
         pythonProvider: options.pythonProvider ?? "uv",
         pythonExecutable: options.pythonExecutable,

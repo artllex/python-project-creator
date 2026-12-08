@@ -219,6 +219,7 @@ test("Conda provider skips project manager selection and saves both Conda roles"
     titles.push(options.title);
     assert.ok(!options.title.includes("Step 5: Project manager"));
     if (options.canPickMany) return [];
+    if (options.title.includes("Editor setup")) return items[0];
     if (options.title.includes("template"))
       return items.find((item) => item.template.id === "minimal");
     if (options.title.includes("Project manager")) {

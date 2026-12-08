@@ -2,6 +2,14 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.capabilityGroups = exports.moduleMetadata = exports.moduleIds = exports.moduleCatalog = void 0;
 exports.moduleCatalog = {
+    databricks: {
+        guide: {
+            title: "Databricks",
+            summary: "Develop notebooks and Python code with the official Databricks extension.",
+        },
+        group: "Cloud platforms",
+        detection: { markerFiles: ["databricks.yml"] },
+    },
     "github-actions": {
         guide: {
             title: "GitHub Actions",
@@ -147,6 +155,7 @@ exports.moduleIds = Object.keys(exports.moduleCatalog);
 const moduleMetadata = (id) => exports.moduleCatalog[id];
 exports.moduleMetadata = moduleMetadata;
 exports.capabilityGroups = [
+    "Cloud platforms",
     "Notebooks and reports",
     "Data access",
     "Spark processing",

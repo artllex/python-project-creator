@@ -10,6 +10,7 @@ import { environmentPython, environmentFolder } from "./tooling";
 import * as vscode from "vscode";
 
 import { detectExistingModules } from "./moduleDetection";
+import { isEditorOptions } from "./editorOptions";
 import { ProjectManifest, ProjectModuleDefinition } from "./models";
 import { validatePythonVersion } from "./naming";
 import { versionMatchesRequest } from "./pythonRequest";
@@ -233,6 +234,7 @@ function isProjectManifest(
   if (
     !isRecord(value) ||
     value.schemaVersion !== 1 ||
+    (value.editor !== undefined && !isEditorOptions(value.editor)) ||
     (value.pythonProvider !== undefined &&
       ![...managers, "existing"].includes(String(value.pythonProvider))) ||
     (value.pythonExecutable !== undefined &&
