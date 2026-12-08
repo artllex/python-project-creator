@@ -139,3 +139,29 @@ test("explicit kernels, opt-out and Databricks are preserved", async () => {
   assert.equal(await api.prepareProjectNotebook(notebook, output, state), true);
   assert.equal(selected, 0);
 });
+
+test("dirty notebooks and edits made while reading the manifest are never configured", async () => {
+  mock.workspace.isTrusted = true;
+  mock.workspace.getConfiguration = () => ({ get: () => true });
+  mock.workspace.getWorkspaceFolder = () => ({ uri: Uri.file("C:/demo") });
+  mock.workspace.fs.stat = async () => ({ type: 1 });
+  const notebook = {
+    uri: Uri.file("C:/demo/notebooks/edit.ipynb"),
+    notebookType: "jupyter-notebook",
+    version: 1,
+    isDirty: true,
+    metadata: {},
+    getCells() {
+      throw Error("Must not change edited notebook");
+    },
+  };
+  const output = { appendLine() {} },
+    state = { get() {}, async update() {} };
+  assert.equal(await api.prepareProjectNotebook(notebook, output, state), true);
+  notebook.isDirty = false;
+  mock.workspace.fs.readFile = async () => {
+    notebook.version++;
+    return Buffer.from(JSON.stringify(manifest));
+  };
+  assert.equal(await api.prepareProjectNotebook(notebook, output, state), true);
+});

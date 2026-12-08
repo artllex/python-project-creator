@@ -63,8 +63,13 @@ function sameInterpreterPath(actual, expected, windows) {
 async function prepareProjectNotebook(notebook, output, state) {
     if (!vscode.workspace.isTrusted ||
         notebook.isClosed ||
+        notebook.isDirty ||
         notebook.notebookType !== "jupyter-notebook")
         return true;
+    const initialVersion = notebook.version;
+    const unchanged = () => !notebook.isClosed &&
+        !notebook.isDirty &&
+        notebook.version === initialVersion;
     const folder = vscode.workspace.getWorkspaceFolder(notebook.uri) ??
         (notebook.isUntitled && vscode.workspace.workspaceFolders?.length === 1
             ? vscode.workspace.workspaceFolders[0]
@@ -79,6 +84,8 @@ async function prepareProjectNotebook(notebook, output, state) {
     if (!(await (0, workspaceFs_1.uriExists)(manifestUri)))
         return true;
     const manifest = (0, projectAdoption_1.parseManifest)(await (0, workspaceFs_1.readText)(manifestUri));
+    if (!unchanged())
+        return true;
     if (!manifest.modules.includes("jupyter") ||
         manifest.modules.includes("databricks") ||
         !pythonNotebook(notebook.metadata))
@@ -88,12 +95,15 @@ async function prepareProjectNotebook(notebook, output, state) {
         .some((cell) => cell.kind === vscode.NotebookCellKind.Code &&
         !["python", "plaintext"].includes(cell.document.languageId)))
         return true;
+    if (!unchanged())
+        return true;
     // Only unassigned/plain cells: never change explicit R/Julia/SQL cells or markdown.
     for (const cell of notebook.getCells()) {
         if (cell.kind === vscode.NotebookCellKind.Code &&
             cell.document.languageId === "plaintext")
             await vscode.languages.setTextDocumentLanguage(cell.document, "python");
     }
+    const configuredVersion = notebook.version;
     const metadata = notebookMetadata(notebook.metadata);
     const key = "ppc.notebookKernel:" + notebook.uri.toString();
     // Saved interpreter/kernel provenance belongs to the user, including remote kernels.
@@ -140,6 +150,8 @@ async function prepareProjectNotebook(notebook, output, state) {
         !sameInterpreterPath(resolvedPath, executable, target.kind === "windows"))
         return false;
     if (notebook.isClosed ||
+        notebook.isDirty ||
+        notebook.version !== configuredVersion ||
         vscode.window.activeNotebookEditor?.notebook !== notebook)
         return false;
     try {
@@ -183,13 +195,14 @@ function registerProjectNotebooks(context, output) {
             .catch((error) => output.appendLine(`Notebook setup: ${String(error)}`))
             .finally(() => running.delete(notebook));
     };
+    // Do not react to edits, save actions or undo: they own the document history.
     context.subscriptions.push({
         dispose() {
             disposed = true;
             timers.forEach(clearTimeout);
             timers.clear();
         },
-    }, vscode.workspace.onDidOpenNotebookDocument((notebook) => schedule(notebook)), vscode.workspace.onDidChangeNotebookDocument(({ notebook }) => schedule(notebook)), vscode.window.onDidChangeActiveNotebookEditor((editor) => {
+    }, vscode.workspace.onDidOpenNotebookDocument((notebook) => schedule(notebook)), vscode.window.onDidChangeActiveNotebookEditor((editor) => {
         if (editor)
             schedule(editor.notebook);
     }), vscode.workspace.onDidGrantWorkspaceTrust(() => vscode.workspace.notebookDocuments.forEach((notebook) => schedule(notebook))), vscode.extensions.onDidChange(() => vscode.workspace.notebookDocuments.forEach((notebook) => schedule(notebook))));

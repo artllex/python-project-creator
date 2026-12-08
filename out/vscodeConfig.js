@@ -144,12 +144,8 @@ function vscodeSettings(target, options, quarto) {
         const notebookFix = notebook && fix ? "explicit" : "never";
         settings["notebook.codeActionsOnSave"] = {
             // Cell-by-cell fixes are unsupported by Ruff; use whole-notebook actions.
-            "source.fixAll": "never",
-            "source.organizeImports": "never",
-            "source.fixAll.ruff": "never",
-            "source.organizeImports.ruff": "never",
-            "notebook.source.fixAll": notebookFix,
-            "notebook.source.organizeImports": notebookFix,
+            "notebook.source.fixAll": "never",
+            "notebook.source.organizeImports": "never",
             "notebook.source.fixAll.ruff": notebookFix,
             "notebook.source.organizeImports.ruff": notebookFix,
         };

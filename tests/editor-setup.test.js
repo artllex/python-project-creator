@@ -571,13 +571,28 @@ test("save policy matrix blocks inherited notebook actions and separates module/
           );
           assert.equal(
             settings["notebook.codeActionsOnSave"]["source.fixAll"],
-            "never",
+            undefined,
           );
           assert.equal(
             settings["notebook.codeActionsOnSave"][
               "notebook.source.fixAll.ruff"
             ],
             ruff && jupyter && fix ? "explicit" : "never",
+          );
+          assert.equal(
+            settings["notebook.codeActionsOnSave"]["notebook.source.fixAll"],
+            "never",
+          );
+          assert.equal(
+            settings["notebook.codeActionsOnSave"][
+              "notebook.source.organizeImports"
+            ],
+            "never",
+          );
+          assert.ok(
+            Object.keys(settings["notebook.codeActionsOnSave"]).every((key) =>
+              key.startsWith("notebook.source."),
+            ),
           );
           if (!ruff || !fix)
             assert.equal(

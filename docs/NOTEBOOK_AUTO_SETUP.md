@@ -30,3 +30,21 @@ Native Windows was verified. Remote WSL automatic kernel selection has not been
 verified; Windows UI access to a WSL UNC folder does not attempt Linux selection.
 Manual acceptance in the user's notebook test project passed: automatic project
 kernel, Python cell language, format/fix on save and Run All (42 and 4.0).
+
+## Undo/save coordination
+
+Automatic setup does not subscribe to notebook edits or undo events. Dirty
+notebooks are left alone, and document versions are checked after asynchronous
+reads and before selecting the kernel. Notebook save settings enable only the
+Ruff-specific whole-notebook actions; generic notebook parent actions are set to
+`never` to avoid requesting the same fixes twice. Cell-level `source.*` keys are removed entirely because Ruff warns
+about their presence even when disabled.
+
+Regression tests cover edits during manifest loading and dirty notebooks.
+Manual reopen/save/undo and execution passed in the user's Windows profile.
+The user also confirmed that Ruff and SQLFluff activation warnings did not return.
+
+Ruff validates notebook action names even when their value is `never`.
+Do not put `source.fixAll`, `source.organizeImports` or their `.ruff` variants
+in `notebook.codeActionsOnSave`. Only `notebook.source.*` keys belong there.
+This supersedes the earlier attempt to suppress cell actions using `never`.

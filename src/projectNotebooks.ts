@@ -54,9 +54,15 @@ export async function prepareProjectNotebook(
   if (
     !vscode.workspace.isTrusted ||
     notebook.isClosed ||
+    notebook.isDirty ||
     notebook.notebookType !== "jupyter-notebook"
   )
     return true;
+  const initialVersion = notebook.version;
+  const unchanged = () =>
+    !notebook.isClosed &&
+    !notebook.isDirty &&
+    notebook.version === initialVersion;
   const folder =
     vscode.workspace.getWorkspaceFolder(notebook.uri) ??
     (notebook.isUntitled && vscode.workspace.workspaceFolders?.length === 1
@@ -75,6 +81,7 @@ export async function prepareProjectNotebook(
   );
   if (!(await uriExists(manifestUri))) return true;
   const manifest = parseManifest(await readText(manifestUri));
+  if (!unchanged()) return true;
   if (
     !manifest.modules.includes("jupyter") ||
     manifest.modules.includes("databricks") ||
@@ -91,6 +98,7 @@ export async function prepareProjectNotebook(
       )
   )
     return true;
+  if (!unchanged()) return true;
   // Only unassigned/plain cells: never change explicit R/Julia/SQL cells or markdown.
   for (const cell of notebook.getCells()) {
     if (
@@ -99,6 +107,7 @@ export async function prepareProjectNotebook(
     )
       await vscode.languages.setTextDocumentLanguage(cell.document, "python");
   }
+  const configuredVersion = notebook.version;
   const metadata = notebookMetadata(notebook.metadata);
   const key = "ppc.notebookKernel:" + notebook.uri.toString();
   // Saved interpreter/kernel provenance belongs to the user, including remote kernels.
@@ -157,6 +166,8 @@ export async function prepareProjectNotebook(
     return false;
   if (
     notebook.isClosed ||
+    notebook.isDirty ||
+    notebook.version !== configuredVersion ||
     vscode.window.activeNotebookEditor?.notebook !== notebook
   )
     return false;
@@ -218,6 +229,7 @@ export function registerProjectNotebooks(
       .catch((error) => output.appendLine(`Notebook setup: ${String(error)}`))
       .finally(() => running.delete(notebook));
   };
+  // Do not react to edits, save actions or undo: they own the document history.
   context.subscriptions.push(
     {
       dispose() {
@@ -227,9 +239,6 @@ export function registerProjectNotebooks(
       },
     },
     vscode.workspace.onDidOpenNotebookDocument((notebook) =>
-      schedule(notebook),
-    ),
-    vscode.workspace.onDidChangeNotebookDocument(({ notebook }) =>
       schedule(notebook),
     ),
     vscode.window.onDidChangeActiveNotebookEditor((editor) => {
