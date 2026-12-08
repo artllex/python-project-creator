@@ -102,6 +102,12 @@
             "Install Hatch standalone and Poetry/PDM in dedicated Python environments without uv."
           ],
           "description": "How missing manager tools are installed. Existing tools are reused. Does not change the project manager, Python provider or Hatch lock/sync backend. Direct Poetry/PDM installation requires Python 3.10+ and venv support."
+        },
+        "pythonProjectCreator.notebookAutoSetup": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Use project Python for unassigned local Jupyter notebooks and default plain code cells to Python. Existing non-Python, Databricks and explicitly configured notebooks are preserved."
         }
       }
     }

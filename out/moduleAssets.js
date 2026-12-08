@@ -52,6 +52,30 @@ async function writeModuleAssets(root, options, io) {
     if (options.modules.some((m) => m.id === "databricks"))
         await (0, databricksFiles_1.planDatabricksFiles)(root, options.projectName, options.packageName, options.databricks, io);
     const files = {};
+    if (options.modules.some((module) => module.id === "jupyter") &&
+        !options.modules.some((module) => module.id === "databricks"))
+        files["notebooks/start.ipynb"] =
+            JSON.stringify({
+                cells: [
+                    {
+                        cell_type: "code",
+                        execution_count: null,
+                        metadata: { vscode: { languageId: "python" } },
+                        outputs: [],
+                        source: [],
+                    },
+                ],
+                metadata: {
+                    kernelspec: {
+                        name: "python3",
+                        display_name: "Python 3",
+                        language: "python",
+                    },
+                    language_info: { name: "python" },
+                },
+                nbformat: 4,
+                nbformat_minor: 5,
+            }, null, 1) + "\n";
     for (const module of options.modules) {
         if ((0, moduleCatalog_1.moduleMetadata)(module.id).assets) {
             const assets = JSON.parse((0, node_fs_1.readFileSync)((0, node_path_1.join)(__dirname, "..", "resources", "module-assets", module.id + ".json"), "utf8"));

@@ -31,6 +31,37 @@ export async function writeModuleAssets(
       io,
     );
   const files: Record<string, string> = {};
+  if (
+    options.modules.some((module) => module.id === "jupyter") &&
+    !options.modules.some((module) => module.id === "databricks")
+  )
+    files["notebooks/start.ipynb"] =
+      JSON.stringify(
+        {
+          cells: [
+            {
+              cell_type: "code",
+              execution_count: null,
+              metadata: { vscode: { languageId: "python" } },
+              outputs: [],
+              source: [],
+            },
+          ],
+          metadata: {
+            kernelspec: {
+              name: "python3",
+              display_name: "Python 3",
+              language: "python",
+            },
+            language_info: { name: "python" },
+          },
+          nbformat: 4,
+          nbformat_minor: 5,
+        },
+        null,
+        1,
+      ) + "\n";
+
   for (const module of options.modules) {
     if (moduleMetadata(module.id).assets) {
       const assets = JSON.parse(

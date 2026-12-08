@@ -1,3 +1,4 @@
+import { registerProjectNotebooks } from "./projectNotebooks";
 import { configureDatabricksCommand } from "./databricksCommand";
 import { refreshGuidesCommand } from "./refreshGuidesCommand";
 import {
@@ -41,6 +42,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ),
   );
   registerProjectInterpreterSelection(context, output);
+  registerProjectNotebooks(context, output);
 }
 
 export function deactivate(): void {
