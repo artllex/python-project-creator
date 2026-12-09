@@ -1,0 +1,120 @@
+diff --git a/src/features/providers/linter/lint.ts b/src/features/providers/linter/lint.ts
+index df632e4..0a50b98 100644
+--- a/src/features/providers/linter/lint.ts
++++ b/src/features/providers/linter/lint.ts
+@@ -10,7 +10,15 @@ import CommandType from "../types/commandType";
+ import FileDiagnostic from "./types/fileDiagnostic";
+ import Linter from "./types/linter";
+ 
++interface VirtualSqlSnapshot {
++  text: string;
++  version: number;
++}
++const isVirtualSql = (document?: vscode.TextDocument): boolean =>
++  !!document && /(?:^|[\\/])\.vdoc\.[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.sql$/i.test(document.fileName);
++
+ export default class LintingProvider {
++  private disposed = false;
+   private executableNotFound: boolean;
+   private documentTypeListener!: vscode.Disposable;
+   private documentSaveListener!: vscode.Disposable;
+@@ -33,6 +41,8 @@ export default class LintingProvider {
+     vscode.workspace.onDidCloseTextDocument(
+       async (textDocument) => {
+         const { uri } = textDocument;
++        this.delayers[uri.toString()]?.cancel();
++        delete this.delayers[uri.toString()];
+         let doesDocumentExist = true;
+ 
+         try {
+@@ -53,11 +63,14 @@ export default class LintingProvider {
+   }
+ 
+   public dispose(): void {
++    this.disposed = true;
++    Object.values(this.delayers).forEach((delayer) => delayer.cancel());
+     this.diagnosticCollection.clear();
+     this.diagnosticCollection.dispose();
+   }
+ 
+   private loadConfiguration(): void {
++    Object.values(this.delayers ?? {}).forEach((delayer) => delayer.cancel());
+     this.delayers = Object.create(null);
+ 
+     if (this.documentSaveListener) {
+@@ -102,6 +115,8 @@ export default class LintingProvider {
+     workspacePath?: string,
+   ): void {
+     if (
++      this.disposed ||
++      textDocument?.isClosed ||
+       (textDocument && !this.linter.languageId.includes(textDocument.languageId)) ||
+       this.executableNotFound ||
+       (Configuration.runTrigger() === RunTrigger.off && !forceLint)
+@@ -109,6 +124,11 @@ export default class LintingProvider {
+       return;
+     }
+ 
++    // Quarto may remove its backing file before the queued lint starts.
++    const snapshot =
++      isVirtualSql(textDocument) && textDocument
++        ? { text: textDocument.getText(), version: textDocument.version }
++        : undefined;
+     const key = textDocument?.uri.toString() ?? workspacePath ?? "project";
+     let delayer = this.delayers[key];
+ 
+@@ -123,7 +143,7 @@ export default class LintingProvider {
+     }
+ 
+     delayer.trigger(() => {
+-      return this.doLint(textDocument, currentDocument, workspacePath);
++      return this.doLint(textDocument, currentDocument, workspacePath, snapshot);
+     });
+   }
+ 
+@@ -131,7 +151,18 @@ export default class LintingProvider {
+     document?: vscode.TextDocument,
+     currentDocument?: boolean,
+     workspacePath?: string,
++    virtualSnapshot?: VirtualSqlSnapshot,
+   ): Promise<void> {
++    if (this.disposed || document?.isClosed || (document && !this.linter.languageId.includes(document.languageId)))
++      return;
++    const snapshot =
++      isVirtualSql(document) && document
++        ? (virtualSnapshot ?? { text: document.getText(), version: document.version })
++        : undefined;
++    if (snapshot && document && (snapshot.version !== document.version || !snapshot.text.trim())) {
++      if (snapshot.version === document.version) this.diagnosticCollection.delete(document.uri);
++      return;
++    }
+     const workspaceFolder = vscode.workspace.workspaceFolders
+       ? vscode.workspace.workspaceFolders[0].uri.fsPath
+       : undefined;
+@@ -162,7 +193,9 @@ export default class LintingProvider {
+       options.workspacePath = workspacePath;
+     }
+ 
+-    if (Configuration.runTrigger() === RunTrigger.onSave || !currentDocument) {
++    if (snapshot) {
++      options.fileContents = snapshot.text;
++    } else if (Configuration.runTrigger() === RunTrigger.onSave || !currentDocument) {
+       options.filePath = filePath;
+     } else {
+       options.fileContents = document?.getText();
+@@ -171,6 +204,15 @@ export default class LintingProvider {
+ 
+     const result = await SQLFluff.run(workingDirectory, CommandType.LINT, args, options);
+ 
++    if (
++      this.disposed ||
++      document?.isClosed ||
++      (snapshot &&
++        document &&
++        (snapshot.version !== document.version || !this.linter.languageId.includes(document.languageId)))
++    )
++      return;
++
+     if (!result.succeeded) {
+       Utilities.outputChannel.appendLine("Linting command failed to execute");
+     }

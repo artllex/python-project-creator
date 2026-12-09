@@ -108,6 +108,30 @@
           "default": true,
           "scope": "resource",
           "description": "Use project Python for unassigned local Jupyter notebooks and default plain code cells to Python. Existing non-Python, Databricks and explicitly configured notebooks are preserved."
+        },
+        "pythonProjectCreator.embeddedFormatting.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Format fenced code in trusted PPC Markdown/Quarto documents when PPC is selected as the document formatter. Does not execute code or install tools."
+        },
+        "pythonProjectCreator.embeddedFormatting.rExecutable": {
+          "type": "string",
+          "default": "Rscript",
+          "scope": "resource",
+          "description": "Rscript executable for embedded R formatting. Requires styler in that R environment."
+        },
+        "pythonProjectCreator.embeddedFormatting.juliaExecutable": {
+          "type": "string",
+          "default": "julia",
+          "scope": "resource",
+          "description": "Julia executable for embedded Julia formatting. Requires JuliaFormatter in the active Julia project."
+        },
+        "pythonProjectCreator.embeddedFormatting.cache": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Reuse successful formatting results for unchanged blocks for up to 30 seconds. Project configuration changes invalidate results; disable when diagnosing formatter runtime upgrades."
         }
       }
     }
@@ -125,17 +149,20 @@
     "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.js\" \"tests/helpers/*.cjs\" \"scripts/*.cjs\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.js\" \"tests/helpers/*.cjs\" \"scripts/*.cjs\"",
     "test:process-wsl": "npm run compile && node tests/process-wsl.integration.js",
-    "test:ms02": "npm run compile && node tests/ms02.integration.js"
+    "test:ms02": "npm run compile && node tests/ms02.integration.js",
+    "test:embedded": "npm run compile && node tests/embedded.integration.js"
   },
   "devDependencies": {
+    "@types/markdown-it": "14.1.2",
     "@types/node": "^22.15.0",
     "@types/vscode": "1.100.0",
     "@vscode/python-environments": "1.4.0",
-    "prettier": "3.5.3",
     "typescript": "^5.8.3"
   },
   "dependencies": {
     "jsonc-parser": "3.3.1",
+    "markdown-it": "15.0.3",
+    "prettier": "3.5.3",
     "smol-toml": "1.9.1",
     "yaml": "2.9.1"
   }

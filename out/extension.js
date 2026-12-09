@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.activate = activate;
 exports.deactivate = deactivate;
+const embeddedFormatting_1 = require("./embeddedFormatting");
 const projectNotebooks_1 = require("./projectNotebooks");
 const databricksCommand_1 = require("./databricksCommand");
 const refreshGuidesCommand_1 = require("./refreshGuidesCommand");
@@ -50,6 +51,7 @@ function activate(context) {
     context.subscriptions.push(output, vscode.commands.registerCommand("pythonProjectCreator.configureDatabricks", () => (0, databricksCommand_1.configureDatabricksCommand)(output)), vscode.commands.registerCommand("pythonProjectCreator.refreshGuides", () => (0, refreshGuidesCommand_1.refreshGuidesCommand)(context, output)), vscode.commands.registerCommand("pythonProjectCreator.useProjectInterpreter", () => (0, projectInterpreter_1.useProjectInterpreter)(output, true)), vscode.commands.registerCommand("pythonProjectCreator.configureToolInstallation", toolInstallation_1.configureToolInstallation), vscode.commands.registerCommand(NEW_PROJECT_COMMAND, () => (0, createProjectCommand_1.createProjectCommand)(context, output)), vscode.commands.registerCommand(ADD_MODULE_COMMAND, () => (0, addModuleCommand_1.addModuleCommand)(context, output)));
     (0, projectInterpreter_1.registerProjectInterpreterSelection)(context, output);
     (0, projectNotebooks_1.registerProjectNotebooks)(context, output);
+    (0, embeddedFormatting_1.registerEmbeddedFormatting)(context, output);
 }
 function deactivate() {
     // Resources are disposed through ExtensionContext subscriptions.

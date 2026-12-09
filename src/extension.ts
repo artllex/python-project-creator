@@ -1,3 +1,4 @@
+import { registerEmbeddedFormatting } from "./embeddedFormatting";
 import { registerProjectNotebooks } from "./projectNotebooks";
 import { configureDatabricksCommand } from "./databricksCommand";
 import { refreshGuidesCommand } from "./refreshGuidesCommand";
@@ -43,6 +44,7 @@ export function activate(context: vscode.ExtensionContext): void {
   );
   registerProjectInterpreterSelection(context, output);
   registerProjectNotebooks(context, output);
+  registerEmbeddedFormatting(context, output);
 }
 
 export function deactivate(): void {

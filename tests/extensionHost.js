@@ -245,7 +245,7 @@ exports.run = async function () {
       );
       assert.equal(
         settings["[markdown]"]["editor.defaultFormatter"],
-        "esbenp.prettier-vscode",
+        "arkadiusz-pajda.python-project-creator",
       );
       assert.equal(settings["[python]"]["editor.formatOnSave"], true);
       assert.equal(settings["python.defaultInterpreterPath"], undefined);

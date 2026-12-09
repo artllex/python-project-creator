@@ -94,11 +94,11 @@ function vscodeSettings(target, options, quarto) {
             settings["json.format.keepLines"] = true;
             for (const language of ["json", "jsonc"])
                 format(language, "vscode.json-language-features");
-            for (const language of ["markdown", "yaml"])
-                format(language, "esbenp.prettier-vscode");
+            format("markdown", "arkadiusz-pajda.python-project-creator");
+            format("yaml", "esbenp.prettier-vscode");
             format("toml", "tamasfe.even-better-toml");
             if ((0, moduleGraph_1.hasModule)(options.modules, "quarto"))
-                format("quarto", "quarto.quarto");
+                format("quarto", "arkadiusz-pajda.python-project-creator");
         }
         if (options.editor.web)
             for (const language of [
@@ -128,6 +128,20 @@ function vscodeSettings(target, options, quarto) {
                 "typescriptreact",
             ])
                 settings[`[${language}]`] = { "editor.formatOnSave": false };
+        // Documentation snippets may intentionally be incomplete: inherited code
+        // actions must not remove imports independently of the document formatter.
+        for (const language of ["markdown", "quarto"]) {
+            const settingsForLanguage = settings[`[${language}]`];
+            if (settingsForLanguage)
+                settingsForLanguage["editor.codeActionsOnSave"] = {
+                    "source.fixAll": "never",
+                    "source.organizeImports": "never",
+                    "source.fixAll.ruff": "never",
+                    "source.organizeImports.ruff": "never",
+                };
+        }
+        settings["pythonProjectCreator.embeddedFormatting.enabled"] =
+            options.editor.documents;
         const ruff = (0, moduleGraph_1.hasModule)(options.modules, "ruff");
         const fix = ruff &&
             (options.editor.fixOnSave ?? options.editor.formatOnSave === "fix");
@@ -173,6 +187,7 @@ function renderVscodeSettings(target, options, quarto) {
         const title = key.startsWith("[") ||
             key.startsWith("ruff.") ||
             key.startsWith("notebook.") ||
+            key.startsWith("pythonProjectCreator.embeddedFormatting.") ||
             key.startsWith("json.format.")
             ? "Formatting and explicit save actions"
             : key.startsWith("python.analysis.")

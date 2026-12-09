@@ -11,8 +11,18 @@ foreach($name in @('out','resources','docs','README.md','README.pl.md')) {
 }
 New-Item (Join-Path $stage 'node_modules') -ItemType Directory | Out-Null
 $pkg=Get-Content (Join-Path $repo 'package.json') -Raw | ConvertFrom-Json
-foreach($name in $pkg.dependencies.PSObject.Properties.Name) {
- Copy-Item -LiteralPath (Join-Path $repo "node_modules/$name") -Destination (Join-Path $stage 'node_modules') -Recurse
+# Include the complete production dependency tree, including transitive parsers.
+$runtimePaths = & npm.cmd --prefix $repo ls --omit=dev --all --parseable
+if($LASTEXITCODE -ne 0){throw 'Could not resolve runtime dependency tree'}
+foreach($runtimePath in $runtimePaths) {
+ if($runtimePath -eq $repo){continue}
+ $absolute=[IO.Path]::GetFullPath($runtimePath)
+ $prefix=Join-Path $repo 'node_modules'
+ if(!$absolute.StartsWith($prefix+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){throw 'Unexpected runtime dependency path'}
+ $relative=$absolute.Substring($repo.Length+1)
+ $destination=Join-Path $stage $relative
+ New-Item (Split-Path $destination -Parent) -ItemType Directory -Force | Out-Null
+ if(!(Test-Path -LiteralPath $destination)){Copy-Item -LiteralPath $absolute -Destination $destination -Recurse}
 }
 $pkg.PSObject.Properties.Remove('scripts')
 $pkg.PSObject.Properties.Remove('devDependencies')
@@ -36,7 +46,7 @@ try {
  }
  if('extension/out/extension.js' -notin $names){throw 'Extension entry point missing'}
  if($names -match '^extension/(AI|management|product|\.runtime-tests|tests|src|scripts)/'){throw 'Private or development files packaged'}
- if($names -match '^extension/node_modules/(@types|typescript|prettier)/'){throw 'Development dependency packaged'}
+ if($names -match '^extension/node_modules/(@types|typescript)/'){throw 'Development dependency packaged'}
  Write-Output "Verified $($names.Count) package entries"
 } finally {$archive.Dispose()}
 Write-Output "Review VSIX: $OutputPath"

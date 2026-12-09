@@ -412,3 +412,112 @@ line, select PPC: Python current file and press F5. Expect a pause with values
 containing 10, 20 and 12; press F5 again to see 42. The first debugger exercise
 above explains stepping and stopping. Neither tasks nor debugging execute merely
 because you selected their configurations in the creator.
+
+
+## Formatting code inside Markdown and Quarto
+
+PPC can format code fences by their language when **Python Project Creator** is
+selected in **Format Document With... > Configure Default Formatter** for a
+Markdown or Quarto document. New projects with document formatting enabled
+already select it. Ctrl+S uses it when Format on save is enabled; Shift+Alt+F
+runs formatting manually even when automatic formatting is off.
+
+The extension must remain installed and the folder must be a trusted PPC project.
+This feature does not format notebook cells: those use the separate notebook
+settings described in the Jupyter guide.
+
+Try this in a Markdown document inside the project:
+
+````markdown
+# Formatting test
+
+```python
+print(42    )
+```
+
+```js
+const example={name:"Ada",values:[10,20,12]};
+```
+````
+
+Save the file. The Python line should become `print(42)`, and JavaScript should
+receive spaces according to the project's Prettier settings. Python requires
+Ruff in the project environment and Ruff selected as project tooling. If Ruff
+was unchecked, Python blocks remain unchanged.
+
+| Block label | Formatting tool | Requirements |
+| --- | --- | --- |
+| python, py | Ruff | Ruff in the project's Python environment |
+| r, R | styler | Rscript on PATH and styler installed for that R runtime |
+| julia, jl | JuliaFormatter | Julia on PATH and JuliaFormatter available to the active Julia project |
+| sql | SQLFluff | sqlfluff installed in the project's Python environment; configure a SQL dialect |
+| js/javascript, ts/typescript, jsx, tsx | Prettier bundled with PPC | No additional language runtime required |
+| json/jsonc, yaml/yml, html, css/scss | Prettier bundled with PPC | No additional language runtime required |
+
+PPC does not install these optional R/Julia/SQL tools or execute code from the
+blocks. Installing an editor extension alone does not install their runtimes.
+SQLAlchemy alone does not provide SQLFluff. A database server or driver is not
+required for SQL formatting. SQLFluff needs a dialect in a project `.sqlfluff`
+file, for example:
+
+```ini
+[sqlfluff]
+dialect = ansi
+```
+
+If you choose to add SQLFluff, install the `sqlfluff` Python package using your
+project manager, then update and commit the relevant dependency and lock files.
+For R, install the R package `styler`; for Julia, add `JuliaFormatter` to your
+Julia project. These are optional choices; PPC leaves missing-tool blocks alone.
+If the executable is not on PATH, configure
+`pythonProjectCreator.embeddedFormatting.rExecutable` or
+`pythonProjectCreator.embeddedFormatting.juliaExecutable` with its full path.
+
+Python uses the project Ruff configuration. Prettier reads the project's
+Prettier configuration and EditorConfig; block-specific extension overrides
+are resolved using a virtual filename alongside the source document. SQLFluff
+loads project configuration using the document directory; its raw templater
+keeps this operation from evaluating Jinja or dbt template code. Julia reads the
+nearest `.JuliaFormatter.toml` (common styles and formatter options). R uses
+styler's default style with `--vanilla`; it does not run `.Rprofile`.
+
+Markdown text layout is formatted as well. In Quarto, PPC formats fenced code
+while preserving prose, YAML frontmatter and fence attributes. Spacing in `#|`
+cell options is normalized as YAML, with their values, nesting and literal-text
+spaces preserved. Invalid option YAML is left unchanged.
+It supports executable fences such as `{python}` or `{r}`. It does not render
+the document or run the cells. Quarto prose formatting is outside this feature.
+
+Formatting returns one document edit so it can be undone as one operation.
+Unsupported languages, unclosed fences and ambiguous container indentation are
+left alone. Invalid snippets are preserved and do not prevent later valid
+snippets from being formatted. This is formatting only: Fix on save does not
+remove imports from embedded examples, which may intentionally be incomplete.
+
+For missing tools or formatting errors, open **View > Output > Python Project
+Creator**. There is no repeated popup for each block. Limits are 200,000
+characters, 64 mapped fences, four seconds per external tool invocation and
+12 seconds for the document. Cold R/Julia startup may exceed that limit; warm
+up the formatter manually and retry. Cancellation or an edit made while
+formatting is running discards the pending result. No helper files are written
+into the project.
+
+To disable this feature, set `pythonProjectCreator.embeddedFormatting.enabled`
+to `false`. To continue formatting Markdown prose with Prettier alone, also
+select **Prettier** as that language's default formatter. A manually selected
+formatter in an existing project is preserved by PPC's normal update rules.
+
+
+### Formatting responsiveness
+
+PPC processes up to three independent blocks concurrently, then applies their
+results as one document edit. Unchanged successful blocks are cached in memory
+for up to 30 seconds, including their already formatted form. Editing one block
+normally reruns only that block's formatter. Missing tools and failed snippets
+are not cached. Closing VS Code clears this cache; no source is cached on disk.
+
+Project configuration changes invalidate cached results. Changes to externally
+installed formatter libraries may require expiry of the 30-second cache or a
+window reload. Set `pythonProjectCreator.embeddedFormatting.cache` to `false`
+while diagnosing such changes. A first format, a changed Julia/R/SQL block or
+a save after cache expiry can still take time because those runtimes must start.

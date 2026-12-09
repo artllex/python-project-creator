@@ -67,13 +67,23 @@ test("editor modes route languages, retain runtime selection and distinguish for
     );
     assert.equal(
       settings["[markdown]"]["editor.defaultFormatter"],
-      "esbenp.prettier-vscode",
+      "arkadiusz-pajda.python-project-creator",
     );
     assert.equal(
       settings["[jsonc]"]["editor.defaultFormatter"],
       "vscode.json-language-features",
     );
     assert.equal(settings["[toml]"]["editor.formatOnSave"], mode !== "off");
+    assert.equal(
+      settings["[markdown]"]["editor.codeActionsOnSave"]["source.fixAll.ruff"],
+      "never",
+    );
+    assert.equal(
+      settings["[quarto]"]["editor.codeActionsOnSave"][
+        "source.organizeImports"
+      ],
+      "never",
+    );
     assert.equal(settings["[sql]"], undefined);
     assert.equal(settings["[julia]"], undefined);
     assert.equal(settings["[javascript]"]["editor.formatOnSave"], false);
