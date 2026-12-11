@@ -24,7 +24,8 @@
     "onCommand:pythonProjectCreator.useProjectInterpreter",
     "workspaceContains:.python-project-creator.json",
     "onCommand:pythonProjectCreator.refreshGuides",
-    "onCommand:pythonProjectCreator.configureDatabricks"
+    "onCommand:pythonProjectCreator.configureDatabricks",
+    "onCommand:pythonProjectCreator.configureTemplate"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -61,6 +62,11 @@
       {
         "command": "pythonProjectCreator.configureDatabricks",
         "title": "Configure Databricks",
+        "category": "Python Project Creator"
+      },
+      {
+        "command": "pythonProjectCreator.configureTemplate",
+        "title": "Change Template and Libraries",
         "category": "Python Project Creator"
       }
     ],

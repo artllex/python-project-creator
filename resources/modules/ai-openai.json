@@ -1,0 +1,14 @@
+{
+  "id": "ai-openai",
+  "label": "OpenAI API",
+  "description": "Official OpenAI SDK; API key from environment, no automatic requests.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "openai"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

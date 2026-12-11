@@ -1,0 +1,14 @@
+{
+  "id": "ai-langgraph",
+  "label": "LangGraph",
+  "description": "Stateful AI workflows and agents; no agent or model call starts at creation.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "langgraph"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

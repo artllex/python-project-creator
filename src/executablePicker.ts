@@ -1,3 +1,4 @@
+import { openDialog } from "./wizardNavigation";
 import * as vscode from "vscode";
 import { homedir } from "node:os";
 import { win32, posix, join } from "node:path";
@@ -97,7 +98,7 @@ export async function chooseExecutable(
   });
   if (!selected) return undefined;
   if (selected.action !== "browse") return selected.path;
-  const files = await vscode.window.showOpenDialog({
+  const files = await openDialog({
     title,
     canSelectFiles: true,
     canSelectFolders: false,

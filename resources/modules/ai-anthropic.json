@@ -1,0 +1,14 @@
+{
+  "id": "ai-anthropic",
+  "label": "Anthropic API",
+  "description": "Anthropic SDK; API key from environment, no automatic requests.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "anthropic"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

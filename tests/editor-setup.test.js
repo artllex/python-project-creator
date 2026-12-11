@@ -464,7 +464,7 @@ test("one Project setup checklist maps action/editor choices and supports empty 
   const previous = mockVscode.window.showQuickPick;
   try {
     mockVscode.window.showQuickPick = async (items, settings) => {
-      assert.match(settings.title, /Step 6: Project setup/);
+      assert.match(settings.title, /Step 8: Project setup/);
       assert.equal(settings.canPickMany, true);
       assert.ok(
         !items.some((item) =>

@@ -24,10 +24,20 @@ The canonical PM milestones retain their identifiers and revision history.
   updates, configuration-based detection, shared catalogs, generator/backend
   boundaries, shared test setup and measured Conda metadata lookups.
 
+## Presets and application groups — 9 December 2026
+
+Step 2 chooses a template/preset. Step 3 preselects its libraries in the complete
+application-group catalog, including Polars. ML and AutoML are separate presets;
+Marketing and Econometrics are also available. Short examples stay optional and
+are off by default in Project setup (now Step 7). Existing-project changes remain
+additive. See [implementation and verification](GROUPED_LIBRARIES_AND_PRESETS.md).
+MS-17 records the future first-step language choice: Python, R, Julia.
+
 ## MS-03 — AI templates, planned
 
 - Deep Learning extends Data Science with torch, torchvision, tensorboard,
-  training/evaluation/model examples and models/checkpoints. Offer CPU/CUDA
+  models/checkpoints and a short optional example (off by default). Offer CPU/CUDA
+
   deliberately; do not install device drivers automatically.
 - Generative AI extends Deep Learning with transformers, diffusers, accelerate,
   safetensors, datasets and huggingface-hub for local text/image/multimodal work.
@@ -110,7 +120,7 @@ Databricks implementation report; authenticated workspace execution remains pend
 This starter is a bounded part of the MS-10/MS-13 ideas, not completion of cloud support.
 
 
-## MS-12 � Optional editor setup, implementation under verification
+## MS-12 — Optional editor setup, implementation under verification
 
 The new-project wizard records save behaviour (off/format/format+Ruff fixes),
 optional document/config and web formatters, tasks, Python debugging, basic type
@@ -120,10 +130,17 @@ Task and launch updates require unchanged recorded generated content; conflicts
 abort the staged configuration update. Missing extension installation reports
 partial failures without losing the created project.
 
-## MS-15 � Language-aware formatting of embedded code, planned
+## MS-15 — Language-aware formatting of embedded code, planned
 
 Route Markdown/Quarto code blocks through their language formatter without
 executing code. Preserve fences, Quarto options and incomplete/unknown snippets;
 avoid competing save handlers, loops and overwriting concurrent edits. Include
 compatibility checks, dependencies, beginner guides and real save tests.
 This is separate from document formatting in MS-12.
+
+## AI and custom packages — implementation
+
+MS-03 is now active: AI presets/libraries, reorganised capabilities and additional
+requirements entry/import are implemented. Details and qualified test coverage:
+[AI libraries and import](AI_LIBRARIES_AND_IMPORT.md). GPU and every possible
+framework combination are not implied by generation tests. MS-17 stays separate.

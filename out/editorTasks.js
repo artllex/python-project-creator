@@ -56,7 +56,12 @@ function editorTasks(target, options) {
             type: "process",
             command,
             args,
-            options: { cwd: "${workspaceFolder}" },
+            options: {
+                cwd: "${workspaceFolder}",
+                ...(options.template.ai?.kerasBackend
+                    ? { env: { KERAS_BACKEND: options.template.ai.kerasBackend } }
+                    : {}),
+            },
             problemMatcher: [],
             ...(check ? { group: "test" } : {}),
             ...(target.kind === "wsl"
@@ -156,6 +161,9 @@ function editorLaunch(options) {
                 cwd: "${workspaceFolder}",
                 console: "integratedTerminal",
                 justMyCode: true,
+                ...(options.template.ai?.kerasBackend
+                    ? { env: { KERAS_BACKEND: options.template.ai.kerasBackend } }
+                    : {}),
             },
         ]
         : [];

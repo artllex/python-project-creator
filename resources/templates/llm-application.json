@@ -1,0 +1,18 @@
+{
+  "id": "llm-application",
+  "extends": "minimal",
+  "label": "LLM Applications - API",
+  "description": "LLM Application environment with individually selectable libraries and optional capabilities.",
+  "recommendedPython": "3.11",
+  "runtimeDependencies": [
+    "pydantic",
+    "pydantic-settings",
+    "httpx",
+    "tenacity"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "defaultModules": [
+    "ai-langchain"
+  ]
+}

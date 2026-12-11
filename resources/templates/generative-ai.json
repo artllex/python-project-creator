@@ -1,0 +1,21 @@
+{
+  "id": "generative-ai",
+  "extends": "minimal",
+  "label": "Local Generative Models",
+  "description": "Generative AI environment with individually selectable libraries and optional capabilities.",
+  "recommendedPython": "3.11",
+  "runtimeDependencies": [
+    "torch",
+    "transformers",
+    "diffusers",
+    "accelerate",
+    "safetensors",
+    "datasets",
+    "huggingface-hub"
+  ],
+  "devDependencies": [],
+  "folders": [
+    "models"
+  ],
+  "defaultModules": []
+}

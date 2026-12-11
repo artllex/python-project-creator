@@ -1,3 +1,5 @@
+import { templateIds } from "./templateCatalog";
+import { moduleIds } from "./moduleCatalog";
 import * as vscode from "vscode";
 
 import { unique } from "./collections";
@@ -5,30 +7,10 @@ import { ModuleId, TemplateDefinition } from "./models";
 
 const TEMPLATE_SOURCE_FILES = [
   "base.json",
-  "minimal.json",
-  "data-science.json",
-  "machine-learning.json",
-  "bayesian-marketing.json",
-  "package.json",
+  ...templateIds.map((id) => `${id}.json`),
 ];
-
-const SELECTABLE_TEMPLATE_IDS = [
-  "minimal",
-  "data-science",
-  "machine-learning",
-  "bayesian-marketing",
-  "package",
-];
-
-const KNOWN_MODULE_IDS = new Set<ModuleId>([
-  "ruff",
-  "pytest",
-  "mypy",
-  "pre-commit",
-  "jupyter",
-  "quarto",
-  "sqlalchemy",
-]);
+const LOADED_TEMPLATE_IDS = templateIds;
+const KNOWN_MODULE_IDS = new Set<ModuleId>(moduleIds);
 
 interface TemplateSource
   extends Omit<
@@ -63,7 +45,7 @@ export async function loadTemplates(
     sources.set(source.id, source);
   }
 
-  return SELECTABLE_TEMPLATE_IDS.map((templateId) =>
+  return LOADED_TEMPLATE_IDS.map((templateId) =>
     resolveTemplate(templateId, sources, new Set()),
   );
 }

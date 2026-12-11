@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.refreshGuidesCommand = refreshGuidesCommand;
+const templateSelection_1 = require("./templateSelection");
 const platform_1 = require("./platform");
 const vscode = __importStar(require("vscode"));
 const commandUi_1 = require("./commandUi");
@@ -74,7 +75,12 @@ async function refreshGuidesCommand(context, output) {
             pythonExecutable: manifest.pythonExecutable,
             pythonProvider: manifest.pythonProvider,
             projectManager: manifest.projectManager,
-            template,
+            template: {
+                ...(0, templateSelection_1.selectTemplateLibraries)(template, manifest.templateLibraries),
+                additionalRequirements: manifest.additionalRequirements,
+                ai: manifest.ai,
+                presetVariantId: manifest.presetVariantId,
+            },
             profile: manifest.profile,
             modules: (0, moduleGraph_1.resolveModuleDependencies)(manifest.modules, modules),
             actions: {

@@ -1,3 +1,4 @@
+import { readPresetPreferences } from "./presetPreferences";
 import * as vscode from "vscode";
 
 import { showCommandError } from "./commandUi";
@@ -12,6 +13,7 @@ import { loadTemplates } from "./templateRepository";
 export async function addModuleCommand(
   context: vscode.ExtensionContext,
   output: vscode.OutputChannel,
+  configureTemplate = false,
 ): Promise<void> {
   try {
     if (!vscode.workspace.isTrusted)
@@ -20,7 +22,17 @@ export async function addModuleCommand(
       loadTemplates(context.extensionUri),
       loadModules(context.extensionUri),
     ]);
-    const request = await runModuleAdditionWizard(templates, modules);
+    const request = await runModuleAdditionWizard(
+      templates,
+      modules,
+      configureTemplate,
+      readPresetPreferences(
+        context,
+        vscode.workspace
+          .getConfiguration("pythonProjectCreator")
+          .get("rememberLastSelection", true),
+      ),
+    );
     if (!request) {
       return;
     }
@@ -33,7 +45,7 @@ export async function addModuleCommand(
     await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
-        title: `Adding modules to ${request.manifest.projectName}`,
+        title: `${configureTemplate ? "Updating template in" : "Adding modules to"} ${request.manifest.projectName}`,
         cancellable: true,
       },
       async (progress, token) => {
@@ -72,8 +84,10 @@ export async function addModuleCommand(
     );
 
     await vscode.window.showInformationMessage(
-      `Added modules to ${request.manifest.projectName}: ` +
-        `${request.addedModuleIds.join(", ")}.`,
+      configureTemplate
+        ? `Template updated: ${request.options.template.label}. Existing dependencies and user files were preserved.`
+        : `Added modules to ${request.manifest.projectName}: ` +
+            `${request.addedModuleIds.join(", ")}.`,
     );
   } catch (error: unknown) {
     await showCommandError(output, "Could not add project modules", error);

@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.condaCandidates = condaCandidates;
 exports.chooseExecutable = chooseExecutable;
+const wizardNavigation_1 = require("./wizardNavigation");
 const vscode = __importStar(require("vscode"));
 const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
@@ -112,7 +113,7 @@ async function chooseExecutable(target, title, known = []) {
         return undefined;
     if (selected.action !== "browse")
         return selected.path;
-    const files = await vscode.window.showOpenDialog({
+    const files = await (0, wizardNavigation_1.openDialog)({
         title,
         canSelectFiles: true,
         canSelectFolders: false,

@@ -8,7 +8,11 @@ export type GuideOptions = Pick<
   Partial<
     Pick<
       ProjectOptions,
-      "projectManager" | "pythonProvider" | "pythonExecutable"
+      | "projectManager"
+      | "pythonProvider"
+      | "pythonExecutable"
+      | "template"
+      | "modules"
     >
   >;
 export function pythonGuideValues(

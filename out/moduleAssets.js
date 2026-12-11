@@ -90,6 +90,24 @@ async function writeModuleAssets(root, options, io) {
         files[".github/workflows/ci.yml"] =
             `# ppc:ci sha256=${digest(body)}\n` + body;
     }
+    const variables = {
+        "ai-openai": ["OPENAI_API_KEY"],
+        "ai-gemini": ["GEMINI_API_KEY"],
+        "ai-anthropic": ["ANTHROPIC_API_KEY"],
+        "ai-azure-openai": [
+            "AZURE_OPENAI_API_KEY",
+            "AZURE_OPENAI_ENDPOINT",
+            "OPENAI_API_VERSION",
+        ],
+    };
+    const envLines = [
+        ...new Set(options.modules.flatMap((module) => variables[module.id] ?? [])),
+    ].map((key) => `${key}=`);
+    if (options.template.ai?.kerasBackend)
+        envLines.push(`KERAS_BACKEND=${options.template.ai.kerasBackend}`);
+    if (envLines.length)
+        files[".env.example"] =
+            (files[".env.example"] ?? "") + "\n" + envLines.join("\n") + "\n";
     for (const [name, body] of Object.entries(files)) {
         const uri = vscode.Uri.joinPath(root, name), exists = await io.uriExists(uri);
         if (exists) {

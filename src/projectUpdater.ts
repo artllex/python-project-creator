@@ -1,3 +1,6 @@
+import { selectedTemplateRequirements } from "./projectDependencies";
+import { integrationRequirements } from "./integrationRequirements";
+import { writeTemplateExample } from "./templateExample";
 import { planEditorFiles } from "./editorTasks";
 import { writeModuleAssets } from "./moduleAssets";
 import {
@@ -28,6 +31,7 @@ import {
 } from "./render";
 import {
   insertBeforeBuildSystem,
+  ensureHatchDirectReferences,
   mergeTomlStringArrayInSection,
   hasTomlSection,
   dependencyName,
@@ -69,6 +73,8 @@ export async function updateGeneratedProject(
     options,
     addedModuleIds,
     io,
+    options.templateUpdate === true ||
+      previousManifest.templateId !== options.template.id,
   );
   if (options.projectManager === "conda") {
     condaRequirements(pyproject.content);
@@ -89,6 +95,29 @@ export async function updateGeneratedProject(
   if (previousPin !== previousManifest.pythonResolved)
     await io.writeText(pinUri, previousManifest.pythonResolved + "\n");
   await writeModuleAssets(target.projectUri, options, io);
+  await writeTemplateExample(target.projectUri, options, io);
+  for (const folder of options.template.folders) {
+    const uri = vscode.Uri.joinPath(target.projectUri, ...folder.split("/"));
+    await io.createDirectory(uri);
+    const keep = vscode.Uri.joinPath(uri, ".gitkeep");
+    if (!(await io.uriExists(keep))) await io.writeText(keep, "");
+  }
+  const readmeUri = vscode.Uri.joinPath(target.projectUri, "README.md");
+  if (await io.uriExists(readmeUri)) {
+    const readme = await io.readText(readmeUri);
+    const line = `- Template: ${previousManifest.templateLabel}`;
+    await io.writeText(
+      readmeUri,
+      readme
+        .split("\n")
+        .map((text) =>
+          text.trimEnd() === line
+            ? `- Template: ${options.template.label}${text.endsWith("\r") ? "\r" : ""}`
+            : text,
+        )
+        .join("\n"),
+    );
+  }
   await updateManifest(target.projectUri, previousManifest, options, io);
   await updateProjectDocumentation(
     target.projectUri,
@@ -106,14 +135,22 @@ async function planPyproject(
   options: ProjectOptions,
   addedModuleIds: ModuleId[],
   io: WorkspaceAccess,
+  includeTemplate = false,
 ): Promise<{ uri: vscode.Uri; content: string }> {
   const uri = vscode.Uri.joinPath(rootUri, "pyproject.toml");
   let content = await io.readText(uri);
   const added = options.modules.filter((module) =>
     addedModuleIds.includes(module.id),
   );
-  const runtime = added.flatMap((module) => module.runtimeDependencies);
-  const dev = added.flatMap((module) => module.devDependencies);
+  const runtime = [
+    ...(includeTemplate ? selectedTemplateRequirements(options.template) : []),
+    ...integrationRequirements(options.modules.map((module) => module.id)),
+    ...added.flatMap((module) => module.runtimeDependencies),
+  ];
+  const dev = [
+    ...(includeTemplate ? options.template.devDependencies : []),
+    ...added.flatMap((module) => module.devDependencies),
+  ];
   const sparkPackages = new Set(
     [
       ...readTomlStringArray(content, "project", "dependencies"),
@@ -147,6 +184,8 @@ async function planPyproject(
     "dev",
     dev,
   );
+
+  content = ensureHatchDirectReferences(content);
 
   for (const moduleId of addedModuleIds) {
     const sections = moduleConfigSectionNames(moduleId);
@@ -313,6 +352,16 @@ async function updateManifest(
 ): Promise<void> {
   const updated: ProjectManifest = {
     ...previousManifest,
+    additionalRequirements:
+      options.template.additionalRequirements ??
+      previousManifest.additionalRequirements,
+    ai: options.template.ai ?? previousManifest.ai,
+    templateId: options.template.id,
+    templateLabel: options.template.label,
+    templateLibraries: options.template.selectedLibraryIds,
+    presetVariantId: options.template.presetVariantId,
+    templateExample:
+      options.actions.generateExample ?? previousManifest.templateExample,
     editor: options.editor ?? previousManifest.editor,
     projectManager:
       options.projectManager ?? previousManifest.projectManager ?? "poetry",

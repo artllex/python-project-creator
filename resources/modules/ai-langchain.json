@@ -1,0 +1,14 @@
+{
+  "id": "ai-langchain",
+  "label": "LangChain",
+  "description": "Build LLM applications; provider adapters are selected from chosen AI capabilities.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "langchain"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

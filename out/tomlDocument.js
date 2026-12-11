@@ -9,6 +9,7 @@ exports.readTomlStringArray = readTomlStringArray;
 exports.dependencyName = dependencyName;
 exports.mergeTomlStringArrayInSection = mergeTomlStringArrayInSection;
 exports.insertBeforeBuildSystem = insertBeforeBuildSystem;
+exports.ensureHatchDirectReferences = ensureHatchDirectReferences;
 const { parse: parseToml } = require("smol-toml");
 const punct = new Set(["[", "]", "{", "}", "=", ","]);
 function tokenize(content) {
@@ -380,5 +381,31 @@ function insertBeforeBuildSystem(content, block) {
         content.slice(index);
     parseToml(updated);
     return updated;
+}
+// Hatchling requires explicit opt-in for the official PyTorch wheel references.
+function ensureHatchDirectReferences(content) {
+    const parsed = parseToml(content);
+    if (parsed["build-system"]?.["build-backend"] !== "hatchling.build" ||
+        !readTomlStringArray(content, "project", "dependencies").some((req) => req.includes(" @ ")))
+        return content;
+    const flag = parsed.tool?.hatch?.metadata?.["allow-direct-references"];
+    if (flag === true)
+        return content;
+    if (flag !== undefined)
+        throw new Error("Official wheel requirements need tool.hatch.metadata.allow-direct-references=true. The existing user setting was preserved; no files were changed.");
+    const table = section(content, "tool.hatch.metadata");
+    if (table) {
+        const nl = content.includes("\r\n") ? "\r\n" : "\n";
+        const updated = content.slice(0, table.end) +
+            nl +
+            "allow-direct-references = true" +
+            nl +
+            content.slice(table.end);
+        parseToml(updated);
+        return updated;
+    }
+    if (hasTomlSection(content, "tool.hatch.metadata"))
+        throw new Error("Set allow-direct-references=true in the existing inline/dotted tool.hatch.metadata table before adding official wheel requirements.");
+    return insertBeforeBuildSystem(content, "[tool.hatch.metadata]\nallow-direct-references = true");
 }
 //# sourceMappingURL=tomlDocument.js.map

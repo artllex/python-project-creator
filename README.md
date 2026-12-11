@@ -11,11 +11,15 @@ and an explanation of what its files are for.
 
 ## Choose your starting point
 
-- Minimal — a small project you can grow as needed.
-- Data Science — data analysis, statistics and charts.
-- Machine Learning — training and comparing models.
-- Bayesian Marketing — marketing analytics and Bayesian modelling.
-- Package — your own reusable Python library.
+| Group | Starting presets |
+|---|---|
+| Custom selection | Custom |
+| Data analysis | Data Analysis; Statistics & Econometrics; Bayesian |
+| Modelling | Machine Learning; AutoML; Deep Learning |
+| Generative AI | Local Generative Models; LLM Applications - API |
+
+Descriptions show the use case, starting libraries and capability recommendations.
+Choose a deep-learning variant in Step 2 and customise its libraries in Step 3; build/publish tools are capabilities.
 
 Each starting point can be extended with additional capabilities and tools.
 
@@ -25,7 +29,8 @@ Each starting point can be extended with additional capabilities and tools.
 2. Select Python Project Creator: New Project.
 3. Follow the wizard and confirm the suggested project name.
 
-Choose a location and template, then a Python manager. Select uv, Poetry, PDM,
+Choose a location and a template/preset, customise libraries by application,
+then choose a Python manager. Select uv, Poetry, PDM,
 Hatch, Conda or an existing interpreter. Managed Python asks for a version;
 an existing interpreter supplies its own. Then choose the project manager.
 Conda handles both roles. You can also initialise Git, install packages
@@ -35,7 +40,7 @@ Missing tools are installed only with your approval.
 
 ## Start small, add more later
 
-Start with Minimal. When you need more, run
+Start with Custom. When you need more, run
 Python Project Creator: Add Modules to Current Project.
 
 Add any of these to the project you already have:
@@ -84,3 +89,21 @@ formatting, tasks, Python debugging and basic Pylance analysis. Install missing
 recommended extensions or keep recommendations only. Each feature is optional;
 settings are project-local. See the generated VS Code guide for first-use steps.
 Language-aware code-fence formatting is tracked separately in MS-15.
+
+### Templates, presets and application groups
+
+Step 2 selects a template/preset: Minimal, Data Science, Machine Learning, AutoML,
+Marketing, Econometrics or Package. Step 3 preselects its libraries and lets you
+customise the complete package catalog by application. Groups include numerical
+computing, data wrangling (pandas/Polars), data access, statistics/econometrics,
+Bayesian modelling, marketing, ML, AutoML, optimisation, interpretation and charts.
+Libraries appear once, and groups can be combined. ML does not preselect PyCaret.
+Step 7 can generate one short optional example (off by default).
+For an existing project use **Python Project Creator: Change Template and Libraries**.
+Updates remain additive: unchecking does not uninstall existing dependencies.
+
+AI presets, capability organisation and importing additional package lists are described in [AI libraries and import](docs/AI_LIBRARIES_AND_IMPORT.md).
+
+Select a Step 2 preset; variants are selected in the intermediate Step 2.1. Data Analysis and Statistics & Econometrics are direct choices; ML models support multiple selection. Last accepted variants are remembered separately for each preset across VS Code restarts. Step 3 remains editable.
+
+Capabilities are selected in Step 4, before Python/project managers.

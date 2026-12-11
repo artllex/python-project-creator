@@ -1,0 +1,16 @@
+{
+  "id": "deep-learning",
+  "extends": "minimal",
+  "label": "Deep Learning",
+  "description": "Neural-network project; select the framework in Step 3.",
+  "recommendedPython": "3.11",
+  "runtimeDependencies": [
+    "numpy",
+    "tensorboard"
+  ],
+  "devDependencies": [],
+  "folders": [
+    "models"
+  ],
+  "defaultModules": []
+}

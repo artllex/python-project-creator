@@ -13,7 +13,11 @@ if (!(Test-Path -LiteralPath $codeExecutable)) { throw 'Installed Code.exe could
 $extensionRoot = if($env:PPC_PACKAGE_ROOT){$env:PPC_PACKAGE_ROOT}else{$repoRoot}
 $testArgs = @('--new-window','--skip-welcome','--skip-release-notes','--disable-extensions',('--user-data-dir="'+(Join-Path $testRoot 'vscode-user-data')+'"'),('--extensionDevelopmentPath="'+$extensionRoot+'"'),('--extensionTestsPath="'+(Join-Path $repoRoot 'tests\extensionHost.js')+'"'))
 $hostProcess = Start-Process -FilePath $codeExecutable -ArgumentList $testArgs -WindowStyle Hidden -PassThru
-if (!$hostProcess.WaitForExit(60000)) { throw 'Extension host test did not finish within 60 seconds.' }
+$deadline=[DateTime]::UtcNow.AddSeconds(60)
+while(!(Test-Path -LiteralPath $resultPath)) {
+ if([DateTime]::UtcNow -gt $deadline){throw 'Extension host test did not finish within 60 seconds.'}
+ Start-Sleep -Milliseconds 150
+}
 if (!(Test-Path -LiteralPath $resultPath)) { throw 'Extension host did not produce its result.' }
 $result = Get-Content -Raw -LiteralPath $resultPath | ConvertFrom-Json
 $result | ConvertTo-Json -Depth 5

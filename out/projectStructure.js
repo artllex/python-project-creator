@@ -41,6 +41,10 @@ const vscode = __importStar(require("vscode"));
 const filePlan_1 = require("./filePlan");
 const entries = [
     {
+        path: "examples",
+        purpose: "Kr�tkie, opcjonalne przyk�ady szablon�w. Uruchamiaj je �wiadomie; nie s� pe�n� aplikacj�.",
+    },
+    {
         path: "databricks.yml",
         purpose: "Konfiguracja projektu Databricks: nazwa bundle, cel dev i reguły synchronizacji.",
     },

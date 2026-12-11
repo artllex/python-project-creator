@@ -1,0 +1,14 @@
+{
+  "id": "excel-xlsxwriter",
+  "label": "Excel: XlsxWriter",
+  "description": "Create Excel .xlsx workbooks with formatting and charts.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "XlsxWriter"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

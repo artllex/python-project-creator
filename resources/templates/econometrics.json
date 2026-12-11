@@ -1,0 +1,21 @@
+{
+  "id": "econometrics",
+  "extends": "minimal",
+  "label": "Statistics & Econometrics",
+  "description": "Statistical and econometric analysis, regression and time series.",
+  "recommendedPython": "3.11",
+  "runtimeDependencies": [
+    "numpy",
+    "pandas",
+    "scipy",
+    "statsmodels",
+    "matplotlib"
+  ],
+  "devDependencies": [],
+  "folders": [
+    "data/raw",
+    "data/interim",
+    "data/processed"
+  ],
+  "defaultModules": []
+}

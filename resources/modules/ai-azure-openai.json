@@ -1,0 +1,14 @@
+{
+  "id": "ai-azure-openai",
+  "label": "Azure OpenAI API",
+  "description": "Azure OpenAI via the OpenAI SDK; endpoint and credentials are configured separately.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "openai"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

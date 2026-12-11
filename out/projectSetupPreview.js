@@ -35,14 +35,18 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.pickProjectSetup = pickProjectSetup;
 exports.previewProjectSetup = previewProjectSetup;
+const wizardNavigation_1 = require("./wizardNavigation");
 const editorTaskCatalog_1 = require("./editorTaskCatalog");
 const vscode = __importStar(require("vscode"));
 // Shared picker: the preview wrapper and the real wizard use the same selection lifecycle.
 async function pickProjectSetup(inspect, preview = false) {
+    return (0, wizardNavigation_1.customStep)("project-setup", (previous) => pickProjectSetupBody(inspect, preview, previous));
+}
+async function pickProjectSetupBody(inspect, preview = false, initial) {
     const picker = vscode.window.createQuickPick();
-    picker.title = "Project setup — expandable preview (selection fix)";
+    picker.title = "Python Project Creator — Step 8: Project setup";
     picker.placeholder =
-        "Use the arrow button on On save to expand its options. Preview only.";
+        "Select project actions and editor features. Use arrows to expand groups.";
     picker.canSelectMany = true;
     picker.ignoreFocusOut = true;
     picker.matchOnDescription = true;
@@ -55,8 +59,14 @@ async function pickProjectSetup(inspect, preview = false) {
         "fix",
         ...editorTaskCatalog_1.editorTaskCatalog.map((task) => `task:${task.id}`),
         "debug",
+        "template-example",
     ];
-    const selected = new Set(ids);
+    const selected = new Set(initial ?? ids.filter((id) => id !== "template-example"));
+    let back = false;
+    picker.buttons = [
+        ...((0, wizardNavigation_1.canGoBack)() ? [vscode.QuickInputButtons.Back] : []),
+        ...(0, wizardNavigation_1.bulkButtons)(),
+    ];
     let expanded = false;
     let tasksExpanded = false;
     const taskMembers = editorTaskCatalog_1.editorTaskCatalog.map((task) => `task:${task.id}`);
@@ -80,6 +90,7 @@ async function pickProjectSetup(inspect, preview = false) {
             row("packages", "Install packages now", "Install the project dependencies using the chosen manager."),
             row("open", "Open project in a new VS Code window", "Open the generated project after setup completes."),
             row("extensions", "Install missing extensions", "Install missing recommendations for chosen features; unchecked writes recommendations only."),
+            row("template-example", "Generate a short template example", "Create one small Python file for the selected libraries. Unchecked by default; never runs code or downloads data."),
             separator("save-section", "On save"),
             Object.assign(row("save", "On save"), {
                 description: "Format / Fix",
@@ -139,6 +150,47 @@ async function pickProjectSetup(inspect, preview = false) {
     let result;
     await new Promise((resolve) => {
         const subscriptions = [
+            picker.onDidTriggerButton((button) => {
+                if (button === vscode.QuickInputButtons?.Back) {
+                    back = true;
+                    picker.hide();
+                    return;
+                }
+                const action = (0, wizardNavigation_1.bulkAction)(button);
+                if (action === undefined)
+                    return;
+                const before = new Set(selected);
+                const filter = picker.value.toLowerCase();
+                if (!filter) {
+                    for (const id of ids)
+                        action ? selected.add(id) : selected.delete(id);
+                }
+                else
+                    for (const item of visible) {
+                        if (item.kind === vscode.QuickPickItemKind.Separator ||
+                            ![item.label, item.detail]
+                                .join(" ")
+                                .toLowerCase()
+                                .includes(filter))
+                            continue;
+                        const members = item.id === "save"
+                            ? ["format", "fix"]
+                            : item.id === "tasks"
+                                ? taskMembers
+                                : [item.id];
+                        for (const id of members)
+                            action ? selected.add(id) : selected.delete(id);
+                    }
+                const aggregate = "task:install-dependencies", prerequisites = ["task:sync", "task:install-project"];
+                if (selected.has(aggregate)) {
+                    if (before.has(aggregate) &&
+                        prerequisites.some((id) => before.has(id) && !selected.has(id)))
+                        selected.delete(aggregate);
+                    else
+                        prerequisites.forEach((id) => selected.add(id));
+                }
+                paint();
+            }),
             picker.onDidChangeSelection((items) => {
                 if (painting)
                     return;
@@ -215,6 +267,8 @@ async function pickProjectSetup(inspect, preview = false) {
             paint();
         });
     });
+    if (back)
+        (0, wizardNavigation_1.goBack)(new Set(selected));
     return result;
 }
 async function previewProjectSetup(inspect) {

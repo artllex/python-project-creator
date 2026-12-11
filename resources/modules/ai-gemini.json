@@ -1,0 +1,14 @@
+{
+  "id": "ai-gemini",
+  "label": "Google Gemini API",
+  "description": "Google Gen AI SDK; API key from environment, no automatic requests.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "google-genai"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

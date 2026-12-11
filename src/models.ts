@@ -19,6 +19,11 @@ export interface ProjectModuleDefinition {
 }
 
 export interface TemplateDefinition {
+  presetVariantId?: string;
+  additionalRequirements?: string[];
+  defaultCapabilityIds?: ModuleId[];
+  ai?: AIOptions;
+  selectedLibraryIds?: string[];
   id: string;
   label: string;
   description: string;
@@ -33,6 +38,7 @@ export interface TemplateDefinition {
 }
 
 export interface ProjectActions {
+  generateExample?: boolean;
   initializeGit: boolean;
   installPackages: boolean;
   openInVscode: boolean;
@@ -62,6 +68,7 @@ export interface EditorOptions {
 }
 
 export interface ProjectOptions {
+  templateUpdate?: boolean;
   editor?: EditorOptions;
   databricks?: DatabricksOptions;
   projectManager?: ProjectManager;
@@ -145,7 +152,20 @@ export interface LastSelections {
   openInVscode?: boolean;
 }
 
+export interface AIOptions {
+  kerasBackend?: "tensorflow" | "torch" | "jax";
+  torchIndex?: string;
+  tensorflowGpu?: boolean;
+  wheelRequirements?: string[];
+  wheelTarget?: string;
+}
+
 export interface ProjectManifest {
+  presetVariantId?: string;
+  additionalRequirements?: string[];
+  ai?: AIOptions;
+  templateLibraries?: string[];
+  templateExample?: boolean;
   editor?: EditorOptions;
   projectManager?: ProjectManager;
   pythonProvider?: PythonProvider;

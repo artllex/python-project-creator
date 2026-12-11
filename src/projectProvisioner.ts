@@ -1,3 +1,4 @@
+import { prepareAiRuntime } from "./aiRuntime";
 import { ensureSparkRuntime } from "./javaRuntime";
 import * as vscode from "vscode";
 import { readText, writeText } from "./workspaceFs";
@@ -97,6 +98,7 @@ export async function provisionProject(
     output,
     token,
   );
+  await prepareAiRuntime(options, request.target, runtime, output, token);
   let quarto =
     policy.configureQuarto && manager !== "conda"
       ? await ensureQuartoAvailable(request.target, runtime, output, token)

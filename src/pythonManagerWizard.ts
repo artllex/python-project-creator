@@ -1,5 +1,5 @@
+import { quickPick } from "./wizardNavigation";
 import { chooseExecutable } from "./executablePicker";
-import * as vscode from "vscode";
 import { PythonProvider, ProjectTarget } from "./models";
 import { managers, managerLabel } from "./tooling";
 
@@ -24,8 +24,8 @@ export async function choosePythonProvider(
             : "Download and manage Python versions",
     })),
   ];
-  const selected = await vscode.window.showQuickPick(items, {
-    title: "Python Project Creator — Step 3: Python manager",
+  const selected = await quickPick(items, {
+    title: "Python Project Creator — Step 5: Python manager",
     placeHolder: "Who installs or supplies the Python interpreter?",
     ignoreFocusOut: true,
   });

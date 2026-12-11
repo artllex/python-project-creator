@@ -1,7 +1,7 @@
 {
   "id": "minimal",
   "extends": "base",
-  "label": "Minimal",
+  "label": "Custom",
   "description": "Small general-purpose Python project with no runtime dependencies.",
   "recommendedPython": "3.11",
   "runtimeDependencies": [],

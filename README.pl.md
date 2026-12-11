@@ -11,11 +11,16 @@ oraz opis, do czego służą poszczególne pliki.
 
 ## Wybierz punkt startowy
 
-- Projekt minimalny — prosty projekt, który rozbudujesz według potrzeb.
-- Analiza danych — statystyka, przetwarzanie danych i wykresy.
-- Uczenie maszynowe — trenowanie i porównywanie modeli.
-- Marketing bayesowski — analizy marketingowe i modelowanie bayesowskie.
-- Biblioteka — własny pakiet Python do ponownego wykorzystania.
+| Grupa | Presety w kreatorze |
+|---|---|
+| Własny wybór | Custom |
+| Analiza danych | Data Analysis; Statistics & Econometrics; Bayesian |
+| Modelowanie | Machine Learning; AutoML; Deep Learning |
+| Generatywne AI | Local Generative Models; LLM Applications - API |
+
+Opisy przedstawiają zastosowanie, biblioteki startowe i proponowane capabilities.
+Wariant deep learning wybierzesz w Step 2, a biblioteki zmienisz w Step 3. Tworzenie i publikowanie bibliotek
+pozostaje w capabilities. Wszystkie wybory można zmienić w kolejnych etapach.
 
 Każdy punkt startowy można uzupełnić o dodatkowe funkcje i narzędzia.
 
@@ -83,9 +88,27 @@ Sam interfejs kreatora jest obecnie angielski.
 
 ## Opcjonalna konfiguracja edytora
 
-Kreator pozwala wybra� formatowanie przy zapisie, formatowanie dokument�w
-i konfiguracji oraz j�zyk�w webowych, zadania, debugowanie Pythona i podstawow�
-analiz� Pylance. Mo�na zainstalowa� brakuj�ce rozszerzenia albo zapisa� same
-rekomendacje. Opcje s� dobrowolne; ustawienia dotycz� projektu. Instrukcja krok
-po kroku znajduje si� w generowanym przewodniku VS Code. Formatowanie kodu
-osadzonego wed�ug j�zyka pozostaje osobnym MS-15.
+Kreator pozwala wybrać formatowanie przy zapisie, formatowanie dokumentów
+i konfiguracji oraz języków webowych, zadania, debugowanie Pythona i podstawową
+analizę Pylance. Można zainstalować brakujące rozszerzenia albo zapisać same
+rekomendacje. Opcje są dobrowolne; ustawienia dotyczą projektu. Instrukcja krok
+po kroku znajduje się w generowanym przewodniku VS Code. Formatowanie kodu
+osadzonego według języka pozostaje osobnym MS-15.
+### Presety i biblioteki według zastosowania
+
+Step 2 wybiera template/preset: Minimal, Data Science, Machine Learning, AutoML,
+Marketing, Econometrics lub Package. Step 3 zaznacza jego biblioteki i pozwala
+zmienić wybór w pełnym katalogu pogrupowanym według zastosowania. Grupy obejmują
+obliczenia numeryczne, przygotowanie danych (pandas/Polars), dostęp do danych,
+statystykę i ekonometrię, modelowanie bayesowskie, marketing, ML, AutoML,
+optymalizację, interpretację oraz wizualizację. Każda biblioteka występuje raz;
+Grupy można łączyć. ML nie zaznacza PyCaret, a AutoML go zaznacza.
+Step 7 pozwala włączyć jeden krótki przykład; domyślnie jest wyłączony.
+Istniejący projekt rozszerzysz poleceniem **Python Project Creator: Change Template
+and Libraries**. Zmiany są addytywne: odznaczenie nie odinstalowuje zależności.
+
+Presety AI, podzial capabilities i import list bibliotek opisano w [AI libraries and import](docs/AI_LIBRARIES_AND_IMPORT.md).
+
+Wybierz preset w Step 2, a wariant w pośrednim Step 2.1. Data Analysis i Statistics & Econometrics są bezpośrednimi wyborami; modele ML mają wybór wielokrotny. Ostatnie zatwierdzone warianty są pamiętane osobno dla każdego presetu także po ponownym uruchomieniu VSC. Step 3 nadal pozwala zmieniać biblioteki.
+
+Capabilities wybierzesz w Step 4, przed menedżerami Pythona i projektu.

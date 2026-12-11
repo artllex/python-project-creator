@@ -8,6 +8,7 @@ test("expandable preview preserves hidden selections and leaves project creation
     items: [],
     selectedItems: [],
     onDidChangeSelection: listen("select"),
+    onDidTriggerButton: listen("toolbar"),
     onDidTriggerItemButton: listen("button"),
     onDidAccept: listen("accept"),
     onDidHide: listen("hide"),
@@ -44,8 +45,12 @@ test("expandable preview preserves hidden selections and leaves project creation
   assert.ok(!picker.items.some((i) => i.id === "format"));
   assert.ok(
     picker.items
-      .filter((item) => item.kind !== -1)
+      .filter((item) => item.kind !== -1 && item.id !== "template-example")
       .every((item) => item.picked === true),
+  );
+  assert.equal(
+    picker.items.find((i) => i.id === "template-example").picked,
+    false,
   );
   const button = () => {
     events.button({ item: picker.items.find((i) => i.id === "save") });

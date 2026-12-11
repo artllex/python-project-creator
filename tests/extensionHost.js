@@ -131,7 +131,10 @@ exports.run = async function () {
         true,
         `Picker locked after unchecking ${id}`,
       );
-      assert.ok(!previewPicker.selectedItems.some((item) => item.id === id));
+      assert.ok(
+        !previewPicker.selectedItems.some((item) => item.id === id),
+        `Selection retained after removing ${id}: ${previewPicker.selectedItems.map((item) => item.id).join(",")}`,
+      );
     }
     togglePreview("tasks");
     await waitPreview();

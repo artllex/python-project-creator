@@ -23,6 +23,7 @@ async function chooseProjectSetup(_last) {
         .map((task) => task.id);
     return {
         actions: {
+            generateExample: selection.has("template-example"),
             initializeGit: keys.has("initializeGit"),
             installPackages: keys.has("installPackages"),
             openInVscode: keys.has("openInVscode"),

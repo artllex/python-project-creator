@@ -1,0 +1,14 @@
+{
+  "id": "plot-matplotlib",
+  "label": "Matplotlib",
+  "description": "Static charts and publication figures.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "matplotlib"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

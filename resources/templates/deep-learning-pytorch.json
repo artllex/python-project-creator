@@ -1,0 +1,18 @@
+{
+  "id": "deep-learning-pytorch",
+  "extends": "minimal",
+  "label": "Deep Learning - PyTorch",
+  "description": "Deep Learning - PyTorch environment with individually selectable libraries and optional capabilities.",
+  "recommendedPython": "3.11",
+  "runtimeDependencies": [
+    "numpy",
+    "torch",
+    "torchvision",
+    "tensorboard"
+  ],
+  "devDependencies": [],
+  "folders": [
+    "models"
+  ],
+  "defaultModules": []
+}

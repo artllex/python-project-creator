@@ -14,6 +14,135 @@ export interface ModuleMetadata {
   };
 }
 export const moduleCatalog = {
+  "excel-openpyxl": {
+    guide: {
+      title: "Excel: openpyxl",
+      summary: "Read and write Excel .xlsx workbooks.",
+    },
+    group: "Data access",
+    detection: { packages: ["openpyxl"] },
+  },
+  "excel-xlsxwriter": {
+    guide: {
+      title: "Excel: XlsxWriter",
+      summary: "Create Excel .xlsx workbooks with formatting and charts.",
+    },
+    group: "Data access",
+    detection: { packages: ["xlsxwriter"] },
+  },
+  "arrow-parquet": {
+    guide: {
+      title: "Arrow / Parquet",
+      summary: "Read and write Arrow tables and Parquet files.",
+    },
+    group: "Data access",
+    detection: { packages: ["pyarrow"] },
+  },
+  "plot-matplotlib": {
+    guide: {
+      title: "Matplotlib",
+      summary: "Static charts and publication figures.",
+    },
+    group: "Visualisation",
+    detection: { packages: ["matplotlib"] },
+  },
+  "plot-seaborn": {
+    guide: {
+      title: "Seaborn",
+      summary: "Statistical charts using Matplotlib.",
+    },
+    group: "Visualisation",
+    detection: { packages: ["seaborn"] },
+  },
+  "plot-plotly": {
+    guide: {
+      title: "Plotly",
+      summary: "Interactive charts and visualisation.",
+    },
+    group: "Visualisation",
+    detection: { packages: ["plotly"] },
+  },
+  "package-build": {
+    guide: {
+      title: "Build distributions",
+      summary: "Build Python wheels and source distributions.",
+    },
+    group: "Package distribution",
+    detection: { packages: ["build"] },
+  },
+  "package-publish": {
+    guide: {
+      title: "Check and publish distributions",
+      summary:
+        "Check distribution metadata; upload only when explicitly requested.",
+    },
+    group: "Package distribution",
+    detection: { packages: ["twine"] },
+  },
+  "ai-openai": {
+    guide: {
+      title: "OpenAI API",
+      summary:
+        "Official OpenAI SDK; API key from environment, no automatic requests.",
+    },
+    group: "AI providers",
+    detection: {},
+  },
+  "ai-gemini": {
+    guide: {
+      title: "Google Gemini API",
+      summary:
+        "Google Gen AI SDK; API key from environment, no automatic requests.",
+    },
+    group: "AI providers",
+    detection: { packages: ["google-genai"] },
+  },
+  "ai-anthropic": {
+    guide: {
+      title: "Anthropic API",
+      summary:
+        "Anthropic SDK; API key from environment, no automatic requests.",
+    },
+    group: "AI providers",
+    detection: { packages: ["anthropic"] },
+  },
+  "ai-azure-openai": {
+    guide: {
+      title: "Azure OpenAI API",
+      summary:
+        "Azure OpenAI via the OpenAI SDK; endpoint and credentials are configured separately.",
+    },
+    group: "AI providers",
+    detection: {},
+  },
+  "ai-langchain": {
+    guide: {
+      title: "LangChain",
+      summary:
+        "Build LLM applications; provider adapters are selected from chosen AI capabilities.",
+    },
+    group: "AI application frameworks",
+    detection: { packages: ["langchain"] },
+  },
+  "ai-langgraph": {
+    guide: {
+      title: "LangGraph",
+      summary:
+        "Stateful AI workflows and agents; no agent or model call starts at creation.",
+    },
+    group: "AI application frameworks",
+    detection: { packages: ["langgraph"] },
+  },
+  "ai-llamaindex": {
+    guide: {
+      title: "LlamaIndex",
+      summary:
+        "Core document and retrieval framework, with provider integrations selected separately.",
+    },
+    group: "AI application frameworks",
+    detection: { packages: ["llama-index-core"] },
+  },
+
   databricks: {
     guide: {
       title: "Databricks",
@@ -174,6 +303,10 @@ export const capabilityGroups = [
   "Cloud platforms",
   "Notebooks and reports",
   "Data access",
+  "Visualisation",
+  "Package distribution",
+  "AI providers",
+  "AI application frameworks",
   "Spark processing",
   "APIs and communication",
   "Automation",

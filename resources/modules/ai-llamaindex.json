@@ -1,0 +1,14 @@
+{
+  "id": "ai-llamaindex",
+  "label": "LlamaIndex",
+  "description": "Core document and retrieval framework, with provider integrations selected separately.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "llama-index-core"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

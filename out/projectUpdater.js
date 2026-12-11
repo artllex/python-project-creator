@@ -34,6 +34,9 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateGeneratedProject = updateGeneratedProject;
+const projectDependencies_1 = require("./projectDependencies");
+const integrationRequirements_1 = require("./integrationRequirements");
+const templateExample_1 = require("./templateExample");
 const editorTasks_1 = require("./editorTasks");
 const moduleAssets_1 = require("./moduleAssets");
 const condaEnvironment_1 = require("./condaEnvironment");
@@ -57,7 +60,8 @@ async function updateGeneratedProject(target, previousManifest, options, addedMo
         throw new Error("Python pin conflicts with the resolved interpreter. No configuration was updated.");
     const vscodeFiles = await planVscodeFiles(target, options, quarto, io);
     await (0, editorTasks_1.planEditorFiles)(target, options, io);
-    const pyproject = await planPyproject(target.projectUri, options, addedModuleIds, io);
+    const pyproject = await planPyproject(target.projectUri, options, addedModuleIds, io, options.templateUpdate === true ||
+        previousManifest.templateId !== options.template.id);
     if (options.projectManager === "conda") {
         (0, condaEnvironment_1.condaRequirements)(pyproject.content);
         const uri = vscode.Uri.joinPath(target.projectUri, "environment.yml");
@@ -75,18 +79,44 @@ async function updateGeneratedProject(target, previousManifest, options, addedMo
     if (previousPin !== previousManifest.pythonResolved)
         await io.writeText(pinUri, previousManifest.pythonResolved + "\n");
     await (0, moduleAssets_1.writeModuleAssets)(target.projectUri, options, io);
+    await (0, templateExample_1.writeTemplateExample)(target.projectUri, options, io);
+    for (const folder of options.template.folders) {
+        const uri = vscode.Uri.joinPath(target.projectUri, ...folder.split("/"));
+        await io.createDirectory(uri);
+        const keep = vscode.Uri.joinPath(uri, ".gitkeep");
+        if (!(await io.uriExists(keep)))
+            await io.writeText(keep, "");
+    }
+    const readmeUri = vscode.Uri.joinPath(target.projectUri, "README.md");
+    if (await io.uriExists(readmeUri)) {
+        const readme = await io.readText(readmeUri);
+        const line = `- Template: ${previousManifest.templateLabel}`;
+        await io.writeText(readmeUri, readme
+            .split("\n")
+            .map((text) => text.trimEnd() === line
+            ? `- Template: ${options.template.label}${text.endsWith("\r") ? "\r" : ""}`
+            : text)
+            .join("\n"));
+    }
     await updateManifest(target.projectUri, previousManifest, options, io);
     await (0, projectDocumentation_1.updateProjectDocumentation)(target.projectUri, options, gitRepositoryExists ||
         options.actions.initializeGit ||
         (0, moduleGraph_1.hasModule)(options.modules, "pre-commit"), io);
     await io.apply();
 }
-async function planPyproject(rootUri, options, addedModuleIds, io) {
+async function planPyproject(rootUri, options, addedModuleIds, io, includeTemplate = false) {
     const uri = vscode.Uri.joinPath(rootUri, "pyproject.toml");
     let content = await io.readText(uri);
     const added = options.modules.filter((module) => addedModuleIds.includes(module.id));
-    const runtime = added.flatMap((module) => module.runtimeDependencies);
-    const dev = added.flatMap((module) => module.devDependencies);
+    const runtime = [
+        ...(includeTemplate ? (0, projectDependencies_1.selectedTemplateRequirements)(options.template) : []),
+        ...(0, integrationRequirements_1.integrationRequirements)(options.modules.map((module) => module.id)),
+        ...added.flatMap((module) => module.runtimeDependencies),
+    ];
+    const dev = [
+        ...(includeTemplate ? options.template.devDependencies : []),
+        ...added.flatMap((module) => module.devDependencies),
+    ];
     const sparkPackages = new Set([
         ...(0, tomlDocument_1.readTomlStringArray)(content, "project", "dependencies"),
         ...(0, tomlDocument_1.readTomlStringArray)(content, "dependency-groups", "dev"),
@@ -104,6 +134,7 @@ async function planPyproject(rootUri, options, addedModuleIds, io) {
     }
     content = (0, tomlDocument_1.mergeTomlStringArrayInSection)(content, "project", "dependencies", runtime);
     content = (0, tomlDocument_1.mergeTomlStringArrayInSection)(content, "dependency-groups", "dev", dev);
+    content = (0, tomlDocument_1.ensureHatchDirectReferences)(content);
     for (const moduleId of addedModuleIds) {
         const sections = (0, render_1.moduleConfigSectionNames)(moduleId);
         if (sections.length === 0) {
@@ -224,6 +255,14 @@ async function planVscodeFiles(target, options, quarto, io) {
 async function updateManifest(rootUri, previousManifest, options, io) {
     const updated = {
         ...previousManifest,
+        additionalRequirements: options.template.additionalRequirements ??
+            previousManifest.additionalRequirements,
+        ai: options.template.ai ?? previousManifest.ai,
+        templateId: options.template.id,
+        templateLabel: options.template.label,
+        templateLibraries: options.template.selectedLibraryIds,
+        presetVariantId: options.template.presetVariantId,
+        templateExample: options.actions.generateExample ?? previousManifest.templateExample,
         editor: options.editor ?? previousManifest.editor,
         projectManager: options.projectManager ?? previousManifest.projectManager ?? "poetry",
         pythonProvider: options.pythonProvider ?? previousManifest.pythonProvider ?? "uv",

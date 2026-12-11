@@ -1,4 +1,5 @@
-import * as vscode from "vscode";
+import { stageTitle } from "./wizardNavigation";
+import { quickPick, inputBox } from "./wizardNavigation";
 import { DatabricksOptions } from "./models";
 import {
   defaultDatabricksOptions,
@@ -11,7 +12,7 @@ export async function chooseDatabricksOptions(
   newProject: boolean,
   existingBundle = false,
 ): Promise<DatabricksOptions | undefined> {
-  const example = await vscode.window.showQuickPick(
+  const example = await quickPick(
     [
       {
         label: newProject
@@ -31,13 +32,16 @@ export async function chooseDatabricksOptions(
           "Existing files are preserved. Authentication and compute are configured in the official Databricks extension.",
       },
     ],
-    { title: "Databricks: How will you work?", ignoreFocusOut: true },
+    {
+      title: stageTitle(10, "Databricks: How will you work?"),
+      ignoreFocusOut: true,
+    },
   );
   if (!example) return undefined;
   const defaults = defaultDatabricksOptions(projectName);
   if (existingBundle) return { ...defaults, examples: example.examples };
-  const bundleName = await vscode.window.showInputBox({
-    title: "Databricks: Bundle name",
+  const bundleName = await inputBox({
+    title: stageTitle(10, "Databricks: Bundle name"),
     prompt:
       "Used only when databricks.yml does not already exist. Existing configuration is preserved.",
     value: defaults.bundleName,
@@ -45,8 +49,8 @@ export async function chooseDatabricksOptions(
     ignoreFocusOut: true,
   });
   if (bundleName === undefined) return undefined;
-  const workspaceHost = await vscode.window.showInputBox({
-    title: "Databricks: Workspace URL (optional)",
+  const workspaceHost = await inputBox({
+    title: stageTitle(10, "Databricks: Workspace URL (optional)"),
     prompt:
       "Leave empty to choose the workspace in the official extension. Enter no tokens or credentials.",
     value: "",

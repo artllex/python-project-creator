@@ -1,3 +1,10 @@
+import {
+  customStep,
+  canGoBack,
+  goBack,
+  bulkButtons,
+  bulkAction,
+} from "./wizardNavigation";
 import { editorTaskCatalog } from "./editorTaskCatalog";
 import * as vscode from "vscode";
 
@@ -12,10 +19,23 @@ export async function pickProjectSetup(
   ) => void,
   preview = false,
 ): Promise<Set<string> | undefined> {
+  return customStep("project-setup", (previous) =>
+    pickProjectSetupBody(inspect, preview, previous),
+  );
+}
+
+async function pickProjectSetupBody(
+  inspect?: (
+    picker: vscode.QuickPick<Item>,
+    toggle: (group?: "save" | "tasks") => void,
+  ) => void,
+  preview = false,
+  initial?: Set<string>,
+): Promise<Set<string> | undefined> {
   const picker = vscode.window.createQuickPick<Item>();
-  picker.title = "Project setup — expandable preview (selection fix)";
+  picker.title = "Python Project Creator — Step 8: Project setup";
   picker.placeholder =
-    "Use the arrow button on On save to expand its options. Preview only.";
+    "Select project actions and editor features. Use arrows to expand groups.";
   picker.canSelectMany = true;
   picker.ignoreFocusOut = true;
   picker.matchOnDescription = true;
@@ -28,8 +48,16 @@ export async function pickProjectSetup(
     "fix",
     ...editorTaskCatalog.map((task) => `task:${task.id}`),
     "debug",
+    "template-example",
   ];
-  const selected = new Set(ids);
+  const selected = new Set(
+    initial ?? ids.filter((id) => id !== "template-example"),
+  );
+  let back = false;
+  picker.buttons = [
+    ...(canGoBack() ? [vscode.QuickInputButtons.Back] : []),
+    ...bulkButtons(),
+  ];
   let expanded = false;
   let tasksExpanded = false;
   const taskMembers = editorTaskCatalog.map((task) => `task:${task.id}`);
@@ -68,6 +96,11 @@ export async function pickProjectSetup(
         "extensions",
         "Install missing extensions",
         "Install missing recommendations for chosen features; unchecked writes recommendations only.",
+      ),
+      row(
+        "template-example",
+        "Generate a short template example",
+        "Create one small Python file for the selected libraries. Unchecked by default; never runs code or downloads data.",
       ),
       separator("save-section", "On save"),
       Object.assign(row("save", "On save"), {
@@ -148,6 +181,49 @@ export async function pickProjectSetup(
   let result: Set<string> | undefined;
   await new Promise<void>((resolve) => {
     const subscriptions = [
+      picker.onDidTriggerButton((button) => {
+        if (button === vscode.QuickInputButtons?.Back) {
+          back = true;
+          picker.hide();
+          return;
+        }
+        const action = bulkAction(button);
+        if (action === undefined) return;
+        const before = new Set(selected);
+        const filter = picker.value.toLowerCase();
+        if (!filter) {
+          for (const id of ids) action ? selected.add(id) : selected.delete(id);
+        } else
+          for (const item of visible) {
+            if (
+              item.kind === vscode.QuickPickItemKind.Separator ||
+              ![item.label, item.detail]
+                .join(" ")
+                .toLowerCase()
+                .includes(filter)
+            )
+              continue;
+            const members =
+              item.id === "save"
+                ? ["format", "fix"]
+                : item.id === "tasks"
+                  ? taskMembers
+                  : [item.id];
+            for (const id of members)
+              action ? selected.add(id) : selected.delete(id);
+          }
+        const aggregate = "task:install-dependencies",
+          prerequisites = ["task:sync", "task:install-project"];
+        if (selected.has(aggregate)) {
+          if (
+            before.has(aggregate) &&
+            prerequisites.some((id) => before.has(id) && !selected.has(id))
+          )
+            selected.delete(aggregate);
+          else prerequisites.forEach((id) => selected.add(id));
+        }
+        paint();
+      }),
       picker.onDidChangeSelection((items) => {
         if (painting) return;
         const next = new Set(items.map((item) => item.id));
@@ -224,6 +300,7 @@ export async function pickProjectSetup(
       paint();
     });
   });
+  if (back) goBack(new Set(selected));
   return result;
 }
 

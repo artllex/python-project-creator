@@ -1,0 +1,293 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import * as vscode from "vscode";
+interface Entry {
+  key: string;
+  value: unknown;
+}
+interface Session {
+  entries: Entry[];
+  cursor: number;
+  replayUntil: number;
+  current?: number;
+  snapshots: Map<string, unknown>;
+  drafts: Map<string, unknown>;
+}
+const sessions = new AsyncLocalStorage<Session>();
+export class WizardBack extends Error {}
+export async function withNavigation<T>(run: () => Promise<T>): Promise<T> {
+  const existing = sessions.getStore();
+  if (existing) return run();
+  const session: Session = {
+    entries: [],
+    cursor: 0,
+    replayUntil: 0,
+    snapshots: new Map(),
+    drafts: new Map(),
+  };
+  return sessions.run(session, async () => {
+    for (;;) {
+      session.cursor = 0;
+      try {
+        return await run();
+      } catch (error) {
+        if (!(error instanceof WizardBack)) throw error;
+        session.replayUntil = Math.max(0, (session.current ?? 0) - 1);
+      }
+    }
+  });
+}
+export async function navigationStep<T>(
+  key: string,
+  run: (previous: T | undefined) => Promise<T>,
+): Promise<T> {
+  const session = sessions.getStore();
+  if (!session) return run(undefined);
+  const index = session.cursor++;
+  const entry = session.entries[index];
+  const previous = session.snapshots.get(key) as T | undefined;
+  if (index < session.replayUntil && entry?.key === key) return previous!;
+  session.current = index;
+  const result = await run(previous);
+  session.entries[index] = { key, value: result };
+  session.snapshots.set(key, result);
+  return result;
+}
+export function canGoBack(): boolean {
+  return (sessions.getStore()?.current ?? 0) > 0;
+}
+export function goBack(value: unknown): never {
+  const s = sessions.getStore();
+  if (!s || s.current === undefined) throw new Error("No active wizard step.");
+  const existing = s.entries[s.current];
+  s.entries[s.current] = { key: existing!.key, value };
+  s.snapshots.set(existing!.key, value);
+  throw new WizardBack();
+}
+// Step keys are installed before showing a custom input, including a first visit.
+
+export async function customStep<T>(
+  key: string,
+  run: (previous: T | undefined) => Promise<T>,
+): Promise<T> {
+  return navigationStep(key, async (previous) => {
+    const s = sessions.getStore();
+    if (s?.current !== undefined) {
+      s.entries[s.current] = { key, value: previous };
+    }
+    return run(previous);
+  });
+}
+export const bulkButtons = () => [
+  {
+    iconPath: new vscode.ThemeIcon("check-all"),
+    tooltip: "Select all (matching filter when used)",
+  },
+  {
+    iconPath: new vscode.ThemeIcon("clear-all"),
+    tooltip: "Deselect all (matching filter when used)",
+  },
+];
+export function bulkAction(
+  button: vscode.QuickInputButton,
+): boolean | undefined {
+  if (button.tooltip?.startsWith("Select all")) return true;
+  if (button.tooltip?.startsWith("Deselect all")) return false;
+  return undefined;
+}
+function backHandler() {
+  const session = sessions.getStore();
+  return (value: unknown) =>
+    session ? sessions.run(session, () => goBack(value)) : goBack(value);
+}
+function identity(item: any): string {
+  return String(
+    item.id ??
+      item.module?.id ??
+      item.template?.id ??
+      item.profile ??
+      item.value ??
+      item.label,
+  );
+}
+const nativeAvailable = () => !!vscode.QuickInputButtons?.Back;
+export const quickPick: typeof vscode.window.showQuickPick = (async (
+  items: any,
+  options: any = {},
+  token?: vscode.CancellationToken,
+) => {
+  if (!sessions.getStore() || !nativeAvailable())
+    return vscode.window.showQuickPick(items, options, token);
+  return customStep("pick:" + options.title, async (previous: any) => {
+    const requestBack = backHandler();
+    const list: any[] = await items;
+    const q = vscode.window.createQuickPick<any>();
+    Object.assign(q, {
+      title: options.title,
+      placeholder: options.placeHolder,
+      canSelectMany: !!options.canPickMany,
+      ignoreFocusOut: options.ignoreFocusOut,
+      matchOnDetail: options.matchOnDetail,
+      matchOnDescription: options.matchOnDescription,
+    });
+    const wanted =
+      previous === undefined
+        ? undefined
+        : new Set(
+            (Array.isArray(previous) ? previous : [previous]).map(identity),
+          );
+    q.items = list.map((item) => ({
+      ...item,
+      picked: wanted ? wanted.has(identity(item)) : item.picked,
+    }));
+    // createQuickPick does not apply QuickPickItem.picked as showQuickPick does.
+    if (q.canSelectMany)
+      q.selectedItems = q.items.filter(
+        (item) =>
+          item.kind !== vscode.QuickPickItemKind.Separator && item.picked,
+      );
+    q.buttons = [
+      ...(canGoBack() ? [vscode.QuickInputButtons.Back] : []),
+      ...(q.canSelectMany ? bulkButtons() : []),
+    ];
+    if (!q.canSelectMany) {
+      const active = q.items.find((item) =>
+        previous !== undefined
+          ? identity(item) === identity(previous)
+          : item.picked,
+      );
+      if (active) q.activeItems = [active];
+    }
+    return new Promise((resolve, reject) => {
+      let result: any,
+        back = false;
+      const subscriptions = [
+        q.onDidAccept(() => {
+          result = q.canSelectMany ? [...q.selectedItems] : q.selectedItems[0];
+          q.hide();
+        }),
+        q.onDidTriggerButton((button) => {
+          if (button === vscode.QuickInputButtons.Back) {
+            back = true;
+            result = q.canSelectMany ? [...q.selectedItems] : q.activeItems[0];
+            q.hide();
+            return;
+          }
+          const action = bulkAction(button);
+          if (action === undefined) return;
+          const filter = q.value.toLowerCase();
+          const selected = new Set(q.selectedItems);
+          for (const item of q.items) {
+            if (item.kind === vscode.QuickPickItemKind.Separator) continue;
+            if (
+              filter &&
+              ![item.label, item.description, item.detail]
+                .join(" ")
+                .toLowerCase()
+                .includes(filter)
+            )
+              continue;
+            action ? selected.add(item) : selected.delete(item);
+          }
+          q.selectedItems = [...selected];
+        }),
+        q.onDidHide(() => {
+          subscriptions.forEach((s) => s.dispose());
+          q.dispose();
+          if (back) {
+            try {
+              requestBack(result);
+            } catch (error) {
+              reject(error);
+            }
+          } else resolve(result);
+        }),
+      ];
+      if (token)
+        subscriptions.push(token.onCancellationRequested(() => q.hide()));
+      q.show();
+    });
+  });
+}) as typeof vscode.window.showQuickPick;
+export const inputBox: typeof vscode.window.showInputBox = (async (
+  options: vscode.InputBoxOptions = {},
+  token?: vscode.CancellationToken,
+) => {
+  if (!sessions.getStore() || !nativeAvailable())
+    return vscode.window.showInputBox(options, token);
+  return customStep<string | undefined>(
+    "input:" + options.title,
+    async (previous) => {
+      const requestBack = backHandler();
+      const q = vscode.window.createInputBox();
+      Object.assign(q, {
+        title: options.title,
+        prompt: options.prompt,
+        value: previous ?? options.value ?? "",
+        placeholder: options.placeHolder,
+        password: options.password,
+        ignoreFocusOut: options.ignoreFocusOut,
+      });
+      q.buttons = canGoBack() ? [vscode.QuickInputButtons.Back] : [];
+      return new Promise((resolve, reject) => {
+        let result: string | undefined,
+          back = false;
+        const subs = [
+          q.onDidAccept(async () => {
+            const value = q.value;
+            const error = await options.validateInput?.(value);
+            if (value !== q.value) return;
+            if (error) {
+              q.validationMessage = error;
+              return;
+            }
+            result = value;
+            q.hide();
+          }),
+          q.onDidTriggerButton(() => {
+            back = true;
+            result = q.value;
+            q.hide();
+          }),
+          q.onDidChangeValue(() => {
+            q.validationMessage = undefined;
+          }),
+          q.onDidHide(() => {
+            subs.forEach((s) => s.dispose());
+            q.dispose();
+            if (back) {
+              try {
+                requestBack(result);
+              } catch (error) {
+                reject(error);
+              }
+            } else resolve(result);
+          }),
+        ];
+        if (token) subs.push(token.onCancellationRequested(() => q.hide()));
+        q.show();
+      });
+    },
+  );
+}) as typeof vscode.window.showInputBox;
+export const openDialog: typeof vscode.window.showOpenDialog = (options) =>
+  navigationStep("folder:" + options?.title, (previous) =>
+    Promise.resolve(
+      vscode.window.showOpenDialog({
+        ...options,
+        defaultUri: previous?.[0] ?? options?.defaultUri,
+      }),
+    ),
+  );
+
+export function stageTitle(step: number, title: string): string {
+  return sessions.getStore()
+    ? `Python Project Creator — Step ${step}: ${title}`
+    : title;
+}
+
+export function wizardDraft<T>(key: string, initial: () => T): T {
+  const session = sessions.getStore();
+  if (!session) return initial();
+  if (!session.drafts.has(key)) session.drafts.set(key, initial());
+  return session.drafts.get(key) as T;
+}

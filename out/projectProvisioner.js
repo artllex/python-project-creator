@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.provisionProject = provisionProject;
+const aiRuntime_1 = require("./aiRuntime");
 const javaRuntime_1 = require("./javaRuntime");
 const vscode = __importStar(require("vscode"));
 const workspaceFs_1 = require("./workspaceFs");
@@ -68,6 +69,7 @@ async function provisionProject(request, progress, output, token) {
     if (manager === "conda")
         options.condaExecutable = managerExecutable;
     options.javaHome = await (0, javaRuntime_1.ensureSparkRuntime)(options, request.target, output, token);
+    await (0, aiRuntime_1.prepareAiRuntime)(options, request.target, runtime, output, token);
     let quarto = policy.configureQuarto && manager !== "conda"
         ? await (0, quartoRuntime_1.ensureQuartoAvailable)(request.target, runtime, output, token)
         : undefined;

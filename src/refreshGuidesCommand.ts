@@ -1,3 +1,4 @@
+import { selectTemplateLibraries } from "./templateSelection";
 import { createProjectTarget } from "./platform";
 import * as vscode from "vscode";
 import { showCommandError } from "./commandUi";
@@ -46,7 +47,12 @@ export async function refreshGuidesCommand(
       pythonExecutable: manifest.pythonExecutable,
       pythonProvider: manifest.pythonProvider,
       projectManager: manifest.projectManager,
-      template,
+      template: {
+        ...selectTemplateLibraries(template, manifest.templateLibraries),
+        additionalRequirements: manifest.additionalRequirements,
+        ai: manifest.ai,
+        presetVariantId: manifest.presetVariantId,
+      },
       profile: manifest.profile,
       modules: resolveModuleDependencies(manifest.modules, modules),
       actions: {

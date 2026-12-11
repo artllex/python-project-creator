@@ -1,0 +1,14 @@
+{
+  "id": "arrow-parquet",
+  "label": "Arrow / Parquet",
+  "description": "Read and write Arrow tables and Parquet files.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "pyarrow"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

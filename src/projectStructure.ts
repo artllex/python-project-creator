@@ -9,6 +9,11 @@ interface Entry {
 }
 const entries: readonly Entry[] = [
   {
+    path: "examples",
+    purpose:
+      "Kr�tkie, opcjonalne przyk�ady szablon�w. Uruchamiaj je �wiadomie; nie s� pe�n� aplikacj�.",
+  },
+  {
     path: "databricks.yml",
     purpose:
       "Konfiguracja projektu Databricks: nazwa bundle, cel dev i reguły synchronizacji.",

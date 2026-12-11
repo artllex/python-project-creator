@@ -1,0 +1,14 @@
+{
+  "id": "package-publish",
+  "label": "Check and publish distributions",
+  "description": "Check distribution metadata; upload only when explicitly requested.",
+  "category": "capability",
+  "runtimeDependencies": [],
+  "devDependencies": [
+    "twine"
+  ],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

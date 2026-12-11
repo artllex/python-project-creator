@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.getPlannedProjectTarget = getPlannedProjectTarget;
 exports.assertProjectTargetAvailable = assertProjectTargetAvailable;
 exports.createProjectFiles = createProjectFiles;
+const templateExample_1 = require("./templateExample");
 const editorTasks_1 = require("./editorTasks");
 const moduleAssets_1 = require("./moduleAssets");
 const filePlan_1 = require("./filePlan");
@@ -112,6 +113,7 @@ async function writeProject(rootUri, options, target, resolvedPythonVersion, qua
     await Promise.all(writes);
     await (0, editorTasks_1.planEditorFiles)({ ...target, projectUri: rootUri }, options, filePlan_1.workspaceAccess);
     await (0, moduleAssets_1.writeModuleAssets)(rootUri, options, filePlan_1.workspaceAccess);
+    await (0, templateExample_1.writeTemplateExample)(rootUri, options, filePlan_1.workspaceAccess);
     await (0, projectDocumentation_1.createProjectDocumentation)(rootUri, options, options.actions.initializeGit || (0, moduleGraph_1.hasModule)(options.modules, "pre-commit"));
 }
 function validateRelativeFolder(folder) {

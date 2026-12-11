@@ -1,7 +1,7 @@
 {
   "id": "data-science",
   "extends": "minimal",
-  "label": "Data Science",
+  "label": "Data Analysis",
   "description": "Data analysis, statistics and visualisation.",
   "recommendedPython": "3.11",
   "runtimeDependencies": [
@@ -16,8 +16,16 @@
     "statsmodels"
   ],
   "devDependencies": [],
-  "folders": ["data/raw", "data/interim", "data/processed"],
+  "folders": [
+    "data/raw",
+    "data/interim",
+    "data/processed"
+  ],
   "recommendedExtensions": [],
-  "defaultModules": ["jupyter", "quarto", "sqlalchemy"],
+  "defaultModules": [
+    "jupyter",
+    "quarto",
+    "sqlalchemy"
+  ],
   "quartoRecommended": true
 }

@@ -198,6 +198,16 @@ export function vscodeSettings(
       settings["python.analysis.diagnosticMode"] = "openFilesOnly";
     }
   }
+  if (options.template?.ai?.kerasBackend) {
+    const key =
+      target.kind === "windows"
+        ? "terminal.integrated.env.windows"
+        : "terminal.integrated.env.linux";
+    settings[key] = {
+      ...((settings[key] as Record<string, unknown>) ?? {}),
+      KERAS_BACKEND: options.template.ai.kerasBackend,
+    };
+  }
   return settings;
 }
 

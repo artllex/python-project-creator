@@ -5,9 +5,15 @@
   "description": "Bayesian marketing analytics, MMM, CLV and probabilistic modelling.",
   "recommendedPython": "3.12",
   "compatibilityNote": "The current PyMC-Marketing release requires Python 3.12 or newer. Python 3.12 is recommended for this template.",
-  "runtimeDependencies": ["pymc-marketing", "pymc", "arviz"],
+  "runtimeDependencies": [
+    "pymc-marketing",
+    "pymc",
+    "arviz"
+  ],
   "devDependencies": [],
-  "folders": ["models"],
+  "folders": [
+    "models"
+  ],
   "recommendedExtensions": [],
   "defaultModules": []
 }

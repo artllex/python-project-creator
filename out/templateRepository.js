@@ -34,32 +34,16 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.loadTemplates = loadTemplates;
+const templateCatalog_1 = require("./templateCatalog");
+const moduleCatalog_1 = require("./moduleCatalog");
 const vscode = __importStar(require("vscode"));
 const collections_1 = require("./collections");
 const TEMPLATE_SOURCE_FILES = [
     "base.json",
-    "minimal.json",
-    "data-science.json",
-    "machine-learning.json",
-    "bayesian-marketing.json",
-    "package.json",
+    ...templateCatalog_1.templateIds.map((id) => `${id}.json`),
 ];
-const SELECTABLE_TEMPLATE_IDS = [
-    "minimal",
-    "data-science",
-    "machine-learning",
-    "bayesian-marketing",
-    "package",
-];
-const KNOWN_MODULE_IDS = new Set([
-    "ruff",
-    "pytest",
-    "mypy",
-    "pre-commit",
-    "jupyter",
-    "quarto",
-    "sqlalchemy",
-]);
+const LOADED_TEMPLATE_IDS = templateCatalog_1.templateIds;
+const KNOWN_MODULE_IDS = new Set(moduleCatalog_1.moduleIds);
 async function loadTemplates(extensionUri) {
     const sources = new Map();
     for (const fileName of TEMPLATE_SOURCE_FILES) {
@@ -72,7 +56,7 @@ async function loadTemplates(extensionUri) {
         }
         sources.set(source.id, source);
     }
-    return SELECTABLE_TEMPLATE_IDS.map((templateId) => resolveTemplate(templateId, sources, new Set()));
+    return LOADED_TEMPLATE_IDS.map((templateId) => resolveTemplate(templateId, sources, new Set()));
 }
 function resolveTemplate(templateId, sources, resolving) {
     const source = sources.get(templateId);

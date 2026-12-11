@@ -1,3 +1,8 @@
+import { dependencyName } from "./tomlDocument";
+import { libraryCatalog, libraryGroups } from "./libraryCatalog";
+
+import { templateIds, templateCatalog } from "./templateCatalog";
+
 import { editorTaskCatalog } from "./editorTaskCatalog";
 import { renderGuideTemplate } from "./guideTemplates";
 import {
@@ -25,22 +30,19 @@ export function guideIdsForProject(
 ): GuideId[] {
   const selected = new Set(moduleIds);
   const domainGuides: GuideId[] = [];
-  if (
-    templateId &&
-    [
-      "minimal",
-      "data-science",
-      "machine-learning",
-      "bayesian-marketing",
-      "package",
-    ].includes(templateId)
-  ) {
-    if (["machine-learning", "bayesian-marketing"].includes(templateId))
-      domainGuides.push("template-data-science");
+  if (templateId && templateIds.includes(templateId)) {
+    const descriptor = templateCatalog.find((item) => item.id === templateId);
+
+    if (descriptor && "guideParents" in descriptor)
+      for (const id of descriptor.guideParents)
+        domainGuides.push(`template-${id}`);
+
     domainGuides.push(("template-" + templateId) as GuideId);
   }
   return [
     "project-creator",
+    "libraries",
+
     ...domainGuides,
     (manager === "uv" ? "uv-project" : manager) as GuideId,
     provider === "uv" ? "uv-python" : "python",
@@ -93,13 +95,48 @@ Refresh Project Guides updates unedited generated guides and preserves your note
 export function renderGuide(id: GuideId, options: GuideOptions): string {
   if (id === "python" || id === "uv-python")
     return renderGuideTemplate("python", guideValues(options));
-  return renderGuideTemplate(id, guideValues(options));
+  const body = renderGuideTemplate(id, guideValues(options));
+
+  if (!id.startsWith("template-") || !options.template) return body;
+
+  const template = options.template as import("./models").TemplateDefinition;
+
+  return (
+    body +
+    `\n## Custom library selection\n\nDirect runtime requirements selected for this project: ${template.runtimeDependencies.join(", ") || "none"}.\nAdditional requirements: ${template.additionalRequirements?.join(", ") || "none"}.\nDevelopment requirements from the template: ${template.devDependencies.join(", ") || "none"}.\nThe walkthrough above describes the full preset; use it only if its imports are selected.\nUnchecking a library removes its direct requirement from a new project; another selected library may still install it as a dependency.\nUse Change Template and Libraries to extend an existing project. It preserves existing dependencies.\nOptional example files are created only when requested in Project setup (unchecked by default).\n`
+  );
 }
 
 export function guideValues(options: GuideOptions): Record<string, string> {
   const manager = options.projectManager ?? "poetry";
   const folder = environmentFolder(manager);
+  const selected = new Set(
+    [
+      ...(options.template?.runtimeDependencies ?? []),
+      ...(options.template?.devDependencies ?? []),
+      ...(options.template?.additionalRequirements ?? []),
+      ...(options.modules?.flatMap((module) => [
+        ...module.runtimeDependencies,
+        ...module.devDependencies,
+      ]) ?? []),
+    ].map(dependencyName),
+  );
+
   return {
+    libraryTable: libraryGroups
+      .map(
+        (group) =>
+          `### ${group.label}\n\n${group.detail}\n\n` +
+          libraryCatalog
+            .filter((lib) => lib.group === group.id)
+            .map(
+              (lib) =>
+                `- **${lib.label}**${selected.has(lib.id) ? " — selected direct requirement" : ""}: ${lib.detail}`,
+            )
+            .join("\n"),
+      )
+      .join("\n\n"),
+
     ...pythonGuideValues(options),
     editorTaskTable:
       "| Task | Purpose and requirements |\n| --- | --- |\n" +

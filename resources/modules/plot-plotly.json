@@ -1,0 +1,14 @@
+{
+  "id": "plot-plotly",
+  "label": "Plotly",
+  "description": "Interactive charts and visualisation.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "plotly"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

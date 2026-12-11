@@ -1,0 +1,14 @@
+{
+  "id": "excel-openpyxl",
+  "label": "Excel: openpyxl",
+  "description": "Read and write Excel .xlsx workbooks.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "openpyxl"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

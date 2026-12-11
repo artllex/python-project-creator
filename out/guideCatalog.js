@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.guideDescriptor = exports.guidePaths = exports.guideDescriptors = exports.guideCategories = void 0;
+const templateCatalog_1 = require("./templateCatalog");
 const moduleCatalog_1 = require("./moduleCatalog");
 exports.guideCategories = {
     project: "Project",
@@ -10,36 +11,21 @@ exports.guideCategories = {
     capabilities: "Capabilities",
 };
 const coreGuides = {
-    "template-minimal": {
-        id: "template-minimal",
-        fileName: "templates/minimal.md",
-        title: "Minimal",
-        summary: "Write and run your first Python program.",
+    libraries: {
+        id: "libraries",
+        fileName: "project/libraries.md",
+        title: "Libraries by application",
+        summary: "Choose packages independently of the starting preset.",
     },
-    "template-data-science": {
-        id: "template-data-science",
-        fileName: "templates/data-science.md",
-        title: "Data Science",
-        summary: "Read and transform a small dataset.",
-    },
-    "template-machine-learning": {
-        id: "template-machine-learning",
-        fileName: "templates/machine-learning.md",
-        title: "Machine Learning",
-        summary: "Train and evaluate a first demonstration model.",
-    },
-    "template-bayesian-marketing": {
-        id: "template-bayesian-marketing",
-        fileName: "templates/bayesian-marketing.md",
-        title: "Bayesian Marketing",
-        summary: "Run a first Bayesian sampling check.",
-    },
-    "template-package": {
-        id: "template-package",
-        fileName: "templates/package.md",
-        title: "Package",
-        summary: "Build and validate a Python distribution.",
-    },
+    ...Object.fromEntries(templateCatalog_1.templateCatalog.map((t) => [
+        `template-${t.id}`,
+        {
+            id: `template-${t.id}`,
+            fileName: `templates/${t.id}.md`,
+            title: t.label,
+            summary: "Selected libraries, setup and a short optional example.",
+        },
+    ])),
     "project-creator": {
         id: "project-creator",
         fileName: "project/creator.md",

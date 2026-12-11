@@ -1,3 +1,7 @@
+import { validPresetVariant } from "./presetVariants";
+import { validAdditionalRequirements } from "./additionalRequirements";
+import { validAiOptions } from "./aiOptions";
+import { templateIds } from "./templateCatalog";
 import { moduleIds } from "./moduleCatalog";
 import {
   managers,
@@ -203,13 +207,7 @@ async function confirmPythonVersion(
 }
 
 const KNOWN_MODULES = moduleIds;
-const TEMPLATE_IDS = [
-  "minimal",
-  "data-science",
-  "machine-learning",
-  "bayesian-marketing",
-  "package",
-];
+const TEMPLATE_IDS = templateIds;
 function isProjectName(value: unknown): value is string {
   return (
     typeof value === "string" &&
@@ -234,6 +232,20 @@ function isProjectManifest(
   if (
     !isRecord(value) ||
     value.schemaVersion !== 1 ||
+    (value.presetVariantId !== undefined &&
+      !validPresetVariant(String(value.templateId), value.presetVariantId)) ||
+    (value.additionalRequirements !== undefined &&
+      !validAdditionalRequirements(value.additionalRequirements)) ||
+    (value.ai !== undefined && !validAiOptions(value.ai)) ||
+    (value.templateLibraries !== undefined &&
+      (!Array.isArray(value.templateLibraries) ||
+        !value.templateLibraries.every(
+          (id: unknown) => typeof id === "string",
+        ) ||
+        new Set(value.templateLibraries).size !==
+          value.templateLibraries.length)) ||
+    (value.templateExample !== undefined &&
+      typeof value.templateExample !== "boolean") ||
     (value.editor !== undefined && !isEditorOptions(value.editor)) ||
     (value.pythonProvider !== undefined &&
       ![...managers, "existing"].includes(String(value.pythonProvider))) ||

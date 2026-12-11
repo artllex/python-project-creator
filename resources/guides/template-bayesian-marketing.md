@@ -1,6 +1,7 @@
-# Bayesian Marketing
+# Marketing
 
-This template extends Data Science with PyMC, pymc-marketing and ArviZ.
+This preset selects the Data Science libraries plus PyMC, pymc-marketing and ArviZ.
+Use the next step to customise these choices or select libraries from other groups.
 See data-science.md for data management. No fitted marketing model
 or project-specific priors are generated.
 
@@ -20,7 +21,8 @@ if __name__ == "__main__":
         mean = pm.Normal("mean", mu=0, sigma=1)
         pm.Normal("observed", mu=mean, sigma=1, observed=[0.1, 0.3, -0.2])
         trace = pm.sample(
-            draws=200, tune=200, chains=2, cores=1, random_seed=42
+            draws=200, tune=200, chains=2, cores=1, random_seed=42,
+            progressbar=False,
         )
     print(az.summary(trace))
 ```
@@ -35,6 +37,7 @@ posterior predictive checks. Marketing models require domain-specific inputs,
 priors and validation. Review the installed pymc-marketing documentation before
 choosing a model API; no universal marketing model is assumed here.
 
-Expected result: sampling progress and a summary table containing mean.
+Expected result: a summary table containing mean. The progress bar is disabled
+so this check also works in Windows terminals using a legacy character encoding.
 This short run may print sampling warnings; use the diagnostics above for real
 work. See https://www.pymc.io/projects/docs/en/stable/learn.html.

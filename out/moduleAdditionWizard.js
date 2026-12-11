@@ -35,13 +35,21 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.runModuleAdditionWizard = runModuleAdditionWizard;
 exports.chooseWorkspaceFolder = chooseWorkspaceFolder;
+const wizardNavigation_1 = require("./wizardNavigation");
+const wizardNavigation_2 = require("./wizardNavigation");
+const capabilityPicker_1 = require("./capabilityPicker");
+const templateSelection_1 = require("./templateSelection");
+const naming_1 = require("./naming");
 const databricksWizard_1 = require("./databricksWizard");
 const vscode = __importStar(require("vscode"));
 const moduleGraph_1 = require("./moduleGraph");
 const platform_1 = require("./platform");
 const projectAdoption_1 = require("./projectAdoption");
 const workspaceFs_1 = require("./workspaceFs");
-async function runModuleAdditionWizard(templates, allModules) {
+async function runModuleAdditionWizard(templates, allModules, configureTemplate = false, preferences) {
+    return (0, wizardNavigation_1.withNavigation)(() => runModuleAdditionWizardBody(templates, allModules, configureTemplate, preferences));
+}
+async function runModuleAdditionWizardBody(templates, allModules, configureTemplate = false, preferences) {
     const workspaceFolder = await chooseWorkspaceFolder();
     if (!workspaceFolder) {
         return undefined;
@@ -50,9 +58,45 @@ async function runModuleAdditionWizard(templates, allModules) {
     if (!manifest) {
         return undefined;
     }
-    const template = templates.find((candidate) => candidate.id === manifest.templateId);
+    let template = templates.find((candidate) => candidate.id === manifest.templateId);
     if (!template) {
         throw new Error(`Template '${manifest.templateId}' from the project manifest is not available.`);
+    }
+    template = {
+        ...(0, templateSelection_1.selectTemplateLibraries)(template, manifest.templateLibraries),
+        additionalRequirements: manifest.additionalRequirements,
+        ai: manifest.ai,
+        presetVariantId: manifest.presetVariantId,
+    };
+    let capabilityIds = [];
+    let generateExample = false;
+    if (configureTemplate) {
+        const picked = await (0, templateSelection_1.chooseTemplateWithLibraries)(templates, manifest.templateId, manifest.templateLibraries, manifest.additionalRequirements, manifest.ai, preferences, manifest.presetVariantId);
+        if (!picked)
+            return undefined;
+        template = picked;
+        const capabilities = await (0, capabilityPicker_1.chooseCapabilities)(allModules, [
+            ...manifest.modules.filter((id) => allModules.find((module) => module.id === id)?.category ===
+                "capability"),
+            ...(template.defaultCapabilityIds ?? []),
+        ]);
+        if (!capabilities)
+            return undefined;
+        capabilityIds = capabilities;
+        if (template.compatibilityNote &&
+            (0, naming_1.pythonMinor)(manifest.pythonResolved) !==
+                (0, naming_1.pythonMinor)(template.recommendedPython)) {
+            const answer = await vscode.window.showWarningMessage(`${template.compatibilityNote} Existing Python ${manifest.pythonResolved} will be preserved. Continue only with a compatible library selection.`, { modal: true }, "Continue");
+            if (answer !== "Continue")
+                return undefined;
+        }
+        const example = await (0, wizardNavigation_2.quickPick)([
+            { label: "No example", value: false },
+            { label: "Generate a short template example", value: true },
+        ], { title: "Template example", ignoreFocusOut: true });
+        if (!example)
+            return undefined;
+        generateExample = example.value;
     }
     const installedIds = new Set(manifest.modules);
     const available = allModules
@@ -60,15 +104,20 @@ async function runModuleAdditionWizard(templates, allModules) {
         !(module.id === "pyspark-local" && installedIds.has("spark-connect")) &&
         !(module.id === "spark-connect" && installedIds.has("pyspark-local")))
         .sort(compareModules);
-    if (available.length === 0) {
+    if (!configureTemplate && available.length === 0) {
         await vscode.window.showInformationMessage("All available Python Project Creator modules are already present.");
         return undefined;
     }
-    const selected = await chooseModules(available);
-    if (!selected || selected.length === 0) {
+    const selected = configureTemplate ? [] : await chooseModules(available);
+    if (!selected || (!configureTemplate && selected.length === 0)) {
         return undefined;
     }
-    const resolvedModules = (0, moduleGraph_1.resolveModuleDependencies)([...manifest.modules, ...selected.map((module) => module.id)], allModules);
+    const resolvedModules = (0, moduleGraph_1.resolveModuleDependencies)([
+        ...manifest.modules,
+        ...selected.map((module) => module.id),
+        ...capabilityIds,
+        ...(!configureTemplate ? (template.defaultCapabilityIds ?? []) : []),
+    ], allModules);
     const addedModuleIds = (0, moduleGraph_1.newlyAddedModuleIds)(manifest.modules, resolvedModules);
     const databricks = addedModuleIds.includes("databricks")
         ? await (0, databricksWizard_1.chooseDatabricksOptions)(manifest.projectName, false, await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(workspaceFolder.uri, "databricks.yml")))
@@ -80,7 +129,7 @@ async function runModuleAdditionWizard(templates, allModules) {
     if (initializeGit === undefined) {
         return undefined;
     }
-    const installPackages = await choosePackageInstall(manifest.projectName, addedModuleIds.length);
+    const installPackages = await choosePackageInstall(manifest.projectName, addedModuleIds.length, configureTemplate);
     if (installPackages === undefined) {
         return undefined;
     }
@@ -91,6 +140,7 @@ async function runModuleAdditionWizard(templates, allModules) {
         addedModuleIds,
         gitRepositoryExists,
         options: {
+            templateUpdate: configureTemplate,
             databricks,
             projectManager: manifest.projectManager ?? "poetry",
             pythonProvider: manifest.pythonProvider ?? "uv",
@@ -104,6 +154,7 @@ async function runModuleAdditionWizard(templates, allModules) {
             profile: "custom",
             modules: resolvedModules,
             actions: {
+                generateExample,
                 initializeGit,
                 installPackages,
                 openInVscode: false,
@@ -120,7 +171,7 @@ async function chooseWorkspaceFolder() {
     if (folders.length === 1) {
         return folders[0];
     }
-    const selected = await vscode.window.showQuickPick(folders.map((folder) => ({
+    const selected = await (0, wizardNavigation_2.quickPick)(folders.map((folder) => ({
         label: folder.name,
         description: folder.uri.fsPath,
         folder,
@@ -142,7 +193,7 @@ async function chooseModules(available) {
                 : ""),
         module,
     }));
-    const selected = await vscode.window.showQuickPick(items, {
+    const selected = await (0, wizardNavigation_2.quickPick)(items, {
         title: "Python Project Creator: Add Modules to Current Project",
         placeHolder: "Select one or more capabilities or development tools",
         canPickMany: true,
@@ -161,8 +212,10 @@ async function chooseGitAction(addingPreCommit, gitRepositoryExists) {
     }
     return choice === "Initialize Git";
 }
-async function choosePackageInstall(projectName, moduleCount) {
-    const choice = await vscode.window.showInformationMessage(`Add ${moduleCount} module(s) to ${projectName}?`, { modal: true }, "Add and install packages", "Add without package install");
+async function choosePackageInstall(projectName, moduleCount, configureTemplate = false) {
+    const choice = await vscode.window.showInformationMessage(configureTemplate
+        ? `Update the template in ${projectName}? Selected libraries will be added; existing dependencies, code, Python and manager will be preserved. Unchecking a library does not uninstall it from an existing project.`
+        : `Add ${moduleCount} module(s) to ${projectName}?`, { modal: true }, "Add and install packages", "Add without package install");
     if (!choice) {
         return undefined;
     }

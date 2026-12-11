@@ -30,6 +30,7 @@ const output = { append() {}, appendLine() {} };
 test("provisioning passes a resolved copy without mutating frozen wizard input", async () => {
   const input = Object.freeze({
     projectName: "demo",
+    template: { runtimeDependencies: [] },
     pythonVersion: "3.11",
     projectManager: "uv",
     pythonProvider: "uv",
@@ -103,6 +104,7 @@ test("interpreter selection reports unavailable API instead of claiming success"
     const manifest = {
       schemaVersion: 1,
       projectName: "demo",
+      template: { runtimeDependencies: [] },
       packageName: "demo",
       templateId: "minimal",
       templateLabel: "Minimal",

@@ -36,6 +36,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.readOrAdoptManifest = readOrAdoptManifest;
 exports.parseManifest = parseManifest;
 exports.assertCompatiblePyproject = assertCompatiblePyproject;
+const presetVariants_1 = require("./presetVariants");
+const additionalRequirements_1 = require("./additionalRequirements");
+const aiOptions_1 = require("./aiOptions");
+const templateCatalog_1 = require("./templateCatalog");
 const moduleCatalog_1 = require("./moduleCatalog");
 const managerPolicy_1 = require("./managerPolicy");
 const node_path_1 = require("node:path");
@@ -171,13 +175,7 @@ async function confirmPythonVersion(rootUri, pyproject) {
     return selected?.trim();
 }
 const KNOWN_MODULES = moduleCatalog_1.moduleIds;
-const TEMPLATE_IDS = [
-    "minimal",
-    "data-science",
-    "machine-learning",
-    "bayesian-marketing",
-    "package",
-];
+const TEMPLATE_IDS = templateCatalog_1.templateIds;
 function isProjectName(value) {
     return (typeof value === "string" &&
         /^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$/.test(value));
@@ -194,6 +192,18 @@ function validVersion(value) {
 function isProjectManifest(value, allModules) {
     if (!(0, workspaceFs_1.isRecord)(value) ||
         value.schemaVersion !== 1 ||
+        (value.presetVariantId !== undefined &&
+            !(0, presetVariants_1.validPresetVariant)(String(value.templateId), value.presetVariantId)) ||
+        (value.additionalRequirements !== undefined &&
+            !(0, additionalRequirements_1.validAdditionalRequirements)(value.additionalRequirements)) ||
+        (value.ai !== undefined && !(0, aiOptions_1.validAiOptions)(value.ai)) ||
+        (value.templateLibraries !== undefined &&
+            (!Array.isArray(value.templateLibraries) ||
+                !value.templateLibraries.every((id) => typeof id === "string") ||
+                new Set(value.templateLibraries).size !==
+                    value.templateLibraries.length)) ||
+        (value.templateExample !== undefined &&
+            typeof value.templateExample !== "boolean") ||
         (value.editor !== undefined && !(0, editorOptions_1.isEditorOptions)(value.editor)) ||
         (value.pythonProvider !== undefined &&
             ![...managerPolicy_1.managers, "existing"].includes(String(value.pythonProvider))) ||

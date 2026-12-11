@@ -40,7 +40,12 @@ export function editorTasks(
       type: "process",
       command,
       args,
-      options: { cwd: "${workspaceFolder}" },
+      options: {
+        cwd: "${workspaceFolder}",
+        ...(options.template.ai?.kerasBackend
+          ? { env: { KERAS_BACKEND: options.template.ai.kerasBackend } }
+          : {}),
+      },
       problemMatcher: [],
       ...(check ? { group: "test" } : {}),
       ...(target.kind === "wsl"
@@ -165,6 +170,9 @@ export function editorLaunch(
           cwd: "${workspaceFolder}",
           console: "integratedTerminal",
           justMyCode: true,
+          ...(options.template.ai?.kerasBackend
+            ? { env: { KERAS_BACKEND: options.template.ai.kerasBackend } }
+            : {}),
         },
       ]
     : [];

@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.addModuleCommand = addModuleCommand;
+const presetPreferences_1 = require("./presetPreferences");
 const vscode = __importStar(require("vscode"));
 const commandUi_1 = require("./commandUi");
 const moduleAdditionWizard_1 = require("./moduleAdditionWizard");
@@ -41,7 +42,7 @@ const moduleRepository_1 = require("./moduleRepository");
 const projectProvisioner_1 = require("./projectProvisioner");
 const projectUpdater_1 = require("./projectUpdater");
 const templateRepository_1 = require("./templateRepository");
-async function addModuleCommand(context, output) {
+async function addModuleCommand(context, output, configureTemplate = false) {
     try {
         if (!vscode.workspace.isTrusted)
             throw new Error("Python Project Creator requires a trusted workspace.");
@@ -49,7 +50,9 @@ async function addModuleCommand(context, output) {
             (0, templateRepository_1.loadTemplates)(context.extensionUri),
             (0, moduleRepository_1.loadModules)(context.extensionUri),
         ]);
-        const request = await (0, moduleAdditionWizard_1.runModuleAdditionWizard)(templates, modules);
+        const request = await (0, moduleAdditionWizard_1.runModuleAdditionWizard)(templates, modules, configureTemplate, (0, presetPreferences_1.readPresetPreferences)(context, vscode.workspace
+            .getConfiguration("pythonProjectCreator")
+            .get("rememberLastSelection", true)));
         if (!request) {
             return;
         }
@@ -59,7 +62,7 @@ async function addModuleCommand(context, output) {
         });
         await vscode.window.withProgress({
             location: vscode.ProgressLocation.Notification,
-            title: `Adding modules to ${request.manifest.projectName}`,
+            title: `${configureTemplate ? "Updating template in" : "Adding modules to"} ${request.manifest.projectName}`,
             cancellable: true,
         }, async (progress, token) => {
             await (0, projectProvisioner_1.provisionProject)({
@@ -78,8 +81,10 @@ async function addModuleCommand(context, output) {
                 },
             }, progress, output, token);
         });
-        await vscode.window.showInformationMessage(`Added modules to ${request.manifest.projectName}: ` +
-            `${request.addedModuleIds.join(", ")}.`);
+        await vscode.window.showInformationMessage(configureTemplate
+            ? `Template updated: ${request.options.template.label}. Existing dependencies and user files were preserved.`
+            : `Added modules to ${request.manifest.projectName}: ` +
+                `${request.addedModuleIds.join(", ")}.`);
     }
     catch (error) {
         await (0, commandUi_1.showCommandError)(output, "Could not add project modules", error);

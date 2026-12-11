@@ -1,3 +1,4 @@
+import { writeTemplateExample } from "./templateExample";
 import { planEditorFiles } from "./editorTasks";
 import { writeModuleAssets } from "./moduleAssets";
 import { workspaceAccess } from "./filePlan";
@@ -176,6 +177,7 @@ async function writeProject(
     workspaceAccess,
   );
   await writeModuleAssets(rootUri, options, workspaceAccess);
+  await writeTemplateExample(rootUri, options, workspaceAccess);
   await createProjectDocumentation(
     rootUri,
     options,

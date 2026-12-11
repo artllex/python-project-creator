@@ -27,6 +27,7 @@ dependencies = ${runtimeDependencies}
 dev = ${devDependencies}
 
 ${packageConfig}
+${!poetry && (0, projectDependencies_1.effectiveRuntimeDependencies)(options).some((req) => req.includes(" @ ")) ? "[tool.hatch.metadata]\nallow-direct-references = true\n" : ""}
 ${renderToolSections(options)}
 [build-system]
 requires = ["${buildRequires}"]

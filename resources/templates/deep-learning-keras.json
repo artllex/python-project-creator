@@ -1,0 +1,17 @@
+{
+  "id": "deep-learning-keras",
+  "extends": "minimal",
+  "label": "Deep Learning - Keras / TensorFlow",
+  "description": "Deep Learning - Keras / TensorFlow environment with individually selectable libraries and optional capabilities.",
+  "recommendedPython": "3.11",
+  "runtimeDependencies": [
+    "numpy",
+    "keras",
+    "tensorboard"
+  ],
+  "devDependencies": [],
+  "folders": [
+    "models"
+  ],
+  "defaultModules": []
+}

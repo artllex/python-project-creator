@@ -1,0 +1,14 @@
+{
+  "id": "package-build",
+  "label": "Build distributions",
+  "description": "Build Python wheels and source distributions.",
+  "category": "capability",
+  "runtimeDependencies": [],
+  "devDependencies": [
+    "build"
+  ],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

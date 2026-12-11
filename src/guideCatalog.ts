@@ -1,11 +1,9 @@
+import { templateCatalog } from "./templateCatalog";
 import { moduleIds, moduleMetadata } from "./moduleCatalog";
 import type { ModuleId } from "./moduleCatalog";
 export type GuideId =
-  | "template-minimal"
-  | "template-data-science"
-  | "template-machine-learning"
-  | "template-bayesian-marketing"
-  | "template-package"
+  | `template-${string}`
+  | "libraries"
   | "project-creator"
   | "pdm"
   | "hatch"
@@ -30,37 +28,24 @@ export const guideCategories: Record<string, string> = {
   development: "Development",
   capabilities: "Capabilities",
 };
-const coreGuides: Record<Exclude<GuideId, ModuleId>, GuideDescriptor> = {
-  "template-minimal": {
-    id: "template-minimal",
-    fileName: "templates/minimal.md",
-    title: "Minimal",
-    summary: "Write and run your first Python program.",
+const coreGuides = {
+  libraries: {
+    id: "libraries",
+    fileName: "project/libraries.md",
+    title: "Libraries by application",
+    summary: "Choose packages independently of the starting preset.",
   },
-  "template-data-science": {
-    id: "template-data-science",
-    fileName: "templates/data-science.md",
-    title: "Data Science",
-    summary: "Read and transform a small dataset.",
-  },
-  "template-machine-learning": {
-    id: "template-machine-learning",
-    fileName: "templates/machine-learning.md",
-    title: "Machine Learning",
-    summary: "Train and evaluate a first demonstration model.",
-  },
-  "template-bayesian-marketing": {
-    id: "template-bayesian-marketing",
-    fileName: "templates/bayesian-marketing.md",
-    title: "Bayesian Marketing",
-    summary: "Run a first Bayesian sampling check.",
-  },
-  "template-package": {
-    id: "template-package",
-    fileName: "templates/package.md",
-    title: "Package",
-    summary: "Build and validate a Python distribution.",
-  },
+  ...Object.fromEntries(
+    templateCatalog.map((t) => [
+      `template-${t.id}`,
+      {
+        id: `template-${t.id}`,
+        fileName: `templates/${t.id}.md`,
+        title: t.label,
+        summary: "Selected libraries, setup and a short optional example.",
+      },
+    ]),
+  ),
   "project-creator": {
     id: "project-creator",
     fileName: "project/creator.md",

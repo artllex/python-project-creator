@@ -1,0 +1,16 @@
+{
+  "id": "bayesian",
+  "extends": "data-science",
+  "label": "Bayesian",
+  "description": "General Bayesian inference with PyMC and ArviZ.",
+  "recommendedPython": "3.12",
+  "runtimeDependencies": [
+    "pymc",
+    "arviz"
+  ],
+  "devDependencies": [],
+  "folders": [
+    "models"
+  ],
+  "defaultModules": []
+}

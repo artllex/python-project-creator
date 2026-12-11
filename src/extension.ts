@@ -38,6 +38,10 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand(NEW_PROJECT_COMMAND, () =>
       createProjectCommand(context, output),
     ),
+    vscode.commands.registerCommand(
+      "pythonProjectCreator.configureTemplate",
+      () => addModuleCommand(context, output, true),
+    ),
     vscode.commands.registerCommand(ADD_MODULE_COMMAND, () =>
       addModuleCommand(context, output),
     ),

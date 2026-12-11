@@ -36,7 +36,7 @@ test("Python-provider picker returns only provider and selected path; Conda need
   assert.equal(await choosePythonProvider({ kind: "windows" }), undefined);
 });
 
-test("nine-step wizard keeps editable generated name last and saves manager/provider", async () => {
+test("ten-step wizard keeps editable generated name last and saves manager/provider", async () => {
   const [modules, templates] = await Promise.all([
     loadModules(resourceRoot),
     loadTemplates(resourceRoot),
@@ -65,8 +65,8 @@ test("nine-step wizard keeps editable generated name last and saves manager/prov
       return items.find((i) => i.action === "type");
     if (options.canPickMany) return [];
     if (options.title.includes("Editor setup")) return items[0];
-    if (options.title.includes("template"))
-      return items.find((item) => item.template.id === "minimal");
+    if (options.title.includes("Project preset"))
+      return items.find((item) => item.template?.id === "minimal");
     if (options.title.includes("Project manager")) {
       assert.deepEqual(
         items.map((i) => i.id),
@@ -128,14 +128,21 @@ test("nine-step wizard keeps editable generated name last and saves manager/prov
   assert.equal(result.pythonVersion, "3.12.8");
   assert.ok(!titles.some((t) => t.includes("Python version")));
   assert.equal(result.projectManager, "pdm");
+  assert.ok(
+    titles.findIndex((t) => t.includes("Project capabilities")) <
+      titles.findIndex((t) => t.includes("Python manager")),
+  );
   assert.equal(result.pythonProvider, "existing");
   assert.equal(result.projectName, "python-project-minimal-05");
-  assert.ok(titles.at(-1).includes("Step 9: Project name"));
-  assert.ok(titles.some((t) => t.includes("Step 3: Python manager")));
-  assert.equal(saved[0].pythonProvider, "existing");
+  assert.ok(titles.at(-1).includes("Step 10: Project name"));
+  assert.ok(titles.some((t) => t.includes("Step 5: Python manager")));
+  assert.equal(
+    saved.find((value) => value.pythonProvider).pythonProvider,
+    "existing",
+  );
   assert.ok(
-    titles.findIndex((t) => t.includes("Step 3: Python manager")) <
-      titles.findIndex((t) => t.includes("Step 5: Project manager")),
+    titles.findIndex((t) => t.includes("Step 5: Python manager")) <
+      titles.findIndex((t) => t.includes("Step 7: Project manager")),
   );
 });
 

@@ -65,11 +65,30 @@ module.exports = function createManagerHarness() {
     const selected = await mockVscode.window.showQuickPick(
       Object.entries(mapping).map(([id, key]) => ({ id, key, picked: true })),
       {
-        title: "Python Project Creator � Step 6: Project setup",
+        title: "Python Project Creator � Step 8: Project setup",
+
         canPickMany: true,
       },
     );
     return selected && new Set(selected.map((item) => item.id));
+  };
+
+  const libraryPicker = require("../../out/libraryPicker");
+
+  const { libraryCatalog } = require("../../out/libraryCatalog");
+
+  libraryPicker.chooseLibraryGroups = async (_preset, ids) => {
+    const selected = await mockVscode.window.showQuickPick(
+      libraryCatalog
+        .filter((lib) => !lib.capabilityId)
+        .map((lib) => ({ ...lib, picked: ids.includes(lib.id) })),
+      {
+        title: "Python Project Creator — Step 3: Libraries by application",
+        canPickMany: true,
+      },
+    );
+
+    return selected && selected.map((lib) => lib.id);
   };
   Module._load = originalLoad;
   const resourceRoot = Uri.file(path.resolve(__dirname, "../.."));

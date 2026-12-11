@@ -181,6 +181,7 @@ const {
 test("project guides include core tools and selected modules in stable order", () => {
   assert.deepEqual(guideIdsForProject(["quarto", "jupyter", "ruff"], true), [
     "project-creator",
+    "libraries",
     "poetry",
     "uv-python",
     "vscode",

@@ -1,9 +1,10 @@
 # Machine Learning
 
-This template extends Data Science with scikit-learn, XGBoost, LightGBM,
-CatBoost, Optuna, SHAP and PyCaret. See data-science.md for data layout.
-Python 3.11 is the template recommendation; check package compatibility before
-choosing another minor version. A model or training pipeline is not generated.
+This preset selects NumPy, pandas, SciPy, scikit-learn, XGBoost, LightGBM,
+CatBoost, Optuna, SHAP and MLflow. See data-science.md for data layout. PyCaret belongs
+to the separate AutoML preset/group. Python 3.11 is the default recommendation;
+check package compatibility before choosing another minor version.
+A model or training pipeline is not generated.
 
 Open Terminal > New Terminal at the project root containing pyproject.toml.
 Install dependencies using your manager guide before running examples.
@@ -48,8 +49,9 @@ force incompatible packages or upgrade the project's Python pin during Add Modul
 Keep the project path short. Deeply nested folders can exceed the Windows
 DLL loader path limit even when package installation succeeds. If imports
 report that a filename is too long, create a fresh project at a shorter path.
-The template requires PyCaret 3.3.2 or newer in the 3.x line to avoid obsolete
-releases depending on the deprecated sklearn distribution.
+If you add PyCaret from AutoML, the catalog uses >=3.3.2,<4 to avoid obsolete
+releases depending on the deprecated sklearn distribution. Its constraints may
+require older versions of the numerical libraries.
 
 Expected result: a numeric test score between 0 and 1. Its exact value can vary
 with library versions. The small demonstration is not evidence that a real

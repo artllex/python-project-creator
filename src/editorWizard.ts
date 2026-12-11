@@ -36,6 +36,7 @@ export async function chooseProjectSetup(
 
   return {
     actions: {
+      generateExample: selection.has("template-example"),
       initializeGit: keys.has("initializeGit"),
       installPackages: keys.has("installPackages"),
       openInVscode: keys.has("openInVscode"),

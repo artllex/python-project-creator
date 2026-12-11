@@ -1,5 +1,9 @@
 # Documentation and stability review
 
+For the fresh Python 3.12 Bayesian Marketing qualification and configurable
+template libraries, see [Template customization](TEMPLATE_CUSTOMIZATION.md).
+The older results below remain historical evidence.
+
 ## Documentation completion (MS-09)
 
 Dodano sześć generowanych przewodników: obsługa kreatora, Minimal, Data Science,

@@ -1,0 +1,14 @@
+{
+  "id": "plot-seaborn",
+  "label": "Seaborn",
+  "description": "Statistical charts using Matplotlib.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "seaborn"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}
