@@ -8,6 +8,36 @@ import { editorTaskCatalog } from "./editorTaskCatalog";
 const prefix = "Python Project Creator — ";
 const devIds = [...extraDevelopmentIds, "ruff", "pytest", "mypy", "pre-commit"];
 export const pickValues: Readonly<Record<string, readonly string[]>> = {
+  "development-tools": devIds,
+  "on-save": ["format", "fix"],
+  "local-configuration": [
+    "manager:uv",
+    "manager:poetry",
+    "manager:pdm",
+    "manager:hatch",
+    "manager:conda",
+    ...infrastructureIds,
+  ],
+  [prefix + "Step 5: Execution source"]: [
+    "existing",
+    "uv",
+    "poetry",
+    "pdm",
+    "hatch",
+    "conda",
+    "databricks",
+    "spark-connect",
+  ],
+  [prefix + "Step 6: Execution source"]: [
+    "existing",
+    "uv",
+    "poetry",
+    "pdm",
+    "hatch",
+    "conda",
+    "databricks",
+    "spark-connect",
+  ],
   [prefix + "Step 4: Project capabilities"]: moduleIds.filter(
     isFunctionalCapability,
   ),
@@ -101,6 +131,47 @@ export function safeChoiceValues(
               ? ["ruff", "pytest", "pre-commit"]
               : [];
   }
+  if (migrated[prefix + "Step 6: Execution source"] === undefined) {
+    const remote = migrated[prefix + "Step 6: Work environment"],
+      provider = migrated[prefix + "Step 7: Python manager"];
+    if (Array.isArray(remote) && remote.includes("databricks"))
+      migrated[prefix + "Step 6: Execution source"] = ["databricks"];
+    else if (Array.isArray(provider))
+      migrated[prefix + "Step 6: Execution source"] = provider;
+  }
+  if (migrated["on-save"] === undefined && Array.isArray(migrated.setup))
+    migrated["on-save"] = migrated.setup.filter((id) =>
+      ["format", "fix"].includes(String(id)),
+    );
+  const oldInfrastructure =
+    migrated[prefix + "Step 6.1: Local execution infrastructure"] ??
+    migrated["local-configuration"];
+  if (Array.isArray(oldInfrastructure) && oldInfrastructure.includes("jupyter"))
+    migrated[prefix + "Step 4: Project capabilities"] = [
+      ...new Set([
+        ...(Array.isArray(migrated[prefix + "Step 4: Project capabilities"])
+          ? (migrated[prefix + "Step 4: Project capabilities"] as string[])
+          : []),
+        "jupyter",
+      ]),
+    ];
+  const validation = migrated[prefix + "Step 4: Project capabilities"];
+  if (Array.isArray(validation)) {
+    const moved = validation.filter((id) =>
+      ["pydantic", "pydantic-settings"].includes(id),
+    );
+    if (moved.length) {
+      const prior = migrated["development-tools"] ??
+        migrated[prefix + "Step 5: Development tooling — Tools"] ?? [
+          "ruff",
+          "pytest",
+          "pre-commit",
+        ];
+      migrated["development-tools"] = [
+        ...new Set([...(Array.isArray(prior) ? prior : []), ...moved]),
+      ];
+    }
+  }
   const oldCapabilities = migrated[prefix + "Step 4: Project capabilities"];
   if (Array.isArray(oldCapabilities)) {
     if (
@@ -138,6 +209,12 @@ export function safeChoiceValues(
       migrated[prefix + "Step 5: Development tooling"] = ["custom"];
     }
   }
+  if (
+    migrated[prefix + "Step 5: Execution source"] === undefined &&
+    migrated[prefix + "Step 6: Execution source"] !== undefined
+  )
+    migrated[prefix + "Step 5: Execution source"] =
+      migrated[prefix + "Step 6: Execution source"];
   for (const [key, value] of Object.entries(migrated)) {
     if (
       key === "python-version" &&

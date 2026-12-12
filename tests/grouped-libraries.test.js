@@ -286,21 +286,28 @@ test("new-project wizard bridges SQLAlchemy library choice once and places prese
   }
 });
 
-test("ML preset selects every model and ML addition; probability/Bayesian/marketing share statistics", async () => {
+test("ML preset retains its existing libraries and Bayesian packages have their own logical group", async () => {
   const templates = await loadTemplates(resourceRoot);
   const ids = new Set(
     templateLibraries(templates.find((t) => t.id === "machine-learning")).map(
       (lib) => lib.id,
     ),
   );
-  for (const lib of libraryCatalog.filter((lib) =>
-    ["ml", "ml-tools"].includes(lib.group),
-  ))
-    assert.ok(ids.has(lib.id), lib.id);
+  for (const id of [
+    "scikit-learn",
+    "xgboost",
+    "lightgbm",
+    "catboost",
+    "optuna",
+    "shap",
+    "tensorboard",
+  ])
+    assert.ok(ids.has(id), id);
+  assert.ok(!ids.has("imbalanced-learn"));
   for (const id of ["statsmodels", "pymc", "arviz", "pymc-marketing"])
     assert.equal(
       libraryCatalog.find((lib) => lib.id === id).group,
-      "statistics",
+      id === "statsmodels" ? "statistics" : "bayesian",
     );
   assert.ok(ids.has("mlflow"));
   assert.equal(
@@ -351,4 +358,30 @@ test("Step 2 exposes nine application presets in four stable groups and keeps le
   assert.ok(!dl.runtimeDependencies.includes("tensorflow"));
   for (const id of ["package", "deep-learning-pytorch", "deep-learning-keras"])
     assert.ok(templates.some((t) => t.id === id));
+});
+
+test("curated statistical catalog omits alternatives and includes survival, GAM and imbalanced learning", () => {
+  const { libraryCatalog, libraryGroups } = require("../out/libraryCatalog");
+  const ids = new Set(libraryCatalog.map((lib) => lib.id));
+  for (const id of [
+    "pingouin",
+    "distfit",
+    "fitter",
+    "bambi",
+    "numpyro",
+    "pyfixest",
+    "pyomo",
+    "highspy",
+    "optbinning",
+  ]) {
+    assert.ok(!ids.has(id), id);
+  }
+  assert.ok(!libraryGroups.some((group) => group.id === "probability"));
+  for (const [id, group] of [
+    ["pygam", "statistics"],
+    ["scikit-survival", "survival"],
+    ["imbalanced-learn", "ml-tools"],
+  ]) {
+    assert.equal(libraryCatalog.find((lib) => lib.id === id)?.group, group);
+  }
 });

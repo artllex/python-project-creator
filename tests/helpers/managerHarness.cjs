@@ -61,6 +61,47 @@ module.exports = function createManagerHarness() {
     initial.filter((id) =>
       ["jupyter", "pyspark-local", "spark-connect"].includes(id),
     );
+  const localPicker = require("../../out/localEnvironmentWizard");
+  localPicker.chooseExecutionSource = async (target) => {
+    const python =
+      await require("../../out/pythonManagerWizard").choosePythonProvider(
+        target,
+      );
+    return python ? { environment: "local", python } : undefined;
+  };
+  localPicker.chooseLocalConfiguration = async (
+    provider,
+    defaultVersion,
+    _modules,
+    initial = [],
+    fixedVersion,
+  ) => {
+    const pythonVersion =
+      fixedVersion ??
+      (await mockVscode.window.showInputBox({
+        title: "Python Project Creator — Step 8: Python version",
+        value: defaultVersion,
+      }));
+    if (pythonVersion === undefined) return undefined;
+    const manager =
+      provider === "conda"
+        ? { id: "conda" }
+        : await mockVscode.window.showQuickPick(
+            require("../../out/tooling").managers.map((id) => ({
+              id,
+              label: id,
+            })),
+            { title: "Python Project Creator — Step 9: Project manager" },
+          );
+    if (!manager) return undefined;
+    return {
+      projectManager: manager.id,
+      pythonVersion,
+      infrastructure: initial.filter((id) =>
+        ["jupyter", "pyspark-local", "spark-connect"].includes(id),
+      ),
+    };
+  };
   const pickerModule = require("../../out/projectSetupPreview");
   pickerModule.pickProjectSetup = async (_inspect, _preview, nameOptions) => {
     const mapping = {

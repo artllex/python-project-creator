@@ -158,12 +158,12 @@ exports.run = async () => {
         "Leaf edits must republish UI rows",
       );
       let group = picker.items.find((item) => item.groupId === "generative-ai");
-      assert.equal(group.detail, "1/6 · Transformers");
+      assert.equal(group.detail.trim(), "1/6 · Transformers");
       assert.equal(group.description, undefined);
       picker.selectedItems = [];
       await settle();
       group = picker.items.find((item) => item.groupId === "generative-ai");
-      assert.equal(group.detail, "0/6");
+      assert.equal(group.detail.trim(), "0/6");
       assert.equal(group.description, undefined);
       assert.equal(picker.enabled, true);
     }
@@ -171,6 +171,76 @@ exports.run = async () => {
       "workbench.action.acceptSelectedQuickOpenItem",
     );
     assert.deepEqual(await summary, []);
+    let expandMl;
+    const groupedMl = nav.withNavigation(() =>
+      chooseLibraryGroups("ML hierarchy", ["scikit-learn"], (p, t) => {
+        picker = p;
+        expandMl = t;
+      }),
+    );
+    await delay(350);
+    await settle();
+    assert.ok(!picker.items.some((item) => item.groupId === "automl"));
+    expandMl("machine-learning");
+    await settle();
+    assert.deepEqual(
+      picker.items
+        .filter((item) => ["ml", "ml-tools", "automl"].includes(item.groupId))
+        .map((item) => item.groupId),
+      ["ml", "ml-tools", "automl"],
+    );
+    expandMl("automl");
+    await settle();
+    picker.selectedItems = [
+      ...picker.selectedItems,
+      picker.items.find((item) => item.libraryId === "h2o"),
+    ];
+    await settle();
+    await delay(200);
+    assert.match(
+      picker.items.find((item) => item.groupId === "machine-learning").detail,
+      /H2O/,
+    );
+    await vscode.commands.executeCommand(
+      "workbench.action.acceptSelectedQuickOpenItem",
+    );
+    assert.deepEqual((await groupedMl).sort(), ["scikit-learn", "h2o"].sort());
+    let expandStats;
+    const statsFlow = nav.withNavigation(() =>
+      chooseLibraryGroups("Statistics", ["statsmodels", "pymc"], (p, t) => {
+        picker = p;
+        expandStats = t;
+      }),
+    );
+    await delay(350);
+    await settle();
+    expandStats("statistical-methods");
+    await settle();
+    const statsGroups = [
+      "statistics",
+      "econometrics",
+      "bayesian",
+      "optimisation",
+      "survival",
+    ];
+    assert.deepEqual(
+      picker.items
+        .filter((item) => statsGroups.includes(item.groupId))
+        .map((item) => item.groupId),
+      statsGroups,
+    );
+    expandStats("bayesian");
+    await settle();
+    picker.selectedItems = [
+      ...picker.selectedItems,
+      picker.items.find((item) => item.libraryId === "cmdstanpy"),
+    ];
+    await settle();
+    await delay(200);
+    await vscode.commands.executeCommand(
+      "workbench.action.acceptSelectedQuickOpenItem",
+    );
+    assert.ok((await statsFlow).includes("cmdstanpy"));
     const templates = await require(
       path.join(ext.extensionPath, "out/templateRepository"),
     ).loadTemplates(vscode.Uri.file(ext.extensionPath));
@@ -225,10 +295,6 @@ exports.run = async () => {
     };
     const mlChoice = choosePreset(templates, undefined, false, mlPref);
     await delay(350);
-    await vscode.commands.executeCommand(
-      "workbench.action.acceptSelectedQuickOpenItem",
-    );
-    await delay(250);
     await vscode.commands.executeCommand(
       "workbench.action.acceptSelectedQuickOpenItem",
     );
@@ -289,10 +355,92 @@ exports.run = async () => {
     );
     assert.ok((await setupFlow).has("name:fresh-project"));
     memoryStore = new PresetStore(memoryContext);
-    assert.deepEqual(memoryStore.read(minimal).steps.setup, ["format"]);
+    assert.deepEqual(memoryStore.read(minimal).steps["on-save"], ["format"]);
     assert.ok(
       !JSON.stringify(memoryStore.read(minimal)).includes("fresh-project"),
     );
+    const { chooseLocalConfiguration } = require(
+      path.join(ext.extensionPath, "out/localEnvironmentWizard"),
+    );
+    const localModules = await require(
+      path.join(ext.extensionPath, "out/moduleRepository"),
+    ).loadModules(vscode.Uri.file(ext.extensionPath));
+    const combined = nav.withNavigation(() =>
+      chooseLocalConfiguration(
+        "uv",
+        "3.12",
+        localModules,
+        [],
+        undefined,
+        false,
+        (p) => (picker = p),
+      ),
+    );
+    await delay(450);
+    assert.equal(picker.value, "");
+    assert.match(picker.title, /Package management/);
+    assert.equal(picker.sortByLabel, false);
+    assert.ok(
+      !picker.items.some(
+        (item) =>
+          item.id === "jupyter" ||
+          item.id === "pyspark-local" ||
+          item.id === "spark-connect",
+      ),
+    );
+    assert.ok(picker.items.every((item) => item.alwaysShow));
+    picker.selectedItems = [
+      picker.items.find((item) => item.id === "manager:poetry"),
+    ];
+    await delay(250);
+    await vscode.commands.executeCommand(
+      "workbench.action.acceptSelectedQuickOpenItem",
+    );
+    const localResult = await combined;
+    assert.equal(localResult.projectManager, "poetry");
+    assert.deepEqual(localResult.infrastructure, []);
+    const combinedSetup = nav.withNavigation(() =>
+      pickProjectSetup(
+        (p) => {
+          picker = p;
+        },
+        false,
+        {
+          step: 7,
+          suggestedName: "combined-test",
+          validate: () => undefined,
+          development: localModules.filter(
+            (module) => module.category === "development",
+          ),
+          developmentDefaults: ["ruff", "pytest"],
+        },
+      ),
+    );
+    await delay(350);
+    await settle();
+    assert.match(picker.title, /Step 7: Development and project setup/);
+    assert.deepEqual(
+      picker.items
+        .filter((item) =>
+          [
+            "quality",
+            "automation",
+            "distribution",
+            "onSave",
+            "installation",
+            "editor",
+          ].includes(item.id),
+        )
+        .map((item) => item.id),
+      ["quality", "automation", "distribution", "installation", "editor"],
+    );
+    assert.ok(!picker.items.some((item) => item.id === "dev:ruff"));
+    await vscode.commands.executeCommand(
+      "workbench.action.acceptSelectedQuickOpenItem",
+    );
+    const combinedSelection = await combinedSetup;
+    assert.ok(combinedSelection.has("dev:ruff"));
+    assert.ok(combinedSelection.has("format"));
     await fs.writeFile(
       result,
       JSON.stringify(
@@ -302,7 +450,7 @@ exports.run = async () => {
           checks: [
             "native preset memory restores setup without reusing project name",
             "native Back command",
-            "native ML multi-selection restores a model subset",
+            "ML accepts directly and restores remembered model preferences",
             "Data Analysis and statistics accept directly",
             "native intermediate variant step restores Bayesian, H2O and LangGraph preferences",
             "repeated Transformers toggles republish summary/counter without locking",

@@ -2,6 +2,22 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.capabilityGroups = exports.moduleMetadata = exports.moduleIds = exports.moduleCatalog = void 0;
 exports.moduleCatalog = {
+    "pydantic-settings": {
+        guide: {
+            title: "Pydantic Settings",
+            summary: "Load typed application configuration from environment variables and .env files.",
+        },
+        group: "Code quality and tests",
+        detection: { packages: ["pydantic-settings"] },
+    },
+    pydantic: {
+        guide: {
+            title: "Pydantic",
+            summary: "Validate typed data and define application schemas.",
+        },
+        group: "Code quality and tests",
+        detection: { packages: ["pydantic"] },
+    },
     mlflow: {
         guide: {
             title: "MLflow",
@@ -287,6 +303,7 @@ exports.capabilityGroups = [
     "Reports and experiment tracking",
     "Visualisation",
     "Data access",
+    "Data validation and configuration",
     "Package distribution",
     "AI application frameworks",
     "Spark processing",

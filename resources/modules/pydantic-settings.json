@@ -1,0 +1,16 @@
+{
+  "id": "pydantic-settings",
+  "label": "Pydantic Settings",
+  "description": "Load typed application configuration from environment variables and .env files.",
+  "category": "development",
+  "runtimeDependencies": [
+    "pydantic-settings"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [
+    "pydantic"
+  ],
+  "requiresGit": false
+}

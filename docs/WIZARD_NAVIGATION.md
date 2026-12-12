@@ -126,3 +126,17 @@ native VS Code 1.150.0 verifies model-subset restoration, direct presets and Bac
 ## Combined final setup
 
 Development tooling is Step 8. Step 9 combines the project name and project setup: the input holds the name, while action rows remain visible regardless of that text. Invalid names prevent acceptance. Back preserves both the name and checkbox choices. The Project Manager row is a mockup only and performs no registration. Version control expands to Git and an SVN mockup; the SVN option performs no repository operation.
+
+
+## Machine Learning hierarchy in Step 3
+
+Machine Learning is a single collapsed parent containing three independently expandable subgroups: Models, Tuning and interpretation, then AutoML. The parent and subgroup rows show selected counts and package names. Both parent and subgroups start collapsed; collapsing preserves package selections. Searching temporarily reveals matching libraries in the nested groups and clearing the search restores the previous expansion state. Bulk selection continues to reach hidden libraries.
+
+This is presentation-only grouping. The logical groups `ml`, `ml-tools` and `automl` remain separate, so preset memory still stores only originally suggested groups. Placing AutoML under Machine Learning does not make AutoML eligible for a preset that suggested only models and tuning tools. Step 2.1 remains a separate variant screen.
+
+
+## ML direct selection and aligned details
+
+Machine Learning now proceeds directly from Step 2 to Step 3, without its former Step 2.1 model picker. Models are selected in the expandable Models subgroup. Previously saved model subsets remain valid. Other presets retain their intermediate variant screens.
+
+Descriptions and count lines follow the same indentation level as their labels: ML subgroup details are indented one level and package descriptions follow the package's nesting level. Nonbreaking spaces preserve the visible indentation in native QuickPick rendering.

@@ -15,9 +15,6 @@ import { presetGroups, visiblePresetIds } from "./templateCatalog";
 import {
   presetVariants,
   validFamilyVariant,
-  mlModelIds,
-  decodeMlModels,
-  encodeMlModels,
   presetFamilyId,
   presetFamilyLabel,
   applyPresetVariant,
@@ -261,9 +258,10 @@ export async function pickPreset(
               kind: vscode.QuickPickItemKind.Separator,
             });
             for (const preset of group.presets) {
-              const variants = direct.has(preset.id)
-                  ? undefined
-                  : presetVariants[preset.id],
+              const variants =
+                  direct.has(preset.id) || preset.id === "machine-learning"
+                    ? undefined
+                    : presetVariants[preset.id],
                 current = variantFor(preset.id);
               const template = resolve({ family: preset.id, variant: current });
               items.push({
@@ -430,34 +428,8 @@ export async function pickPreset(
     if (!familyChoice) return undefined;
     if (familyChoice.family === "new-user") return createUser();
     let choice = familyChoice;
-    if (!choice.legacy && choice.family === "machine-learning") {
-      const current = decodeMlModels(variantFor(choice.family)) ?? [
-        ...mlModelIds,
-      ];
-      const selected = await quickPick(
-        mlModelIds.map((id) => ({
-          id,
-          label: id,
-          picked: current.includes(id),
-          detail: presetDetail(
-            applyPresetVariant(templates, choice.family, id),
-            "",
-          ),
-        })),
-        {
-          title: "Python Project Creator — Step 2.1: Machine Learning models",
-          placeHolder: "Select model libraries; customise further in Step 3",
-          canPickMany: true,
-          ignoreFocusOut: true,
-          matchOnDetail: true,
-        },
-      );
-      if (!selected) return undefined;
-      choice = {
-        ...choice,
-        variant: encodeMlModels(selected.map((item) => item.id)),
-      };
-    }
+    if (!choice.legacy && choice.family === "machine-learning")
+      choice = { ...choice, variant: variantFor(choice.family) };
     const variants = presetVariants[choice.family];
     if (
       !choice.legacy &&

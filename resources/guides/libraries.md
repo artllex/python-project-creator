@@ -163,3 +163,50 @@ Every Step 5 profile (Quick, Standard, Strict, Custom) now opens the complete to
 MLflow is selected in Step 4, under **Reports and experiment tracking**, alongside Quarto. It is no longer a Step 3 ML tool. Its full runtime package is added when selected; no local tracking server is started automatically. Visualisation follows reporting; AI providers follows APIs and communication.
 
 Step 5 is now a single development-tool checklist, without Quick/Standard/Strict/Custom preset selection. The first items are Ruff, pytest with coverage, mypy and pre-commit, followed by GitHub Actions and distribution tools. Previously selected tool lists and legacy profile defaults are retained through memory migration.
+
+
+## Combined local Python screens
+
+Step 6 now lists local Python providers (Existing Python, uv, Poetry, PDM, Hatch, Conda) above a separate remote-compute section. Select exactly one source. Choosing Databricks retains its previous local-development setup flow for now; no new workspace behaviour is introduced.
+
+For local Python, Step 7 combines the Python version input with a single dependency-manager choice and local notebook/Spark infrastructure choices below. Typing a version does not hide list items. Existing interpreter versions are read and validated against that interpreter; Conda manages both roles. Quarto's required Jupyter dependency is retained. Local final setup follows as Step 8.
+
+Pydantic and pydantic-settings are selected under Code quality and tests in the final Development and project setup screen. Their packages are runtime dependencies.
+
+
+## Machine Learning hierarchy in Step 3
+
+Machine Learning is a single collapsed parent containing three independently expandable subgroups: Models, Tuning and interpretation, then AutoML. The parent and subgroup rows show selected counts and package names. Both parent and subgroups start collapsed; collapsing preserves package selections. Searching temporarily reveals matching libraries in the nested groups and clearing the search restores the previous expansion state. Bulk selection continues to reach hidden libraries.
+
+This is presentation-only grouping. The logical groups `ml`, `ml-tools` and `automl` remain separate, so preset memory still stores only originally suggested groups. Placing AutoML under Machine Learning does not make AutoML eligible for a preset that suggested only models and tuning tools. Step 2.1 remains a separate variant screen.
+
+
+## ML direct selection and aligned details
+
+Machine Learning now proceeds directly from Step 2 to Step 3, without its former Step 2.1 model picker. Models are selected in the expandable Models subgroup. Previously saved model subsets remain valid. Other presets retain their intermediate variant screens.
+
+Descriptions and count lines follow the same indentation level as their labels: ML subgroup details are indented one level and package descriptions follow the package's nesting level. Nonbreaking spaces preserve the visible indentation in native QuickPick rendering.
+
+
+## Statistical methods and imbalanced learning
+
+Step 3 groups Statistics, econometrics and optimisation into five collapsed subgroups:
+
+| Subgroup | Libraries |
+| --- | --- |
+| Statistical estimation and tests | statsmodels, scikit-posthocs, pyGAM |
+| Specialised econometrics | linearmodels, arch |
+| Bayesian modelling | PyMC, ArviZ, Stan — CmdStanPy, PyMC-Marketing |
+| Linear and mathematical optimisation | PuLP + HiGHS |
+| Survival and duration models | lifelines, scikit-survival |
+
+linearmodels covers panel and instrumental-variable models as well as multi-equation SUR, 3SLS and system GMM. CmdStanPy is the Python interface to Stan: running Stan models requires a separately configured CmdStan installation and compatible C++/Make toolchain. PPC does not install these native tools. PuLP is selected with its HiGHS extra (`pulp[highs]`) to include a solver dependency.
+
+Machine Learning → Tuning and interpretation also offers `imbalanced-learn` for over-sampling, under-sampling, SMOTE and resampling pipelines. Fit resampling only on training data or inside a cross-validation pipeline, never before splitting the full dataset.
+
+These additions are optional and do not expand preset defaults automatically. SciPy remains in data preparation; scikit-learn remains under ML models. Pingouin, distfit, fitter, Bambi, NumPyro, PyFixest, Pyomo, standalone HiGHS and OptBinning are omitted from the curated checklist; additional requirements can still be entered manually.
+
+
+## AI and general application capabilities
+
+AI contains Deep Learning, LLM application foundations and Generative AI subgroups. Pydantic and Pydantic Settings are selected under Code quality and tests in the final Development and project setup screen, independently of AI. LLM presets retain their recommendations. Pydantic Settings requires Pydantic.

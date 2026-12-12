@@ -174,7 +174,7 @@ test("grouped library bulk changes hidden members and preserves custom packages 
     q.buttons.find((b) => b.tooltip?.startsWith("Select all")),
   );
   q.fire("select", q.selectedItems);
-  assert.ok(q.items.find((i) => i.groupId === "ml").picked);
+  assert.ok(q.items.find((i) => i.groupId === "machine-learning").picked);
   q.value = "Polars";
   q.fire(
     "button",
@@ -242,7 +242,7 @@ test("setup bulk clears hidden tasks and save options, and filtered save selecti
   );
   q.fire("select", q.selectedItems);
   q.fire("accept");
-  assert.deepEqual([...(await pending)].sort(), ["fix", "format"]);
+  assert.deepEqual([...(await pending)].sort(), []);
 });
 
 test("search exposes collapsed library rows without changing collapse preference or other selections", async () => {
@@ -273,7 +273,7 @@ test("project setup carries the numbered Step 9 title", async () => {
   const pending = setup.pickProjectSetup();
   await tick();
   const q = shown.at(-1);
-  assert.match(q.title, /Step 10: Project setup/);
+  assert.match(q.title, /Step 10: Development and project setup/);
   q.hide();
   assert.equal(await pending, undefined);
 });
@@ -288,8 +288,11 @@ test("leaf edits republish fresh summary rows immediately and keep counter detai
   );
   await tick();
   const q = shown.at(-1);
+  assert.ok(!q.items.some((i) => i.groupId === "generative-ai"));
+  expand("ai");
+  q.fire("select", q.selectedItems);
   assert.equal(
-    q.items.find((i) => i.groupId === "generative-ai").detail,
+    q.items.find((i) => i.groupId === "generative-ai").detail.trim(),
     "0/6",
   );
   expand("generative-ai");
@@ -306,7 +309,7 @@ test("leaf edits republish fresh summary rows immediately and keep counter detai
   );
   q.fire("select", q.selectedItems);
   let group = q.items.find((i) => i.groupId === "generative-ai");
-  assert.equal(group.detail, "1/6 · Transformers");
+  assert.equal(group.detail.trim(), "1/6 · Transformers");
   assert.equal(group.description, undefined);
   assert.equal(q.activeItems[0].id, "transformers");
   assert.equal(q.keepScrollPosition, true);
@@ -314,7 +317,7 @@ test("leaf edits republish fresh summary rows immediately and keep counter detai
   q.fire("select", q.selectedItems);
   q.fire("select", q.selectedItems);
   group = q.items.find((i) => i.groupId === "generative-ai");
-  assert.equal(group.detail, "0/6");
+  assert.equal(group.detail.trim(), "0/6");
   assert.equal(group.description, undefined);
   q.fire("accept");
   assert.deepEqual(await pending, []);
@@ -349,65 +352,25 @@ test("Data Analysis and statistics are direct choices without buttons or interme
       assert.ok(selected.runtimeDependencies.includes("statsmodels"));
   }
 });
-test("ML models use multiple selection, only Libraries/Capabilities details, and persist the subset", async () => {
-  const { Uri } = require("./helpers/vscode.cjs"),
-    path = require("node:path");
+test("ML accepts directly without Step 2.1 and preserves recorded model preferences", async () => {
   const templates = await repository.loadTemplates(
-    Uri.file(path.resolve(__dirname, "..")),
+    mock.Uri.file(require("node:path").resolve(__dirname, "..")),
   );
-  const { readPresetPreferences } = require("../out/presetPreferences");
-  const storage = new Map();
-  const context = {
-    globalState: {
-      get: (k, f) => storage.get(k) ?? f,
-      update: async (k, v) => storage.set(k, JSON.parse(JSON.stringify(v))),
-    },
-  };
   shown = [];
-  let pending = presets.pickPreset(
-    templates,
-    "machine-learning",
-    false,
-    readPresetPreferences(context),
-  );
+  const flow = presets.pickPreset(templates, "machine-learning", false, {
+    state: { variants: { "machine-learning": "models:scikit-learn,xgboost" } },
+  });
   await tick();
-  let q = shown.at(-1);
-  q.selectedItems = [q.items.find((i) => i.id === "machine-learning")];
+  const q = shown.at(-1);
+  q.selectedItems = [
+    q.items.find((item) => item.family === "machine-learning"),
+  ];
   q.fire("accept");
-  await tick();
-  q = shown.at(-1);
-  assert.equal(q.canSelectMany, true);
-  assert.equal(q.items.length, 4);
-  for (const row of q.items) {
-    assert.match(row.detail, /^Libraries: .*\. Capabilities: /);
-    assert.equal(row.description, undefined);
-  }
-  q.selectedItems = q.items.filter((i) =>
-    ["scikit-learn", "xgboost"].includes(i.id),
-  );
-  q.fire("accept");
-  const selected = await pending;
-  assert.equal(selected.presetVariantId, "models:scikit-learn,xgboost");
-  assert.ok(selected.runtimeDependencies.includes("xgboost"));
-  assert.ok(!selected.runtimeDependencies.includes("catboost"));
-  pending = presets.pickPreset(
-    templates,
-    "machine-learning",
-    false,
-    readPresetPreferences(context),
-  );
-  await tick();
-  q = shown.at(-1);
-  q.selectedItems = [q.items.find((i) => i.id === "machine-learning")];
-  q.fire("accept");
-  await tick();
-  q = shown.at(-1);
-  assert.deepEqual(
-    q.selectedItems.map((i) => i.id),
-    ["scikit-learn", "xgboost"],
-  );
-  q.hide();
-  assert.equal(await pending, undefined);
+  const result = await flow;
+  assert.equal(shown.length, 1);
+  assert.equal(result.presetVariantId, "models:scikit-learn,xgboost");
+  assert.ok(result.runtimeDependencies.includes("xgboost"));
+  assert.ok(!result.runtimeDependencies.includes("catboost"));
 });
 test("Back from an intermediate variant returns to the preset list without saving or creating a project", async () => {
   const { Uri } = require("./helpers/vscode.cjs"),
@@ -649,7 +612,7 @@ test("a fresh wizard restores Step 3 only in suggested groups and a newly chosen
       [],
       undefined,
       {
-        state: { variants: { "machine-learning": "all" } },
+        state: { variants: { "machine-learning": "xgboost" } },
         storage: new PresetStore(ctx),
       },
     ),
@@ -659,10 +622,6 @@ test("a fresh wizard restores Step 3 only in suggested groups and a newly chosen
   q.selectedItems = [
     q.items.find((item) => item.family === "machine-learning"),
   ];
-  q.fire("accept");
-  await tick();
-  q = shown.at(-1);
-  q.selectedItems = [q.items.find((item) => item.id === "xgboost")];
   q.fire("accept");
   await tick();
   q = shown.at(-1);
@@ -794,40 +753,28 @@ test("creating a preset saves without producing project options and returns dire
     assert.match(q.title, /capabilities/);
     accept(q);
     q = await current();
-    assert.match(q.title, /Development tooling — Tools/);
-    assert.deepEqual(
-      q.items.slice(0, 4).map((item) => item.module.id),
-      ["ruff", "pytest", "mypy", "pre-commit"],
-    );
-    for (const id of [
-      "github-actions",
-      "package-build",
-      "package-publish",
-      "pre-commit",
-    ])
-      assert.ok(q.items.some((item) => item.module?.id === id));
-    q.selectedItems = q.items.filter((item) =>
-      ["ruff", "github-actions", "package-build"].includes(item.module?.id),
-    );
-    accept(q);
-    q = await current();
-    assert.match(q.title, /Work environment/);
-    q.selectedItems = [q.items.find((item) => item.id === "local")];
-    accept(q);
-    q = await current();
-    assert.match(q.title, /Local execution infrastructure/);
-    accept(q);
-    q = await current();
+    assert.match(q.title, /Execution source/);
     q.selectedItems = [q.items.find((item) => item.id === "uv")];
     accept(q);
     q = await current();
-    assert.match(q.title, /Python version/);
-    accept(q);
-    q = await current();
-    q.selectedItems = [q.items.find((item) => item.id === "uv")];
+    assert.match(q.title, /Package management/);
+    q.fire("select", q.selectedItems);
     accept(q);
     q = await current();
     assert.match(q.title, /Save preset/);
+    for (const id of ["quality", "automation", "distribution"]) {
+      q.fire("item", { item: q.items.find((i) => i.id === id) });
+      q.fire("select", q.selectedItems);
+    }
+    for (const id of ["ruff", "github-actions", "package-build"])
+      assert.ok(q.items.some((i) => i.id === "dev:" + id));
+    q.fire("select", [
+      ...q.selectedItems.filter((i) => !i.id.startsWith("dev:")),
+      ...q.items.filter((i) =>
+        ["dev:ruff", "dev:github-actions", "dev:package-build"].includes(i.id),
+      ),
+    ]);
+    q.fire("select", q.selectedItems);
     assert.equal(q.value, "Saved without project");
     q.fire("select", q.selectedItems);
     accept(q);
@@ -915,11 +862,15 @@ test("capabilities contain program features and local infrastructure stays outsi
   const flow = nav.withNavigation(() => chooseCapabilities(modules));
   await tick();
   let q = shown.at(-1);
+  assert.ok(!q.items.some((item) => item.module?.id === "quarto"));
+  q.fire("item", {
+    item: q.items.find((i) => i.groupKey === "Reports and experiment tracking"),
+  });
+  q.fire("select", q.selectedItems);
   assert.ok(q.items.some((item) => item.module?.id === "quarto"));
   assert.ok(
     !q.items.some((item) =>
       [
-        "jupyter",
         "pyspark-local",
         "spark-connect",
         "github-actions",
@@ -938,10 +889,9 @@ test("capabilities contain program features and local infrastructure stays outsi
   );
   await tick();
   q = shown.at(-1);
-  assert.deepEqual(
-    q.items.map((item) => item.module.id).sort(),
-    ["jupyter", "pyspark-local", "spark-connect"].sort(),
-  );
+  assert.deepEqual(q.items.map((item) => item.module.id).sort(), [
+    "spark-connect",
+  ]);
   q.selectedItems = [];
   q.fire("accept");
   assert.deepEqual(await local, ["jupyter"]);
@@ -962,18 +912,380 @@ test("MLflow reports and API provider groups use the requested capability order"
   await tick();
   const q = shown.at(-1),
     headers = q.items
-      .filter((item) => item.kind === -1)
-      .map((item) => item.label);
+      .filter((item) => item.groupKey && !item.groupKey.includes(" / "))
+      .map((item) => item.groupKey);
   assert.ok(headers.includes("Reports and experiment tracking"));
   assert.equal(
     headers.indexOf("Visualisation"),
     headers.indexOf("Reports and experiment tracking") + 1,
   );
-  assert.equal(
-    headers.indexOf("AI providers"),
-    headers.indexOf("APIs and communication") + 1,
+  assert.ok(!headers.includes("AI providers"));
+  q.fire("item", {
+    item: q.items.find((i) => i.groupKey === "APIs and communication"),
+  });
+  q.fire("select", q.selectedItems);
+  assert.ok(
+    q.items.some((i) => i.groupKey === "APIs and communication / AI providers"),
   );
+  const providerGroup = q.items.find(
+    (i) => i.groupKey === "APIs and communication / AI providers",
+  );
+  assert.equal(
+    providerGroup.label.length - providerGroup.label.trimStart().length,
+    4,
+  );
+  assert.equal(
+    providerGroup.detail.length - providerGroup.detail.trimStart().length,
+    4,
+  );
+  q.fire("item", { item: providerGroup });
+  q.fire("select", q.selectedItems);
+  for (const item of q.items.filter(
+    (i) => i.module?.id.startsWith("ai-") && !i.groupKey,
+  )) {
+    assert.equal(item.label.length - item.label.trimStart().length, 8);
+    assert.equal(item.detail.length - item.detail.trimStart().length, 8);
+  }
+  q.fire("item", {
+    item: q.items.find((i) => i.groupKey === "Reports and experiment tracking"),
+  });
+  q.fire("select", q.selectedItems);
   assert.ok(q.items.some((item) => item.module?.id === "mlflow"));
   q.fire("accept");
   assert.ok((await flow).includes("mlflow"));
+});
+
+test("combined local configuration enforces one manager, validates version, and keeps required Quarto infrastructure", async () => {
+  const { chooseLocalConfiguration } = withVscode(mock, () =>
+    require("../out/localEnvironmentWizard"),
+  );
+  const modules = await withVscode(mock, () =>
+    require("../out/moduleRepository"),
+  ).loadModules(mock.Uri.file(require("node:path").resolve(__dirname, "..")));
+  shown = [];
+  let values = {};
+  const flow = nav.withNavigation(() => {
+    nav.setChoiceMemory("local-test", {}, async (saved) => (values = saved));
+    return chooseLocalConfiguration("uv", "3.12", modules, [], undefined, true);
+  });
+  await tick();
+  const q = shown.at(-1);
+  assert.ok(q.items.every((item) => item.alwaysShow));
+  q.fire("select", q.selectedItems);
+  assert.equal(q.value, "");
+  q.fire("select", [
+    q.items.find((item) => item.id === "manager:uv"),
+    q.items.find((item) => item.id === "manager:poetry"),
+  ]);
+  assert.deepEqual(
+    q.selectedItems
+      .filter((item) => item.id?.startsWith("manager:"))
+      .map((item) => item.id),
+    ["manager:poetry"],
+  );
+  q.fire("accept");
+  const result = await flow;
+  assert.equal(result.projectManager, "poetry");
+  assert.deepEqual(result.infrastructure, []);
+  assert.equal(values["python-version"], "3.12");
+  assert.ok(values["local-configuration"].includes("manager:poetry"));
+});
+
+test("Machine Learning nests Models, tools and AutoML while search and selection retain hidden libraries", async () => {
+  shown = [];
+  let expand;
+  const flow = nav.withNavigation(() =>
+    libraries.chooseLibraryGroups(
+      "ML",
+      ["scikit-learn"],
+      (_q, t) => (expand = t),
+    ),
+  );
+  await tick();
+  const q = shown.at(-1);
+  assert.ok(q.items.some((item) => item.groupId === "machine-learning"));
+  assert.ok(
+    !q.items.some((item) =>
+      ["ml", "ml-tools", "automl"].includes(item.groupId),
+    ),
+  );
+  assert.match(
+    q.items.find((item) => item.groupId === "machine-learning").detail,
+    /scikit-learn/,
+  );
+  expand("machine-learning");
+  q.fire("select", q.selectedItems);
+  assert.deepEqual(
+    q.items
+      .filter((item) => ["ml", "ml-tools", "automl"].includes(item.groupId))
+      .map((item) => item.groupId),
+    ["ml", "ml-tools", "automl"],
+  );
+  assert.ok(!q.items.some((item) => item.libraryId === "h2o"));
+  expand("automl");
+  q.fire("select", q.selectedItems);
+  assert.ok(
+    q.items
+      .find((item) => item.groupId === "automl")
+      .detail.startsWith("\u00a0".repeat(4)),
+  );
+  assert.ok(
+    q.items
+      .find((item) => item.libraryId === "h2o")
+      .detail.startsWith("\u00a0".repeat(8)),
+  );
+  q.fire("select", [
+    ...q.selectedItems,
+    q.items.find((item) => item.libraryId === "h2o"),
+  ]);
+  q.fire("select", q.selectedItems);
+  assert.match(
+    q.items.find((item) => item.groupId === "machine-learning").detail,
+    /H2O/,
+  );
+  expand("machine-learning");
+  q.fire("select", q.selectedItems);
+  q.value = "TPOT";
+  q.fire("value", "TPOT");
+  q.fire("select", q.selectedItems);
+  assert.ok(q.items.some((item) => item.libraryId === "tpot"));
+  q.value = "";
+  q.fire("value", "");
+  q.fire("select", q.selectedItems);
+  assert.ok(!q.items.some((item) => item.groupId === "automl"));
+  q.fire("accept");
+  assert.deepEqual((await flow).sort(), ["scikit-learn", "h2o"].sort());
+});
+
+test("statistical methods have five collapsed subgroups and search finds multi-equation methods and Stan", async () => {
+  shown = [];
+  let expand;
+  const flow = nav.withNavigation(() =>
+    libraries.chooseLibraryGroups(
+      "Statistics",
+      ["statsmodels", "pymc"],
+      (_q, t) => (expand = t),
+    ),
+  );
+  await tick();
+  const q = shown.at(-1);
+  assert.ok(q.items.some((item) => item.groupId === "statistical-methods"));
+  assert.ok(!q.items.some((item) => item.groupId === "bayesian"));
+  expand("statistical-methods");
+  q.fire("select", q.selectedItems);
+  const ids = [
+    "statistics",
+    "econometrics",
+    "bayesian",
+    "optimisation",
+    "survival",
+  ];
+  assert.deepEqual(
+    q.items
+      .filter((item) => ids.includes(item.groupId))
+      .map((item) => item.groupId),
+    ids,
+  );
+  expand("bayesian");
+  q.fire("select", q.selectedItems);
+  const stan = q.items.find((item) => item.libraryId === "cmdstanpy");
+  assert.match(stan.label, /Stan/);
+  assert.match(stan.detail, /CmdStan.*C\+\+/);
+  q.fire("select", [...q.selectedItems, stan]);
+  q.fire("select", q.selectedItems);
+  q.value = "3SLS";
+  q.fire("value", "3SLS");
+  q.fire("select", q.selectedItems);
+  const systems = q.items.find((item) => item.libraryId === "linearmodels");
+  assert.match(systems.detail, /SUR, 3SLS and system GMM/);
+  q.fire("accept");
+  assert.ok((await flow).includes("cmdstanpy"));
+});
+
+test("development tooling cannot restore or bulk-select GitHub Actions when setup disables Git", async () => {
+  shown = [];
+  const flow = nav.withNavigation(async () => {
+    nav.setChoiceMemory("test", { setup: ["packages"] }, async () => {});
+    await nav.saveChoice("setup", ["packages"]);
+    return nav.quickPick(
+      [
+        {
+          label: "GitHub Actions",
+          module: { id: "github-actions" },
+          picked: true,
+        },
+        { label: "pre-commit", module: { id: "pre-commit" } },
+      ],
+      {
+        title: "Python Project Creator — Step 5: Development tooling — Tools",
+        canPickMany: true,
+      },
+    );
+  });
+  await tick();
+  const q = shown.at(-1);
+  q.fire("select", q.selectedItems);
+  assert.match(
+    q.items.find((i) => i.groupKey === "Automation and CI").detail,
+    /^0\/2/,
+  );
+  q.fire(
+    "button",
+    q.buttons.find((b) => b.tooltip?.startsWith("Select all")),
+  );
+  q.fire("select", q.selectedItems);
+  q.fire("accept");
+  assert.deepEqual(
+    (await flow).map((i) => i.module.id),
+    ["pre-commit"],
+  );
+});
+
+test("Step 6 validates and returns Python version before package management", async () => {
+  const { chooseExecutionSource } = withVscode(mock, () =>
+    require("../out/localEnvironmentWizard"),
+  );
+  shown = [];
+  const flow = nav.withNavigation(() =>
+    chooseExecutionSource({ kind: "windows", projectPath: "C:/test" }, "3.12"),
+  );
+  await tick();
+  const q = shown.at(-1);
+  assert.match(q.title, /Step 5/);
+  assert.equal(q.value, "3.12");
+  q.selectedItems = [q.items.find((i) => i.id === "uv")];
+  q.value = "wrong";
+  q.fire("accept");
+  assert.ok(!q.disposed);
+  q.value = "3.13";
+  q.fire("accept");
+  assert.equal((await flow).pythonVersion, "3.13");
+});
+
+test("Spark Connect is an execution source and Step 7 contains only package managers", async () => {
+  const { chooseExecutionSource } = withVscode(mock, () =>
+    require("../out/localEnvironmentWizard"),
+  );
+  shown = [];
+  const flow = nav.withNavigation(() =>
+    chooseExecutionSource({ kind: "windows", projectPath: "C:/test" }, "3.12"),
+  );
+  await tick();
+  const q = shown.at(-1);
+  assert.ok(q.items.some((i) => i.id === "spark-connect"));
+  assert.ok(!q.items.some((i) => i.id === "pyspark-local"));
+  q.selectedItems = [q.items.find((i) => i.id === "spark-connect")];
+  q.fire("accept");
+  assert.equal((await flow).sparkConnect, true);
+});
+
+test("combined setup preserves developer and save memory and clears hidden CI immediately without Git", async () => {
+  const modules = await withVscode(mock, () =>
+    require("../out/moduleRepository"),
+  ).loadModules(mock.Uri.file(require("node:path").resolve(__dirname, "..")));
+  shown = [];
+  let saved;
+  const flow = nav.withNavigation(() => {
+    nav.setChoiceMemory(
+      "combined",
+      {
+        setup: ["git"],
+        "development-tools": ["ruff", "github-actions"],
+        "on-save": ["format"],
+      },
+      async (values) => (saved = values),
+    );
+    return setup.pickProjectSetup(undefined, false, {
+      step: 7,
+      suggestedName: "combined",
+      validate: () => undefined,
+      development: modules.filter((m) => m.category === "development"),
+    });
+  });
+  await tick();
+  const q = shown.at(-1);
+  q.fire("select", q.selectedItems);
+  assert.match(q.title, /Step 7: Development and project setup/);
+  assert.equal(q.items.find((i) => i.kind !== -1).id, "git");
+  q.fire("item", { item: q.items.find((i) => i.id === "quality") });
+  q.fire("select", q.selectedItems);
+  for (const id of ["dev:pydantic", "dev:pydantic-settings", "format", "fix"])
+    assert.ok(q.items.some((i) => i.id === id));
+  assert.ok(!q.items.some((i) => i.id === "onSave"));
+  for (const id of ["automation", "distribution", "installation"]) {
+    q.fire("item", { item: q.items.find((i) => i.id === id) });
+    q.fire("select", q.selectedItems);
+  }
+  for (const id of [
+    "dev:ruff",
+    "dev:pydantic",
+    "format",
+    "fix",
+    "dev:github-actions",
+    "dev:package-build",
+    "packages",
+    "open",
+    "extensions",
+  ]) {
+    const item = q.items.find((i) => i.id === id);
+    assert.equal(item.label.length - item.label.trimStart().length, 4, id);
+    assert.equal(item.detail.length - item.detail.trimStart().length, 4, id);
+  }
+  q.fire("item", { item: q.items.find((i) => i.id === "automation") });
+  q.fire("select", q.selectedItems);
+
+  q.fire("item", { item: q.items.find((i) => i.id === "editor") });
+  q.fire("select", q.selectedItems);
+  for (const id of ["template-example", "debug", "tasks"]) {
+    const item = q.items.find((i) => i.id === id);
+    assert.ok(item.label.startsWith("    "));
+    assert.ok(item.detail.startsWith("\u00a0".repeat(4)));
+  }
+  q.fire("item", { item: q.items.find((i) => i.id === "tasks") });
+  q.fire("select", q.selectedItems);
+  assert.ok(
+    q.items.find((i) => i.id === "task:tests").label.startsWith("        "),
+  );
+
+  assert.deepEqual(
+    q.items
+      .filter((i) =>
+        [
+          "quality",
+          "automation",
+          "distribution",
+          "installation",
+          "editor",
+        ].includes(i.id),
+      )
+      .map((i) => i.id),
+    ["quality", "automation", "distribution", "installation", "editor"],
+  );
+  q.fire(
+    "select",
+    q.selectedItems.filter((i) => i.id !== "git"),
+  );
+  q.fire("select", q.selectedItems);
+  q.fire("item", { item: q.items.find((i) => i.id === "automation") });
+  q.fire("select", q.selectedItems);
+  assert.equal(
+    q.items.find((i) => i.id === "dev:github-actions").picked,
+    false,
+  );
+  q.fire("select", [
+    ...q.selectedItems,
+    q.items.find((i) => i.id === "dev:github-actions"),
+  ]);
+  q.fire("select", q.selectedItems);
+  assert.equal(
+    q.items.find((i) => i.id === "dev:github-actions").picked,
+    false,
+  );
+  q.fire("accept");
+  const chosen = await flow;
+  assert.ok(chosen.has("dev:ruff"));
+  assert.ok(chosen.has("format"));
+  assert.ok(!chosen.has("fix"));
+  assert.deepEqual(saved["development-tools"], ["ruff"]);
+  assert.deepEqual(saved["on-save"], ["format"]);
 });

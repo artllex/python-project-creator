@@ -15,8 +15,28 @@ exports.libraryGroups = [
     },
     {
         id: "statistics",
-        label: "Statistics, econometrics, probability, Bayesian and marketing",
-        detail: "Statistical and probabilistic models, inference, time series and marketing analytics.",
+        label: "Statistical estimation and tests",
+        detail: "Regression, additive models, statistical tests and multiple comparisons.",
+    },
+    {
+        id: "econometrics",
+        label: "Specialised econometrics",
+        detail: "Panel models, fixed effects, instrumental variables and multi-equation systems.",
+    },
+    {
+        id: "bayesian",
+        label: "Bayesian modelling",
+        detail: "Bayesian models, posterior analysis and Stan interfaces.",
+    },
+    {
+        id: "optimisation",
+        label: "Linear and mathematical optimisation",
+        detail: "Model optimisation problems and select a solver.",
+    },
+    {
+        id: "survival",
+        label: "Survival and duration models",
+        detail: "Time-to-event models and censored observations.",
     },
     {
         id: "ml",
@@ -26,7 +46,7 @@ exports.libraryGroups = [
     {
         id: "ml-tools",
         label: "ML: tuning and interpretation",
-        detail: "Optuna for tuning and SHAP for model explanations.",
+        detail: "Hyperparameter tuning, model explanations and imbalanced-class learning.",
     },
     {
         id: "deep-learning",
@@ -60,6 +80,55 @@ exports.libraryGroups = [
     },
 ];
 exports.libraryCatalog = [
+    {
+        id: "scikit-posthocs",
+        label: "scikit-posthocs",
+        group: "statistics",
+        detail: "Post-hoc tests and multiple comparisons.",
+    },
+    {
+        id: "pygam",
+        label: "pyGAM",
+        group: "statistics",
+        detail: "Generalized additive models (GAM), smooth effects and penalised splines.",
+    },
+    {
+        id: "linearmodels",
+        label: "linearmodels",
+        group: "econometrics",
+        detail: "Fixed effects, panel models, IV/2SLS/GMM and multi-equation systems: SUR, 3SLS and system GMM.",
+    },
+    {
+        id: "arch",
+        label: "arch",
+        group: "econometrics",
+        detail: "ARCH/GARCH volatility, financial time series, unit roots and cointegration.",
+    },
+    {
+        id: "cmdstanpy",
+        label: "Stan — CmdStanPy",
+        group: "bayesian",
+        detail: "Python interface to Stan. Running models also requires CmdStan and a compatible C++/Make toolchain; these are not installed automatically.",
+    },
+    {
+        id: "pulp",
+        label: "PuLP + HiGHS",
+        group: "optimisation",
+        detail: "Linear and mixed-integer programming, with the HiGHS solver dependency included.",
+        requirement: "pulp[highs]",
+    },
+    {
+        id: "lifelines",
+        label: "lifelines",
+        group: "survival",
+        detail: "Duration and survival analysis: Cox, AFT and censored observations.",
+    },
+    {
+        id: "scikit-survival",
+        label: "scikit-survival",
+        group: "survival",
+        detail: "Survival models including penalised Cox models and survival forests.",
+    },
     {
         id: "langchain",
         label: "LangChain",
@@ -167,12 +236,14 @@ exports.libraryCatalog = [
     },
     {
         id: "pydantic",
+        capabilityId: "pydantic",
         label: "Pydantic",
         group: "llm-app",
         detail: "Typed schemas and data validation.",
     },
     {
         id: "pydantic-settings",
+        capabilityId: "pydantic-settings",
         label: "Pydantic Settings",
         group: "llm-app",
         detail: "Application settings from environment variables.",
@@ -239,24 +310,24 @@ exports.libraryCatalog = [
         id: "statsmodels",
         label: "statsmodels",
         group: "statistics",
-        detail: "Statistical models, econometric regression and time-series analysis.",
+        detail: "OLS/WLS/GLS, GLM, GAM, robust/quantile and mixed models, tests, time series, VAR/VECM and diagnostics.",
     },
     {
         id: "pymc",
         label: "PyMC",
-        group: "statistics",
+        group: "bayesian",
         detail: "Define and sample probabilistic Bayesian models.",
     },
     {
         id: "arviz",
         label: "ArviZ",
-        group: "statistics",
+        group: "bayesian",
         detail: "Summaries and diagnostics of Bayesian inference.",
     },
     {
         id: "pymc-marketing",
         label: "PyMC-Marketing",
-        group: "statistics",
+        group: "bayesian",
         detail: "Marketing mix and customer lifetime models; current releases need Python 3.12+.",
     },
     {
@@ -309,6 +380,12 @@ exports.libraryCatalog = [
         group: "automl",
         requirement: "autogluon.tabular",
         detail: "Automated modelling of tabular data. Basic tabular package; optional model extras are not selected automatically.",
+    },
+    {
+        id: "imbalanced-learn",
+        label: "imbalanced-learn",
+        group: "ml-tools",
+        detail: "Resampling and pipelines for imbalanced classification, including SMOTE, over-sampling and under-sampling.",
     },
     {
         id: "optuna",

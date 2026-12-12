@@ -22,6 +22,9 @@ async function chooseProjectSetup(_last, nameOptions) {
         .filter((task) => selection.has(`task:${task.id}`))
         .map((task) => task.id);
     return {
+        developmentIds: [...selection]
+            .filter((id) => id.startsWith("dev:"))
+            .map((id) => id.slice(4)),
         projectName: [...selection].find((id) => id.startsWith("name:"))?.slice(5),
         actions: {
             generateExample: selection.has("template-example"),

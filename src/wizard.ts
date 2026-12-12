@@ -1,8 +1,8 @@
-import { extraDevelopmentIds, aiFrameworkIds } from "./moduleSections";
 import {
-  chooseWorkEnvironment,
-  chooseInfrastructure,
-} from "./workEnvironmentWizard";
+  chooseExecutionSource,
+  chooseLocalConfiguration,
+} from "./localEnvironmentWizard";
+import { extraDevelopmentIds, aiFrameworkIds } from "./moduleSections";
 import { readPresetPreferences } from "./presetPreferences";
 import { PresetStore } from "./presetStore";
 import {
@@ -42,10 +42,6 @@ import {
 } from "./naming";
 
 const LAST_SELECTIONS_KEY = "pythonProjectCreator.lastSelections";
-
-interface ModuleQuickPickItem extends vscode.QuickPickItem {
-  module: ProjectModuleDefinition;
-}
 
 export async function runProjectWizard(
   context: vscode.ExtensionContext,
@@ -110,34 +106,28 @@ async function runProjectWizardBody(
     (id) => extraDevelopmentIds.includes(id),
   );
   const profile: ToolingProfile = "custom";
-  const developmentIds = await chooseCustomDevelopmentModules(modules, [
-    "ruff",
-    "pytest",
-    "pre-commit",
-    ...suggestedDevelopment,
-  ]);
-  if (!developmentIds) return undefined;
 
-  const environment = await chooseWorkEnvironment(
-    (template.defaultCapabilityIds ?? []).includes("databricks"),
+  const target = createProjectTarget(parentUri);
+  const source = await chooseExecutionSource(
+    target,
+    template.compatibilityNote
+      ? template.recommendedPython
+      : (configuredPythonVersion ?? template.recommendedPython),
   );
-  if (!environment) return undefined;
+  if (!source) return undefined;
+  const environment = source.environment;
+  if (source.sparkConnect) capabilityIds.push("spark-connect");
   if (environment === "databricks") capabilityIds.push("databricks");
-  const infrastructureIds = await chooseInfrastructure(
-    environment,
-    modules,
-    template.defaultCapabilityIds ?? [],
-    capabilityIds.includes("quarto"),
-  );
-  if (!infrastructureIds) return undefined;
-  const selectedPython = await choosePythonProvider(
-    createProjectTarget(parentUri),
-  );
+  let infrastructureIds: ModuleId[] = [];
+  const selectedPython =
+    environment === "databricks"
+      ? await choosePythonProvider(target)
+      : source.python;
   if (!selectedPython) return undefined;
-  let projectManager: import("./models").ProjectManager;
+  let projectManager: import("./models").ProjectManager = "uv";
   let pythonProvider = selectedPython.provider;
   let pythonExecutable = selectedPython.executable;
-  let pythonVersion: string | undefined;
+  let pythonVersion: string | undefined = source.pythonVersion;
   if (pythonProvider === "existing") {
     const channel = vscode.window.createOutputChannel(
       "Python Project Creator: Interpreter",
@@ -161,7 +151,7 @@ async function runProjectWizardBody(
         return info.version;
       },
     );
-  } else {
+  } else if (environment === "databricks") {
     const defaultPythonVersion = template.compatibilityNote
       ? template.recommendedPython
       : (configuredPythonVersion ?? template.recommendedPython);
@@ -185,6 +175,21 @@ async function runProjectWizardBody(
     pythonVersion = pythonVersion.trim();
     await saveChoice("python-version", pythonVersion);
   }
+  if (environment === "local") {
+    const config = await chooseLocalConfiguration(
+      pythonProvider,
+      pythonVersion ?? template.recommendedPython,
+      modules,
+      template.defaultCapabilityIds ?? [],
+      pythonProvider === "existing" ? pythonVersion : undefined,
+      capabilityIds.includes("quarto"),
+    );
+    if (!config) return undefined;
+    pythonVersion = config.pythonVersion;
+    projectManager = config.projectManager;
+    infrastructureIds = config.infrastructure;
+  }
+  if (!pythonVersion) return undefined;
   if (
     template.compatibilityNote &&
     pythonMinor(pythonVersion) !== pythonMinor(template.recommendedPython)
@@ -203,7 +208,7 @@ async function runProjectWizardBody(
   }
 
   if (pythonProvider === "conda") projectManager = "conda";
-  else {
+  else if (environment === "databricks") {
     const manager = await quickPick(
       managers.map((id) => ({ label: managerLabel(id), id })),
       {
@@ -214,32 +219,54 @@ async function runProjectWizardBody(
     );
     if (!manager) return undefined;
     projectManager = manager.id;
-    if (projectManager === "conda") {
-      const choice = await vscode.window.showWarningMessage(
-        "Conda must manage both Python and the project environment. Use Conda for both?",
-        { modal: true },
-        "Use Conda for both",
-      );
-      if (choice !== "Use Conda for both") return undefined;
-      pythonProvider = "conda";
-      pythonExecutable = undefined;
-    }
   }
-
-  const selectedModules = resolveModuleDependencies(
-    [
-      ...capabilityIds,
-      ...developmentIds,
-      ...infrastructureIds,
-      ...(template.defaultCapabilityIds ?? []).filter((id) =>
-        aiFrameworkIds.includes(id),
-      ),
-    ],
-    modules,
-  );
+  if (projectManager === "conda" && pythonProvider !== "conda") {
+    const choice = await vscode.window.showWarningMessage(
+      "Conda must manage both Python and the project environment. Use Conda for both?",
+      { modal: true },
+      "Use Conda for both",
+    );
+    if (choice !== "Use Conda for both") return undefined;
+    pythonProvider = "conda";
+    pythonExecutable = undefined;
+  }
   const presetOnly =
     !!template.userPresetId && !storage.contains(template.userPresetId);
   const setup = await chooseProjectSetup(last, {
+    step: environment === "local" ? 7 : 9,
+    development: modules
+      .filter((module) => module.category === "development")
+      .sort(
+        (a, b) =>
+          [
+            "ruff",
+            "pytest",
+            "mypy",
+            "pydantic",
+            "pydantic-settings",
+            "pre-commit",
+            "github-actions",
+            "package-build",
+            "package-publish",
+          ].indexOf(a.id) -
+          [
+            "ruff",
+            "pytest",
+            "mypy",
+            "pydantic",
+            "pydantic-settings",
+            "pre-commit",
+            "github-actions",
+            "package-build",
+            "package-publish",
+          ].indexOf(b.id),
+      ),
+    developmentDefaults: [
+      "ruff",
+      "pytest",
+      "pre-commit",
+      ...suggestedDevelopment,
+    ],
     presetOnly,
     suggestedName: presetOnly
       ? template.label
@@ -261,6 +288,24 @@ async function runProjectWizardBody(
       : validateProjectName,
   });
   if (!setup?.projectName) return undefined;
+  let developmentIds = setup.developmentIds ?? [
+    "ruff",
+    "pytest",
+    "pre-commit",
+    ...suggestedDevelopment,
+  ];
+  const selectedModules = resolveModuleDependencies(
+    [
+      ...capabilityIds,
+      ...developmentIds,
+      ...infrastructureIds,
+      ...(template.defaultCapabilityIds ?? []).filter((id) =>
+        aiFrameworkIds.includes(id),
+      ),
+    ],
+    modules,
+  );
+
   if (presetOnly) {
     await storage.finalize(
       { ...template, label: setup.projectName },
@@ -272,6 +317,17 @@ async function runProjectWizardBody(
     );
     returnToPresets();
   }
+  if (!setup.actions.initializeGit) {
+    const index = selectedModules.findIndex(
+      (module) => module.id === "github-actions",
+    );
+    if (index >= 0) selectedModules.splice(index, 1);
+    developmentIds = developmentIds.filter((id) => id !== "github-actions");
+    await saveChoice(
+      "Python Project Creator — Step 5: Development tooling — Tools",
+      developmentIds,
+    );
+  }
   const actions = await ensureModuleActionRequirements(
     setup.actions,
     selectedModules,
@@ -281,11 +337,6 @@ async function runProjectWizardBody(
   }
 
   const editor = { ...setup.editor };
-  if (
-    editor.formatOnSave === "fix" &&
-    !selectedModules.some((module) => module.id === "ruff")
-  )
-    editor.formatOnSave = "format";
 
   const normalizedProjectName = setup.projectName;
   const databricks = capabilityIds.includes("databricks")
@@ -340,43 +391,6 @@ async function chooseParentFolder(
     title: "Python Project Creator — Step 1: Project location",
   });
   return selected?.[0];
-}
-
-async function chooseCustomDevelopmentModules(
-  modules: ProjectModuleDefinition[],
-  lastIds: ModuleId[] | undefined,
-): Promise<ModuleId[] | undefined> {
-  const remembered = new Set(lastIds ?? ["ruff"]);
-  const items: ModuleQuickPickItem[] = modules
-    .filter((module) => module.category === "development")
-    .sort((a, b) => {
-      const order = [
-        "ruff",
-        "pytest",
-        "mypy",
-        "pre-commit",
-        "github-actions",
-        "package-build",
-        "package-publish",
-      ];
-      return order.indexOf(a.id) - order.indexOf(b.id);
-    })
-    .map((module) => ({
-      label: module.label,
-      detail: module.description,
-      picked: remembered.has(module.id),
-      module,
-    }));
-
-  const selected = await quickPick(items, {
-    title: "Python Project Creator — Step 5: Development tooling — Tools",
-    placeHolder: "Choose development tools, automation and packaging",
-    canPickMany: true,
-    ignoreFocusOut: true,
-  });
-  return (selected as ModuleQuickPickItem[] | undefined)?.map(
-    (item: ModuleQuickPickItem) => item.module.id,
-  );
 }
 
 async function ensureModuleActionRequirements(

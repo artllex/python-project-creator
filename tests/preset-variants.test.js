@@ -262,3 +262,59 @@ test("LLM framework variants are editable Step 3 libraries and can be removed wi
     assert.ok(!cleared.runtimeDependencies.includes(library));
   }
 });
+
+test("new statistical library selections render requirements without changing preset defaults", async () => {
+  const templates = await loadTemplates(resourceRoot),
+    base = templates.find((t) => t.id === "minimal");
+  const selected = selectTemplateLibraries(base, [
+    "statsmodels",
+    "pygam",
+    "linearmodels",
+    "cmdstanpy",
+    "pulp",
+    "scikit-survival",
+    "imbalanced-learn",
+    "lifelines",
+  ]);
+  assert.ok(selected.runtimeDependencies.includes("cmdstanpy"));
+  assert.ok(selected.runtimeDependencies.includes("pulp[highs]"));
+  assert.ok(!base.runtimeDependencies.includes("cmdstanpy"));
+  const text = h.renderPyproject(
+    {
+      parentUri: Uri.file(os.tmpdir()),
+      projectName: "statistical-demo",
+      packageName: "statistical_demo",
+      pythonVersion: "3.12",
+      projectManager: "uv",
+      pythonProvider: "uv",
+      template: selected,
+      profile: "custom",
+      modules: [],
+      actions: {
+        initializeGit: false,
+        installPackages: false,
+        openInVscode: false,
+      },
+    },
+    "3.12.13",
+  );
+  for (const id of ["pygam", "scikit-survival", "imbalanced-learn"]) {
+    assert.ok(selected.runtimeDependencies.includes(id));
+    assert.ok(text.includes(id));
+  }
+  assert.match(text, /cmdstanpy/);
+  assert.match(text, /pulp\[highs\]/);
+});
+
+test("LLM presets recommend general Pydantic capabilities without retaining them as Step 3 libraries", async () => {
+  const templates = await loadTemplates(resourceRoot);
+  const base = templates.find((t) => t.id === "llm-application");
+  const selected = selectTemplateLibraries(
+    base,
+    templateLibraries(base).map((lib) => lib.id),
+  );
+  for (const id of ["pydantic", "pydantic-settings"]) {
+    assert.ok(selected.defaultCapabilityIds.includes(id));
+    assert.ok(!selected.runtimeDependencies.includes(id));
+  }
+});

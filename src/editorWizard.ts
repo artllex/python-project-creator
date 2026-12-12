@@ -1,6 +1,11 @@
 import { editorTaskCatalog } from "./editorTaskCatalog";
 import { pickProjectSetup, SetupNameOptions } from "./projectSetupPreview";
-import type { EditorOptions, LastSelections, ProjectActions } from "./models";
+import type {
+  ModuleId,
+  EditorOptions,
+  LastSelections,
+  ProjectActions,
+} from "./models";
 
 type SetupKey =
   | keyof ProjectActions
@@ -10,6 +15,7 @@ type SetupKey =
   | "tasks"
   | "debug";
 export interface ProjectSetup {
+  developmentIds?: ModuleId[];
   projectName?: string;
   actions: ProjectActions;
   editor: EditorOptions;
@@ -37,6 +43,9 @@ export async function chooseProjectSetup(
     .map((task) => task.id);
 
   return {
+    developmentIds: [...selection]
+      .filter((id) => id.startsWith("dev:"))
+      .map((id) => id.slice(4) as ModuleId),
     projectName: [...selection].find((id) => id.startsWith("name:"))?.slice(5),
     actions: {
       generateExample: selection.has("template-example"),

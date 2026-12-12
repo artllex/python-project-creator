@@ -1,5 +1,4 @@
 import type { ModuleId, ProjectModuleDefinition } from "./models";
-import { infrastructureIds } from "./moduleSections";
 import { quickPick, saveChoice } from "./wizardNavigation";
 export async function chooseWorkEnvironment(
   databricks = false,
@@ -40,7 +39,7 @@ export async function chooseInfrastructure(
   if (environment === "databricks") return [];
   const selected = await quickPick(
     modules
-      .filter((module) => infrastructureIds.includes(module.id))
+      .filter((module) => module.id === "spark-connect")
       .map((module) => ({
         module,
         label:

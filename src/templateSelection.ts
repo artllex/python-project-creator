@@ -44,7 +44,15 @@ export function selectTemplateLibraries(
     ["wrangling", "data-access"].includes(lib.group),
   );
   const models = libraries.some((lib) =>
-    ["ml", "ml-tools", "automl", "statistics"].includes(lib.group),
+    [
+      "ml",
+      "ml-tools",
+      "automl",
+      "statistics",
+      "econometrics",
+      "bayesian",
+      "survival",
+    ].includes(lib.group),
   );
   const pycaret = selected.has("pycaret");
   const marketing = selected.has("pymc-marketing");

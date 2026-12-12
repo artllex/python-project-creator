@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.chooseLibraryGroups = chooseLibraryGroups;
+const quickPickIndent_1 = require("./quickPickIndent");
 const wizardNavigation_1 = require("./wizardNavigation");
 const additionalRequirements_1 = require("./additionalRequirements");
 const vscode = __importStar(require("vscode"));
@@ -81,6 +82,33 @@ async function chooseLibraryGroupsBody(presetLabel, initial, inspect, extras) {
     let suspended = false;
     const selected = new Set(initial.filter((id) => !libraryCatalog_1.libraryById.get(id)?.capabilityId));
     const expanded = new Set();
+    // Presentation parents do not change the logical groups used by preset memory.
+    const sections = [
+        {
+            id: "ai",
+            label: "Artificial Intelligence",
+            groups: ["deep-learning", "llm-app", "generative-ai"],
+        },
+        {
+            id: "statistical-methods",
+            label: "Statistics, econometrics and optimisation",
+            groups: [
+                "statistics",
+                "econometrics",
+                "bayesian",
+                "optimisation",
+                "survival",
+            ],
+        },
+        {
+            id: "machine-learning",
+            label: "Machine Learning",
+            groups: ["ml", "ml-tools", "automl"],
+        },
+    ];
+    const parentOf = (id) => sections.find((section) => section.groups.includes(id));
+    const membersFor = (id) => libraryCatalog_1.libraryCatalog.filter((lib) => !lib.capabilityId &&
+        (sections.find((section) => section.id === id)?.groups ?? [id]).includes(lib.group));
     let visible = [];
     let painting = false, awaiting = false;
     let previous = new Set();
@@ -90,30 +118,37 @@ async function chooseLibraryGroupsBody(presetLabel, initial, inspect, extras) {
         const activeId = picker.activeItems?.[0]?.id;
         painting = true;
         const searching = !!picker.value?.trim();
-        visible = libraryCatalog_1.libraryGroups
-            .filter((group) => libraryCatalog_1.libraryCatalog.some((lib) => lib.group === group.id && !lib.capabilityId))
-            .flatMap((group) => {
-            const members = libraryCatalog_1.libraryCatalog.filter((lib) => lib.group === group.id && !lib.capabilityId);
-            const count = members.filter((lib) => selected.has(lib.id)).length;
+        const detailFor = (members) => {
+            const checked = members.filter((lib) => selected.has(lib.id));
+            return `${checked.length}/${members.length}${checked.length ? " · " + checked.map((lib) => lib.label).join(", ") : ""}`;
+        };
+        const groupRows = (group, nested = false) => {
+            const members = membersFor(group.id);
+            if (!members.length)
+                return [];
+            const label = nested
+                ? "    " +
+                    ({
+                        ml: "Models",
+                        "ml-tools": "Tuning and interpretation",
+                        automl: "AutoML",
+                    }[group.id] ?? group.label)
+                : group.label;
             return [
-                {
-                    ...row(`separator:${group.id}`, {
-                        id: `separator:${group.id}`,
-                        label: "",
-                    }),
-                    kind: vscode.QuickPickItemKind.Separator,
-                },
+                ...(!nested
+                    ? [
+                        {
+                            id: `separator:${group.id}`,
+                            label: "",
+                            kind: vscode.QuickPickItemKind.Separator,
+                        },
+                    ]
+                    : []),
                 row(`group:${group.id}`, {
                     id: `group:${group.id}`,
                     groupId: group.id,
-                    label: group.label,
-                    detail: `${count}/${members.length}${count
-                        ? " · " +
-                            members
-                                .filter((lib) => selected.has(lib.id))
-                                .map((lib) => lib.label)
-                                .join(", ")
-                        : ""}`,
+                    label,
+                    detail: (nested ? "\u00a0".repeat(4) : "") + detailFor(members),
                     buttons: [
                         {
                             iconPath: new vscode.ThemeIcon(expanded.has(group.id) || searching
@@ -127,9 +162,39 @@ async function chooseLibraryGroupsBody(presetLabel, initial, inspect, extras) {
                     ? members.map((lib) => row(lib.id, {
                         id: lib.id,
                         libraryId: lib.id,
-                        label: `    ${lib.label}`,
-                        detail: lib.detail,
+                        ...(0, quickPickIndent_1.indentQuickPick)({ label: lib.label, detail: lib.detail }, nested ? 2 : 1),
                     }))
+                    : []),
+            ];
+        };
+        visible = libraryCatalog_1.libraryGroups.flatMap((group) => {
+            const section = parentOf(group.id);
+            if (!section)
+                return groupRows(group);
+            if (group.id !== section.groups[0])
+                return [];
+            return [
+                {
+                    id: `separator:${section.id}`,
+                    label: "",
+                    kind: vscode.QuickPickItemKind.Separator,
+                },
+                {
+                    id: `group:${section.id}`,
+                    groupId: section.id,
+                    label: section.label,
+                    detail: detailFor(membersFor(section.id)),
+                    buttons: [
+                        {
+                            iconPath: new vscode.ThemeIcon(expanded.has(section.id) || searching
+                                ? "chevron-down"
+                                : "chevron-right"),
+                            tooltip: "Expand or collapse subgroups",
+                        },
+                    ],
+                },
+                ...(expanded.has(section.id) || searching
+                    ? section.groups.flatMap((id) => groupRows(libraryCatalog_1.libraryGroups.find((group) => group.id === id), true))
                     : []),
             ];
         });
@@ -137,9 +202,7 @@ async function chooseLibraryGroupsBody(presetLabel, initial, inspect, extras) {
         const checked = visible.filter((item) => item.libraryId
             ? selected.has(item.libraryId)
             : item.groupId
-                ? libraryCatalog_1.libraryCatalog
-                    .filter((lib) => lib.group === item.groupId && !lib.capabilityId)
-                    .every((lib) => selected.has(lib.id))
+                ? membersFor(item.groupId).every((lib) => selected.has(lib.id))
                 : false);
         for (const item of visible)
             item.picked = checked.includes(item);
@@ -154,6 +217,8 @@ async function chooseLibraryGroupsBody(presetLabel, initial, inspect, extras) {
         painting = false;
     };
     const toggle = (id) => {
+        if (parentOf(id) && !expanded.has(id))
+            expanded.add(parentOf(id).id);
         if (expanded.has(id))
             expanded.delete(id);
         else
@@ -177,7 +242,12 @@ async function chooseLibraryGroupsBody(presetLabel, initial, inspect, extras) {
                 for (const lib of libraryCatalog_1.libraryCatalog.filter((lib) => !lib.capabilityId)) {
                     const group = libraryCatalog_1.libraryGroups.find((group) => group.id === lib.group);
                     if (filter &&
-                        ![lib.label, lib.detail, group.label]
+                        ![
+                            lib.label,
+                            lib.detail,
+                            group.label,
+                            parentOf(lib.group)?.label ?? "",
+                        ]
                             .join(" ")
                             .toLowerCase()
                             .includes(filter))
@@ -267,7 +337,7 @@ async function chooseLibraryGroupsBody(presetLabel, initial, inspect, extras) {
                             : selected.delete(item.libraryId);
                 for (const item of visible)
                     if (item.groupId && next.has(item.id) !== previous.has(item.id))
-                        for (const lib of libraryCatalog_1.libraryCatalog.filter((lib) => lib.group === item.groupId && !lib.capabilityId))
+                        for (const lib of membersFor(item.groupId))
                             next.has(item.id)
                                 ? selected.add(lib.id)
                                 : selected.delete(lib.id);

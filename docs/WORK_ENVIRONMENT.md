@@ -36,3 +36,12 @@ Every Step 5 profile (Quick, Standard, Strict, Custom) now opens the complete to
 MLflow is selected in Step 4, under **Reports and experiment tracking**, alongside Quarto. It is no longer a Step 3 ML tool. Its full runtime package is added when selected; no local tracking server is started automatically. Visualisation follows reporting; AI providers follows APIs and communication.
 
 Step 5 is now a single development-tool checklist, without Quick/Standard/Strict/Custom preset selection. The first items are Ruff, pytest with coverage, mypy and pre-commit, followed by GitHub Actions and distribution tools. Previously selected tool lists and legacy profile defaults are retained through memory migration.
+
+
+## Combined local Python screens
+
+Step 6 now lists local Python providers (Existing Python, uv, Poetry, PDM, Hatch, Conda) above a separate remote-compute section. Select exactly one source. Choosing Databricks retains its previous local-development setup flow for now; no new workspace behaviour is introduced.
+
+For local Python, Step 7 combines the Python version input with a single dependency-manager choice and local notebook/Spark infrastructure choices below. Typing a version does not hide list items. Existing interpreter versions are read and validated against that interpreter; Conda manages both roles. Quarto's required Jupyter dependency is retained. Local final setup follows as Step 8.
+
+Pydantic and pydantic-settings remain Step 3 libraries under LLM application foundations, not development tooling.

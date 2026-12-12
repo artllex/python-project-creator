@@ -197,3 +197,71 @@ Every Step 5 profile (Quick, Standard, Strict, Custom) now opens the complete to
 MLflow is selected in Step 4, under **Reports and experiment tracking**, alongside Quarto. It is no longer a Step 3 ML tool. Its full runtime package is added when selected; no local tracking server is started automatically. Visualisation follows reporting; AI providers follows APIs and communication.
 
 Step 5 is now a single development-tool checklist, without Quick/Standard/Strict/Custom preset selection. The first items are Ruff, pytest with coverage, mypy and pre-commit, followed by GitHub Actions and distribution tools. Previously selected tool lists and legacy profile defaults are retained through memory migration.
+
+
+## Combined local Python screens
+
+Step 6 now lists local Python providers (Existing Python, uv, Poetry, PDM, Hatch, Conda) above a separate remote-compute section. Select exactly one source. Choosing Databricks retains its previous local-development setup flow for now; no new workspace behaviour is introduced.
+
+For local Python, Step 7 combines the Python version input with a single dependency-manager choice and local notebook/Spark infrastructure choices below. Typing a version does not hide list items. Existing interpreter versions are read and validated against that interpreter; Conda manages both roles. Quarto's required Jupyter dependency is retained. Local final setup follows as Step 8.
+
+Pydantic and pydantic-settings remain Step 3 libraries under LLM application foundations, not development tooling.
+
+
+## Machine Learning hierarchy in Step 3
+
+Machine Learning is a single collapsed parent containing three independently expandable subgroups: Models, Tuning and interpretation, then AutoML. The parent and subgroup rows show selected counts and package names. Both parent and subgroups start collapsed; collapsing preserves package selections. Searching temporarily reveals matching libraries in the nested groups and clearing the search restores the previous expansion state. Bulk selection continues to reach hidden libraries.
+
+This is presentation-only grouping. The logical groups `ml`, `ml-tools` and `automl` remain separate, so preset memory still stores only originally suggested groups. Placing AutoML under Machine Learning does not make AutoML eligible for a preset that suggested only models and tuning tools. Step 2.1 remains a separate variant screen.
+
+
+## ML direct selection and aligned details
+
+Machine Learning now proceeds directly from Step 2 to Step 3, without its former Step 2.1 model picker. Models are selected in the expandable Models subgroup. Previously saved model subsets remain valid. Other presets retain their intermediate variant screens.
+
+Descriptions and count lines follow the same indentation level as their labels: ML subgroup details are indented one level and package descriptions follow the package's nesting level. Nonbreaking spaces preserve the visible indentation in native QuickPick rendering.
+
+
+## Grouped setup screens
+
+Step 4 capabilities and Step 5 development tools use expandable groups. Group checkboxes toggle all members; toolbar actions also affect collapsed members. Search reveals matching options and hidden selections survive Back. Development tools are grouped into Code quality and tests, Automation and CI, and Package distribution.
+
+Step 6 separates Existing Python from managed Python providers. Step 7 describes dependency managers and separates them from optional local runtimes. Step 8 groups version control and Project Manager (still a mockup), installation/opening actions, and editor/project features.
+
+
+## API hierarchy and Git-dependent CI
+
+Artificial Intelligence is the Step 3 parent for Deep Learning, LLM and Generative AI. Step 4 APIs and communication contains HTTP clients, API services, Email and AI providers. Each subgroup preserves independent selections.
+
+GitHub Actions is cleared when remembered setup disables Git and is removed from the final configuration if Git is not selected in project setup. Selecting Git later does not silently re-enable CI. Step 7 uses a native, nonselectable separator before local runtimes. Label sorting is disabled where the VS Code runtime supports it, preserving the separator while entering the Python version.
+
+
+## Python version and package management
+
+Step 6 accepts the requested Python version alongside the execution source. Existing Python reads the actual interpreter version; Databricks retains its separate local-development configuration for now. Step 7 Package management chooses a dependency manager and optional execution packages, without asking for Python version again. PySpark Local runs a local Spark engine and requires Java; Spark Connect is only a client for an existing server. Neither is required for ordinary Python projects or workspace-only Databricks work.
+
+Step 8 starts with three collapsed groups separated by native lines: Version control (including Project Manager mockup), Installation and opening (packages, extensions and new window), and Editor and project features (remaining settings).
+
+
+## Notebook, execution and editor options
+
+Step 4 Reports and experiment tracking includes Jupyter notebooks. Quarto retains its required Jupyter dependency. Step 5 includes an independent On save group for Format on save and Fix on save; these are editor options, not Python dependencies. Python formatting/fixes require Ruff. Previous save preferences and notebook selections migrate to their new sections.
+
+Step 6 offers Spark Connect Client alongside Databricks. Spark Connect creates a local client environment (uv supplies Python, the next step chooses the package manager) and needs an existing Spark server; no server or connection is started automatically. PySpark Local is no longer offered in the wizard. Existing manifests retain compatibility. Step 7 contains dependency managers only.
+
+Step 8 contains a single Git checkbox, Installation and opening, and Editor and project features (tasks, debugging and optional short example). SVN and Project Manager mockups are removed; On save choices are in Step 5.
+
+
+## Combined development and project setup
+
+The local wizard now proceeds from Step 4 Capabilities to Step 5 Python version and execution source, Step 6 Package management and Step 7 Development and project setup. The final screen keeps the project name above collapsed groups: Code quality and tests, Automation and CI, Package distribution, On save, then Git, Installation and opening, and Editor and project features. GitHub Actions is cleared immediately when Git is unchecked. Existing developer selections and save preferences migrate into this screen. Back retains the complete selection and name draft. Saving a preset still returns to Step 2 without creating project files.
+
+
+## Updated code quality grouping
+
+Git is the first option in the combined final step. Code quality and tests contains Ruff, pytest, mypy, Pydantic, Pydantic Settings and the Format/Fix on save options. Pydantic choices have moved from capabilities; they remain runtime dependencies for application validation and configuration. LLM presets retain their recommendations, and previous choices migrate. Editor/project child labels and descriptions are indented, with individual tasks one level deeper.
+
+
+## Consistent nested rows
+
+Every expanded group uses one indentation level for child names and detail lines; each further nesting level adds the same spacing. This includes installation/opening, developer tools, editor features, individual tasks, library subgroups and API provider subgroups. Repainting or repeatedly expanding a group does not accumulate padding.

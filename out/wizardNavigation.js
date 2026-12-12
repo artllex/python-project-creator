@@ -49,6 +49,7 @@ exports.customStep = customStep;
 exports.bulkAction = bulkAction;
 exports.stageTitle = stageTitle;
 exports.wizardDraft = wizardDraft;
+const groupedModulePick_1 = require("./groupedModulePick");
 const presetMemoryValues_1 = require("./presetMemoryValues");
 const node_async_hooks_1 = require("node:async_hooks");
 const vscode = __importStar(require("vscode"));
@@ -78,13 +79,15 @@ function choiceValues() {
 }
 async function saveChoice(key, value) {
     if (key !== "setup" &&
+        key !== "on-save" &&
         key !== "python-version" &&
+        key !== "local-configuration" &&
         !rememberedPickTitles.has(key))
         return;
     const memory = sessions.getStore()?.memory;
     if (!memory)
         return;
-    Object.assign(memory.values, (0, presetMemoryValues_1.safeChoiceValues)({ [key]: value }));
+    Object.assign(memory.values, (0, presetMemoryValues_1.safeChoiceValues)({ ...memory.values, [key]: value }));
     await memory.save({ ...memory.values });
 }
 class WizardBack extends Error {
@@ -221,8 +224,16 @@ exports.quickPick = (async (items, options = {}, token) => {
         if (!Array.isArray(remembered))
             return list;
         return list
-            .map((item) => ({ ...item, picked: remembered.includes(identity(item)) }))
-            .sort((a, b) => options.canPickMany ? 0 : Number(b.picked) - Number(a.picked));
+            .map((item) => ({
+            ...item,
+            picked: options.saveOptions && ["format", "fix"].includes(identity(item))
+                ? options.saveOptions.includes(identity(item))
+                : remembered.includes(identity(item)),
+        }))
+            .sort((a, b) => options.canPickMany ||
+            list.some((item) => item.kind === vscode.QuickPickItemKind.Separator)
+            ? 0
+            : Number(b.picked) - Number(a.picked));
     };
     const remember = async (result) => {
         if (result !== undefined && rememberedPickTitles.has(options.title))
@@ -234,6 +245,12 @@ exports.quickPick = (async (items, options = {}, token) => {
     return remember(await customStep("pick:" + options.title, async (previous) => {
         const requestBack = backHandler();
         const list = prepare(await items);
+        if (options.canPickMany && /Step [45]:/.test(options.title ?? ""))
+            return (0, groupedModulePick_1.groupedModulePick)(list, {
+                ...options,
+                gitDisabled: Array.isArray(readChoice("setup")) &&
+                    !readChoice("setup").includes("git"),
+            }, previous, requestBack, token);
         const q = vscode.window.createQuickPick();
         Object.assign(q, {
             title: options.title,
@@ -243,12 +260,18 @@ exports.quickPick = (async (items, options = {}, token) => {
             matchOnDetail: options.matchOnDetail,
             matchOnDescription: options.matchOnDescription,
         });
+        if (options.versionInput !== undefined) {
+            q.value = previous?.pythonVersion ?? options.versionInput;
+            if ("sortByLabel" in q)
+                Reflect.set(q, "sortByLabel", false);
+        }
         const wanted = previous === undefined
             ? undefined
             : new Set((Array.isArray(previous) ? previous : [previous]).map(identity));
         q.items = list.map((item) => ({
             ...item,
             picked: wanted ? wanted.has(identity(item)) : item.picked,
+            ...(options.versionInput !== undefined ? { alwaysShow: true } : {}),
         }));
         // createQuickPick does not apply QuickPickItem.picked as showQuickPick does.
         if (q.canSelectMany)
@@ -268,6 +291,21 @@ exports.quickPick = (async (items, options = {}, token) => {
             let result, back = false;
             const subscriptions = [
                 q.onDidAccept(() => {
+                    if (options.versionInput !== undefined) {
+                        const item = q.selectedItems[0];
+                        if (!item)
+                            return;
+                        const error = item.id === "existing" || item.id === "databricks"
+                            ? undefined
+                            : options.validateVersion(q.value.trim());
+                        if (error) {
+                            q.title = String(error);
+                            return;
+                        }
+                        result = { ...item, pythonVersion: q.value.trim() };
+                        q.hide();
+                        return;
+                    }
                     result = q.canSelectMany
                         ? [...q.selectedItems]
                         : q.selectedItems[0];
@@ -279,6 +317,8 @@ exports.quickPick = (async (items, options = {}, token) => {
                         result = q.canSelectMany
                             ? [...q.selectedItems]
                             : q.activeItems[0];
+                        if (options.versionInput !== undefined && result)
+                            result = { ...result, pythonVersion: q.value };
                         q.hide();
                         return;
                     }

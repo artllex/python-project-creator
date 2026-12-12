@@ -1,0 +1,14 @@
+{
+  "id": "pydantic",
+  "label": "Pydantic",
+  "description": "Validate typed data and define application schemas.",
+  "category": "development",
+  "runtimeDependencies": [
+    "pydantic"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

@@ -2,7 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.chooseWorkEnvironment = chooseWorkEnvironment;
 exports.chooseInfrastructure = chooseInfrastructure;
-const moduleSections_1 = require("./moduleSections");
 const wizardNavigation_1 = require("./wizardNavigation");
 async function chooseWorkEnvironment(databricks = false) {
     const selected = await (0, wizardNavigation_1.quickPick)([
@@ -30,7 +29,7 @@ async function chooseInfrastructure(environment, modules, initial = [], quarto =
     if (environment === "databricks")
         return [];
     const selected = await (0, wizardNavigation_1.quickPick)(modules
-        .filter((module) => moduleSections_1.infrastructureIds.includes(module.id))
+        .filter((module) => module.id === "spark-connect")
         .map((module) => ({
         module,
         label: module.id === "jupyter" ? "Local Jupyter notebooks" : module.label,

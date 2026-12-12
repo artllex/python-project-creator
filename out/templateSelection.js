@@ -37,7 +37,15 @@ function selectTemplateLibraries(template, ids) {
         .filter((lib) => lib.dev)
         .map((lib) => lib.requirement ?? lib.id);
     const data = libraries.some((lib) => ["wrangling", "data-access"].includes(lib.group));
-    const models = libraries.some((lib) => ["ml", "ml-tools", "automl", "statistics"].includes(lib.group));
+    const models = libraries.some((lib) => [
+        "ml",
+        "ml-tools",
+        "automl",
+        "statistics",
+        "econometrics",
+        "bayesian",
+        "survival",
+    ].includes(lib.group));
     const pycaret = selected.has("pycaret");
     const marketing = selected.has("pymc-marketing");
     const bayesian = selected.has("pymc") || selected.has("arviz");

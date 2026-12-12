@@ -115,7 +115,10 @@ test("only explicitly allowed choices are persisted; names, paths, credentials a
     {
       "python-version": "3.12",
       setup: ["git"],
+      "on-save": [],
       "Python Project Creator — Step 7: Python manager": ["uv"],
+      "Python Project Creator — Step 6: Execution source": ["uv"],
+      "Python Project Creator — Step 5: Execution source": ["uv"],
     },
   );
 });
@@ -189,13 +192,13 @@ test("legacy infrastructure and CI/package selections move to their new sections
   });
   assert.deepEqual(
     migrated["Python Project Creator — Step 4: Project capabilities"],
-    ["quarto"],
+    ["quarto", "jupyter"],
   );
   assert.deepEqual(
     migrated[
       "Python Project Creator — Step 6.1: Local execution infrastructure"
     ],
-    ["jupyter"],
+    undefined,
   );
   assert.deepEqual(
     migrated["Python Project Creator — Step 5: Development tooling"],
@@ -230,4 +233,60 @@ test("legacy AI capability selections migrate into remembered framework librarie
     memory.steps["Python Project Creator — Step 4: Project capabilities"],
     [],
   );
+});
+
+test("visual ML nesting does not extend model/tool memory to AutoML", () => {
+  const { rememberedLibraries } = require("../out/presetStore");
+  assert.deepEqual(
+    rememberedLibraries(
+      ["scikit-learn", "optuna"],
+      ["xgboost", "shap", "h2o", "tpot"],
+    ),
+    ["xgboost", "shap"],
+  );
+});
+
+test("statistical subgroups do not extend Bayesian preset memory to unrelated methods", () => {
+  const { rememberedLibraries } = require("../out/presetStore");
+  assert.deepEqual(
+    rememberedLibraries(
+      ["pymc", "arviz"],
+      ["cmdstanpy", "scikit-posthocs", "linearmodels", "pulp"],
+    ),
+    ["cmdstanpy"],
+  );
+  assert.deepEqual(
+    rememberedLibraries(
+      ["statsmodels"],
+      ["scikit-posthocs", "pygam", "pymc", "lifelines"],
+    ),
+    ["scikit-posthocs", "pygam"],
+  );
+});
+
+test("migrated save options survive subsequent project setup saves", () => {
+  const first = safeChoiceValues({ setup: ["format"] });
+  assert.deepEqual(first["on-save"], ["format"]);
+  const next = safeChoiceValues({ ...first, setup: ["git"] });
+  assert.deepEqual(next["on-save"], ["format"]);
+});
+
+test("Pydantic capability memory migrates to development choices", () => {
+  const result = safeChoiceValues({
+    "Python Project Creator — Step 4: Project capabilities": [
+      "pydantic",
+      "pydantic-settings",
+      "quarto",
+    ],
+    "development-tools": ["ruff"],
+  });
+  assert.deepEqual(
+    result["Python Project Creator — Step 4: Project capabilities"],
+    ["quarto"],
+  );
+  assert.deepEqual(result["development-tools"], [
+    "ruff",
+    "pydantic",
+    "pydantic-settings",
+  ]);
 });

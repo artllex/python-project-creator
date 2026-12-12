@@ -14,6 +14,23 @@ export interface ModuleMetadata {
   };
 }
 export const moduleCatalog = {
+  "pydantic-settings": {
+    guide: {
+      title: "Pydantic Settings",
+      summary:
+        "Load typed application configuration from environment variables and .env files.",
+    },
+    group: "Code quality and tests",
+    detection: { packages: ["pydantic-settings"] },
+  },
+  pydantic: {
+    guide: {
+      title: "Pydantic",
+      summary: "Validate typed data and define application schemas.",
+    },
+    group: "Code quality and tests",
+    detection: { packages: ["pydantic"] },
+  },
   mlflow: {
     guide: {
       title: "MLflow",
@@ -313,6 +330,7 @@ export const capabilityGroups = [
   "Reports and experiment tracking",
   "Visualisation",
   "Data access",
+  "Data validation and configuration",
   "Package distribution",
   "AI application frameworks",
   "Spark processing",
