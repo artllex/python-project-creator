@@ -168,3 +168,32 @@ with slow transfers; a timeout alone does not mean your Python version is wrong.
 
 Data Analysis and Statistics & Econometrics are direct presets. Their libraries
 can be customised in Step 3. Variant/model detail rows show Libraries and Capabilities.
+
+
+## Preset memory
+
+Library choices are remembered independently per preset, only in groups originally suggested by that preset; deselecting an entire suggested group is remembered too. Other groups apply to the current project only. Capabilities, managers, Python version, development tooling and final setup choices are remembered per preset. Names, executable paths and connection credentials are not reused.
+
+Use **+ New preset** in Step 2 to start with an empty named configuration. Confirm **Save preset** to save it under **My presets** and return to Step 2 without creating a project. Select it afterward to create a project. Use the trash button to select a saved user preset for deletion, then confirm **Delete**; cancelling preserves it. The restore button beside a preset clears remembered overrides and restores its original definition. Disable **Remember Last Selection** to stop automatic remembering; your explicitly created presets remain available.
+
+
+
+## Current wizard sections
+
+After Step 3 (libraries), Step 4 selects program capabilities, including Quarto reports. Step 5 selects development tooling: Quick/Standard/Strict/Custom; Custom also offers GitHub Actions, pre-commit and distribution build/publish tools. Step 6 chooses Local or Databricks. Local optionally configures Jupyter and Spark in Step 6.1; Databricks uses workspace infrastructure. Python manager/version/project manager follow in Steps 7/8/9; final setup is Step 10.
+
+Quarto remains a reporting capability; its current local execution dependencies are resolved automatically. Older remembered choices are migrated into the new sections. This ordering change does not add remote dependency deployment.
+
+
+## AI libraries and development tool selection
+
+LangChain, LangGraph and LlamaIndex are Step 3 libraries under LLM application foundations. LLM preset variants preselect their corresponding library; deselecting it also removes its associated integration from the generated selection. AI provider APIs remain capabilities. Visualisation immediately follows Reports in capabilities.
+
+Every Step 5 profile (Quick, Standard, Strict, Custom) now opens the complete tool checklist, including pre-commit, GitHub Actions, build and twine. Profiles provide initial selections; users can edit them without choosing Custom first. An edited selection becomes Custom. Changing profile deliberately resets that checklist to the new profile's defaults. Existing custom selections are migrated.
+
+
+## Current reporting and development selection
+
+MLflow is selected in Step 4, under **Reports and experiment tracking**, alongside Quarto. It is no longer a Step 3 ML tool. Its full runtime package is added when selected; no local tracking server is started automatically. Visualisation follows reporting; AI providers follows APIs and communication.
+
+Step 5 is now a single development-tool checklist, without Quick/Standard/Strict/Custom preset selection. The first items are Ruff, pytest with coverage, mypy and pre-commit, followed by GitHub Actions and distribution tools. Previously selected tool lists and legacy profile defaults are retained through memory migration.

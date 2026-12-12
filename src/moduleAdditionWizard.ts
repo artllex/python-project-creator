@@ -1,3 +1,8 @@
+import { infrastructureIds, aiFrameworkIds } from "./moduleSections";
+import {
+  chooseWorkEnvironment,
+  chooseInfrastructure,
+} from "./workEnvironmentWizard";
 import type { PresetPreferences } from "./presetVariants";
 import { withNavigation } from "./wizardNavigation";
 import { quickPick } from "./wizardNavigation";
@@ -105,7 +110,25 @@ async function runModuleAdditionWizardBody(
       ...(template.defaultCapabilityIds ?? []),
     ]);
     if (!capabilities) return undefined;
-    capabilityIds = capabilities;
+    const environment = await chooseWorkEnvironment(
+      manifest.modules.includes("databricks"),
+    );
+    if (!environment) return undefined;
+    const infrastructure = await chooseInfrastructure(
+      environment,
+      allModules,
+      manifest.modules,
+      capabilities.includes("quarto"),
+    );
+    if (!infrastructure) return undefined;
+    capabilityIds = [
+      ...capabilities,
+      ...infrastructure,
+      ...(template.defaultCapabilityIds ?? []).filter((id) =>
+        aiFrameworkIds.includes(id),
+      ),
+      ...(environment === "databricks" ? ["databricks" as const] : []),
+    ];
     if (
       template.compatibilityNote &&
       pythonMinor(manifest.pythonResolved) !==
@@ -255,9 +278,11 @@ async function chooseModules(
   const items: ModuleQuickPickItem[] = available.map((module) => ({
     label: module.label,
     description:
-      module.category === "capability"
-        ? "Project capability"
-        : "Development tooling",
+      infrastructureIds.includes(module.id) || module.id === "databricks"
+        ? "Execution infrastructure"
+        : module.category === "capability"
+          ? "Project capability"
+          : "Development tooling",
     detail:
       module.description +
       (module.requiresModules.length

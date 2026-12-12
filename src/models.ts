@@ -19,6 +19,7 @@ export interface ProjectModuleDefinition {
 }
 
 export interface TemplateDefinition {
+  userPresetId?: string;
   presetVariantId?: string;
   additionalRequirements?: string[];
   defaultCapabilityIds?: ModuleId[];

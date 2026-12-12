@@ -1,3 +1,4 @@
+import { pickValues, safeChoiceValues } from "./presetMemoryValues";
 import { AsyncLocalStorage } from "node:async_hooks";
 import * as vscode from "vscode";
 interface Entry {
@@ -11,8 +12,53 @@ interface Session {
   current?: number;
   snapshots: Map<string, unknown>;
   drafts: Map<string, unknown>;
+  memory?: {
+    scope: string;
+    values: Record<string, string | string[]>;
+    save: (values: Record<string, string | string[]>) => Promise<void>;
+  };
 }
 const sessions = new AsyncLocalStorage<Session>();
+// Explicit allowlist: never persist arbitrary inputs, executable paths, connection fields or credentials.
+const rememberedPickTitles = new Set(Object.keys(pickValues));
+export function setChoiceMemory(
+  scope?: string,
+  values: Record<string, string | string[]> = {},
+  save: (
+    values: Record<string, string | string[]>,
+  ) => Promise<void> = async () => {},
+) {
+  const session = sessions.getStore();
+  if (session)
+    session.memory = scope
+      ? { scope, values: safeChoiceValues(values), save }
+      : undefined;
+}
+export function forgetWizardChoices(prefix: string) {
+  const session = sessions.getStore();
+  if (!session) return;
+  for (const key of session.snapshots.keys())
+    if (key.startsWith(prefix) || key.includes(":" + prefix))
+      session.snapshots.delete(key);
+}
+export function readChoice(key: string) {
+  return sessions.getStore()?.memory?.values[key];
+}
+export function choiceValues() {
+  return { ...sessions.getStore()?.memory?.values };
+}
+export async function saveChoice(key: string, value: string | string[]) {
+  if (
+    key !== "setup" &&
+    key !== "python-version" &&
+    !rememberedPickTitles.has(key)
+  )
+    return;
+  const memory = sessions.getStore()?.memory;
+  if (!memory) return;
+  Object.assign(memory.values, safeChoiceValues({ [key]: value }));
+  await memory.save({ ...memory.values });
+}
 export class WizardBack extends Error {}
 export async function withNavigation<T>(run: () => Promise<T>): Promise<T> {
   const existing = sessions.getStore();
@@ -42,6 +88,7 @@ export async function navigationStep<T>(
 ): Promise<T> {
   const session = sessions.getStore();
   if (!session) return run(undefined);
+  if (session.memory) key = session.memory.scope + ":" + key;
   const index = session.cursor++;
   const entry = session.entries[index];
   const previous = session.snapshots.get(key) as T | undefined;
@@ -51,6 +98,35 @@ export async function navigationStep<T>(
   session.entries[index] = { key, value: result };
   session.snapshots.set(key, result);
   return result;
+}
+export function discardPresetSession(key: string) {
+  const session = sessions.getStore();
+  if (!session) return;
+  for (const snapshot of session.snapshots.keys())
+    if (snapshot.startsWith(key + ":")) session.snapshots.delete(snapshot);
+  for (const [draftKey, value] of session.drafts)
+    if (
+      draftKey.startsWith(key + ":") ||
+      (value &&
+        typeof value === "object" &&
+        "userPresetId" in value &&
+        value.userPresetId === key)
+    )
+      session.drafts.delete(draftKey);
+}
+export function returnToPresets(): never {
+  const session = sessions.getStore();
+  if (!session) throw new Error("No active wizard");
+  const index = session.entries.findIndex(
+    (entry) =>
+      entry.key === "preset-family" ||
+      entry.key === "pick:Python Project Creator — Step 2: Project preset",
+  );
+  if (index < 0) throw new Error("Preset step is unavailable");
+  session.current = index + 1;
+  session.snapshots.delete("input:New preset");
+  session.snapshots.delete("preset-family");
+  throw new WizardBack();
 }
 export function canGoBack(): boolean {
   return (sessions.getStore()?.current ?? 0) > 0;
@@ -115,98 +191,125 @@ export const quickPick: typeof vscode.window.showQuickPick = (async (
   options: any = {},
   token?: vscode.CancellationToken,
 ) => {
+  const remembered = rememberedPickTitles.has(options.title)
+    ? readChoice(options.title)
+    : undefined;
+  const prepare = (list: any[]) => {
+    if (!Array.isArray(remembered)) return list;
+    return list
+      .map((item) => ({ ...item, picked: remembered.includes(identity(item)) }))
+      .sort((a, b) =>
+        options.canPickMany ? 0 : Number(b.picked) - Number(a.picked),
+      );
+  };
+  const remember = async (result: any) => {
+    if (result !== undefined && rememberedPickTitles.has(options.title))
+      await saveChoice(
+        options.title,
+        (Array.isArray(result) ? result : [result]).map(identity),
+      );
+    return result;
+  };
   if (!sessions.getStore() || !nativeAvailable())
-    return vscode.window.showQuickPick(items, options, token);
-  return customStep("pick:" + options.title, async (previous: any) => {
-    const requestBack = backHandler();
-    const list: any[] = await items;
-    const q = vscode.window.createQuickPick<any>();
-    Object.assign(q, {
-      title: options.title,
-      placeholder: options.placeHolder,
-      canSelectMany: !!options.canPickMany,
-      ignoreFocusOut: options.ignoreFocusOut,
-      matchOnDetail: options.matchOnDetail,
-      matchOnDescription: options.matchOnDescription,
-    });
-    const wanted =
-      previous === undefined
-        ? undefined
-        : new Set(
-            (Array.isArray(previous) ? previous : [previous]).map(identity),
-          );
-    q.items = list.map((item) => ({
-      ...item,
-      picked: wanted ? wanted.has(identity(item)) : item.picked,
-    }));
-    // createQuickPick does not apply QuickPickItem.picked as showQuickPick does.
-    if (q.canSelectMany)
-      q.selectedItems = q.items.filter(
-        (item) =>
-          item.kind !== vscode.QuickPickItemKind.Separator && item.picked,
-      );
-    q.buttons = [
-      ...(canGoBack() ? [vscode.QuickInputButtons.Back] : []),
-      ...(q.canSelectMany ? bulkButtons() : []),
-    ];
-    if (!q.canSelectMany) {
-      const active = q.items.find((item) =>
-        previous !== undefined
-          ? identity(item) === identity(previous)
-          : item.picked,
-      );
-      if (active) q.activeItems = [active];
-    }
-    return new Promise((resolve, reject) => {
-      let result: any,
-        back = false;
-      const subscriptions = [
-        q.onDidAccept(() => {
-          result = q.canSelectMany ? [...q.selectedItems] : q.selectedItems[0];
-          q.hide();
-        }),
-        q.onDidTriggerButton((button) => {
-          if (button === vscode.QuickInputButtons.Back) {
-            back = true;
-            result = q.canSelectMany ? [...q.selectedItems] : q.activeItems[0];
-            q.hide();
-            return;
-          }
-          const action = bulkAction(button);
-          if (action === undefined) return;
-          const filter = q.value.toLowerCase();
-          const selected = new Set(q.selectedItems);
-          for (const item of q.items) {
-            if (item.kind === vscode.QuickPickItemKind.Separator) continue;
-            if (
-              filter &&
-              ![item.label, item.description, item.detail]
-                .join(" ")
-                .toLowerCase()
-                .includes(filter)
-            )
-              continue;
-            action ? selected.add(item) : selected.delete(item);
-          }
-          q.selectedItems = [...selected];
-        }),
-        q.onDidHide(() => {
-          subscriptions.forEach((s) => s.dispose());
-          q.dispose();
-          if (back) {
-            try {
-              requestBack(result);
-            } catch (error) {
-              reject(error);
-            }
-          } else resolve(result);
-        }),
+    return remember(
+      await vscode.window.showQuickPick(prepare(await items), options, token),
+    );
+  return remember(
+    await customStep("pick:" + options.title, async (previous: any) => {
+      const requestBack = backHandler();
+      const list: any[] = prepare(await items);
+      const q = vscode.window.createQuickPick<any>();
+      Object.assign(q, {
+        title: options.title,
+        placeholder: options.placeHolder,
+        canSelectMany: !!options.canPickMany,
+        ignoreFocusOut: options.ignoreFocusOut,
+        matchOnDetail: options.matchOnDetail,
+        matchOnDescription: options.matchOnDescription,
+      });
+      const wanted =
+        previous === undefined
+          ? undefined
+          : new Set(
+              (Array.isArray(previous) ? previous : [previous]).map(identity),
+            );
+      q.items = list.map((item) => ({
+        ...item,
+        picked: wanted ? wanted.has(identity(item)) : item.picked,
+      }));
+      // createQuickPick does not apply QuickPickItem.picked as showQuickPick does.
+      if (q.canSelectMany)
+        q.selectedItems = q.items.filter(
+          (item) =>
+            item.kind !== vscode.QuickPickItemKind.Separator && item.picked,
+        );
+      q.buttons = [
+        ...(canGoBack() ? [vscode.QuickInputButtons.Back] : []),
+        ...(q.canSelectMany ? bulkButtons() : []),
       ];
-      if (token)
-        subscriptions.push(token.onCancellationRequested(() => q.hide()));
-      q.show();
-    });
-  });
+      if (!q.canSelectMany) {
+        const active = q.items.find((item) =>
+          previous !== undefined
+            ? identity(item) === identity(previous)
+            : item.picked,
+        );
+        if (active) q.activeItems = [active];
+      }
+      return new Promise((resolve, reject) => {
+        let result: any,
+          back = false;
+        const subscriptions = [
+          q.onDidAccept(() => {
+            result = q.canSelectMany
+              ? [...q.selectedItems]
+              : q.selectedItems[0];
+            q.hide();
+          }),
+          q.onDidTriggerButton((button) => {
+            if (button === vscode.QuickInputButtons.Back) {
+              back = true;
+              result = q.canSelectMany
+                ? [...q.selectedItems]
+                : q.activeItems[0];
+              q.hide();
+              return;
+            }
+            const action = bulkAction(button);
+            if (action === undefined) return;
+            const filter = q.value.toLowerCase();
+            const selected = new Set(q.selectedItems);
+            for (const item of q.items) {
+              if (item.kind === vscode.QuickPickItemKind.Separator) continue;
+              if (
+                filter &&
+                ![item.label, item.description, item.detail]
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(filter)
+              )
+                continue;
+              action ? selected.add(item) : selected.delete(item);
+            }
+            q.selectedItems = [...selected];
+          }),
+          q.onDidHide(() => {
+            subscriptions.forEach((s) => s.dispose());
+            q.dispose();
+            if (back) {
+              try {
+                requestBack(result);
+              } catch (error) {
+                reject(error);
+              }
+            } else resolve(result);
+          }),
+        ];
+        if (token)
+          subscriptions.push(token.onCancellationRequested(() => q.hide()));
+        q.show();
+      });
+    }),
+  );
 }) as typeof vscode.window.showQuickPick;
 export const inputBox: typeof vscode.window.showInputBox = (async (
   options: vscode.InputBoxOptions = {},
@@ -288,6 +391,7 @@ export function stageTitle(step: number, title: string): string {
 export function wizardDraft<T>(key: string, initial: () => T): T {
   const session = sessions.getStore();
   if (!session) return initial();
+  if (session.memory) key = session.memory.scope + ":" + key;
   if (!session.drafts.has(key)) session.drafts.set(key, initial());
   return session.drafts.get(key) as T;
 }

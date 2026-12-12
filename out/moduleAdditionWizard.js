@@ -35,6 +35,8 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.runModuleAdditionWizard = runModuleAdditionWizard;
 exports.chooseWorkspaceFolder = chooseWorkspaceFolder;
+const moduleSections_1 = require("./moduleSections");
+const workEnvironmentWizard_1 = require("./workEnvironmentWizard");
 const wizardNavigation_1 = require("./wizardNavigation");
 const wizardNavigation_2 = require("./wizardNavigation");
 const capabilityPicker_1 = require("./capabilityPicker");
@@ -82,7 +84,18 @@ async function runModuleAdditionWizardBody(templates, allModules, configureTempl
         ]);
         if (!capabilities)
             return undefined;
-        capabilityIds = capabilities;
+        const environment = await (0, workEnvironmentWizard_1.chooseWorkEnvironment)(manifest.modules.includes("databricks"));
+        if (!environment)
+            return undefined;
+        const infrastructure = await (0, workEnvironmentWizard_1.chooseInfrastructure)(environment, allModules, manifest.modules, capabilities.includes("quarto"));
+        if (!infrastructure)
+            return undefined;
+        capabilityIds = [
+            ...capabilities,
+            ...infrastructure,
+            ...(template.defaultCapabilityIds ?? []).filter((id) => moduleSections_1.aiFrameworkIds.includes(id)),
+            ...(environment === "databricks" ? ["databricks"] : []),
+        ];
         if (template.compatibilityNote &&
             (0, naming_1.pythonMinor)(manifest.pythonResolved) !==
                 (0, naming_1.pythonMinor)(template.recommendedPython)) {
@@ -184,9 +197,11 @@ async function chooseWorkspaceFolder() {
 async function chooseModules(available) {
     const items = available.map((module) => ({
         label: module.label,
-        description: module.category === "capability"
-            ? "Project capability"
-            : "Development tooling",
+        description: moduleSections_1.infrastructureIds.includes(module.id) || module.id === "databricks"
+            ? "Execution infrastructure"
+            : module.category === "capability"
+                ? "Project capability"
+                : "Development tooling",
         detail: module.description +
             (module.requiresModules.length
                 ? ` Requires: ${module.requiresModules.join(", ")}.`

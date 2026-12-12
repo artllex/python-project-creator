@@ -34,17 +34,59 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.openDialog = exports.inputBox = exports.quickPick = exports.bulkButtons = exports.WizardBack = void 0;
+exports.setChoiceMemory = setChoiceMemory;
+exports.forgetWizardChoices = forgetWizardChoices;
+exports.readChoice = readChoice;
+exports.choiceValues = choiceValues;
+exports.saveChoice = saveChoice;
 exports.withNavigation = withNavigation;
 exports.navigationStep = navigationStep;
+exports.discardPresetSession = discardPresetSession;
+exports.returnToPresets = returnToPresets;
 exports.canGoBack = canGoBack;
 exports.goBack = goBack;
 exports.customStep = customStep;
 exports.bulkAction = bulkAction;
 exports.stageTitle = stageTitle;
 exports.wizardDraft = wizardDraft;
+const presetMemoryValues_1 = require("./presetMemoryValues");
 const node_async_hooks_1 = require("node:async_hooks");
 const vscode = __importStar(require("vscode"));
 const sessions = new node_async_hooks_1.AsyncLocalStorage();
+// Explicit allowlist: never persist arbitrary inputs, executable paths, connection fields or credentials.
+const rememberedPickTitles = new Set(Object.keys(presetMemoryValues_1.pickValues));
+function setChoiceMemory(scope, values = {}, save = async () => { }) {
+    const session = sessions.getStore();
+    if (session)
+        session.memory = scope
+            ? { scope, values: (0, presetMemoryValues_1.safeChoiceValues)(values), save }
+            : undefined;
+}
+function forgetWizardChoices(prefix) {
+    const session = sessions.getStore();
+    if (!session)
+        return;
+    for (const key of session.snapshots.keys())
+        if (key.startsWith(prefix) || key.includes(":" + prefix))
+            session.snapshots.delete(key);
+}
+function readChoice(key) {
+    return sessions.getStore()?.memory?.values[key];
+}
+function choiceValues() {
+    return { ...sessions.getStore()?.memory?.values };
+}
+async function saveChoice(key, value) {
+    if (key !== "setup" &&
+        key !== "python-version" &&
+        !rememberedPickTitles.has(key))
+        return;
+    const memory = sessions.getStore()?.memory;
+    if (!memory)
+        return;
+    Object.assign(memory.values, (0, presetMemoryValues_1.safeChoiceValues)({ [key]: value }));
+    await memory.save({ ...memory.values });
+}
 class WizardBack extends Error {
 }
 exports.WizardBack = WizardBack;
@@ -77,6 +119,8 @@ async function navigationStep(key, run) {
     const session = sessions.getStore();
     if (!session)
         return run(undefined);
+    if (session.memory)
+        key = session.memory.scope + ":" + key;
     const index = session.cursor++;
     const entry = session.entries[index];
     const previous = session.snapshots.get(key);
@@ -87,6 +131,34 @@ async function navigationStep(key, run) {
     session.entries[index] = { key, value: result };
     session.snapshots.set(key, result);
     return result;
+}
+function discardPresetSession(key) {
+    const session = sessions.getStore();
+    if (!session)
+        return;
+    for (const snapshot of session.snapshots.keys())
+        if (snapshot.startsWith(key + ":"))
+            session.snapshots.delete(snapshot);
+    for (const [draftKey, value] of session.drafts)
+        if (draftKey.startsWith(key + ":") ||
+            (value &&
+                typeof value === "object" &&
+                "userPresetId" in value &&
+                value.userPresetId === key))
+            session.drafts.delete(draftKey);
+}
+function returnToPresets() {
+    const session = sessions.getStore();
+    if (!session)
+        throw new Error("No active wizard");
+    const index = session.entries.findIndex((entry) => entry.key === "preset-family" ||
+        entry.key === "pick:Python Project Creator — Step 2: Project preset");
+    if (index < 0)
+        throw new Error("Preset step is unavailable");
+    session.current = index + 1;
+    session.snapshots.delete("input:New preset");
+    session.snapshots.delete("preset-family");
+    throw new WizardBack();
 }
 function canGoBack() {
     return (sessions.getStore()?.current ?? 0) > 0;
@@ -142,11 +214,26 @@ function identity(item) {
 }
 const nativeAvailable = () => !!vscode.QuickInputButtons?.Back;
 exports.quickPick = (async (items, options = {}, token) => {
+    const remembered = rememberedPickTitles.has(options.title)
+        ? readChoice(options.title)
+        : undefined;
+    const prepare = (list) => {
+        if (!Array.isArray(remembered))
+            return list;
+        return list
+            .map((item) => ({ ...item, picked: remembered.includes(identity(item)) }))
+            .sort((a, b) => options.canPickMany ? 0 : Number(b.picked) - Number(a.picked));
+    };
+    const remember = async (result) => {
+        if (result !== undefined && rememberedPickTitles.has(options.title))
+            await saveChoice(options.title, (Array.isArray(result) ? result : [result]).map(identity));
+        return result;
+    };
     if (!sessions.getStore() || !nativeAvailable())
-        return vscode.window.showQuickPick(items, options, token);
-    return customStep("pick:" + options.title, async (previous) => {
+        return remember(await vscode.window.showQuickPick(prepare(await items), options, token));
+    return remember(await customStep("pick:" + options.title, async (previous) => {
         const requestBack = backHandler();
-        const list = await items;
+        const list = prepare(await items);
         const q = vscode.window.createQuickPick();
         Object.assign(q, {
             title: options.title,
@@ -181,13 +268,17 @@ exports.quickPick = (async (items, options = {}, token) => {
             let result, back = false;
             const subscriptions = [
                 q.onDidAccept(() => {
-                    result = q.canSelectMany ? [...q.selectedItems] : q.selectedItems[0];
+                    result = q.canSelectMany
+                        ? [...q.selectedItems]
+                        : q.selectedItems[0];
                     q.hide();
                 }),
                 q.onDidTriggerButton((button) => {
                     if (button === vscode.QuickInputButtons.Back) {
                         back = true;
-                        result = q.canSelectMany ? [...q.selectedItems] : q.activeItems[0];
+                        result = q.canSelectMany
+                            ? [...q.selectedItems]
+                            : q.activeItems[0];
                         q.hide();
                         return;
                     }
@@ -228,7 +319,7 @@ exports.quickPick = (async (items, options = {}, token) => {
                 subscriptions.push(token.onCancellationRequested(() => q.hide()));
             q.show();
         });
-    });
+    }));
 });
 exports.inputBox = (async (options = {}, token) => {
     if (!sessions.getStore() || !nativeAvailable())
@@ -303,6 +394,8 @@ function wizardDraft(key, initial) {
     const session = sessions.getStore();
     if (!session)
         return initial();
+    if (session.memory)
+        key = session.memory.scope + ":" + key;
     if (!session.drafts.has(key))
         session.drafts.set(key, initial());
     return session.drafts.get(key);

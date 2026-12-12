@@ -217,7 +217,7 @@ test("Conda provider skips project manager selection and saves both Conda roles"
   };
   mockVscode.window.showQuickPick = async (items, options) => {
     titles.push(options.title);
-    assert.ok(!options.title.includes("Step 7: Project manager"));
+    assert.ok(!options.title.includes("Step 9: Project manager"));
     if (options.canPickMany) return [];
     if (options.title.includes("Editor setup")) return items[0];
     if (options.title.includes("Project preset"))
@@ -262,11 +262,11 @@ test("Conda provider skips project manager selection and saves both Conda roles"
   assert.equal(result.projectManager, "conda");
   assert.equal(result.pythonProvider, "conda");
   assert.equal(result.projectName, "python-project-minimal-05");
-  assert.ok(titles.at(-1).includes("Step 10: Project name"));
-  assert.ok(titles.some((t) => t.includes("Step 5: Python manager")));
+  assert.ok(titles.at(-1).includes("Step 10: Project setup"));
+  assert.ok(titles.some((t) => t.includes("Step 7: Python manager")));
   assert.equal(
     saved.find((value) => value.pythonProvider).pythonProvider,
     "conda",
   );
-  assert.ok(!titles.some((t) => t.includes("Step 7: Project manager")));
+  assert.ok(!titles.some((t) => t.includes("Step 9: Project manager")));
 });

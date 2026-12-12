@@ -2,7 +2,7 @@
   "id": "github-actions",
   "label": "GitHub Actions",
   "description": "CI checks selected tools without a remote requirement.",
-  "category": "capability",
+  "category": "development",
   "runtimeDependencies": [],
   "devDependencies": [],
   "folders": [],

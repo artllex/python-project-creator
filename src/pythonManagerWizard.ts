@@ -25,7 +25,7 @@ export async function choosePythonProvider(
     })),
   ];
   const selected = await quickPick(items, {
-    title: "Python Project Creator — Step 5: Python manager",
+    title: "Python Project Creator — Step 7: Python manager",
     placeHolder: "Who installs or supplies the Python interpreter?",
     ignoreFocusOut: true,
   });

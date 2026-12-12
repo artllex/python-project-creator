@@ -153,7 +153,13 @@ test("MS02 create and extend preserve examples, env values and hand-written work
     );
   await apply();
   for (const id of ids)
-    assert.match(await read("docs/guides/capabilities/" + id + ".md"), /^# /);
+    assert.match(
+      await read(
+        "docs/guides/" +
+          require("../out/guideCatalog").guideDescriptor(id).fileName,
+      ),
+      /^# /,
+    );
   for (const file of [
     "api.py",
     "http_client.py",

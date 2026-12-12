@@ -18,6 +18,13 @@ function readPresetPreferences(context, enabled = true) {
     };
     return {
         state,
+        reset: async (family) => {
+            delete state.variants[family];
+            await context.globalState.update(KEY, {
+                lastFamily: state.lastFamily,
+                variants: { ...state.variants },
+            });
+        },
         save: enabled
             ? async (family, variant) => {
                 if (state.lastFamily === family &&

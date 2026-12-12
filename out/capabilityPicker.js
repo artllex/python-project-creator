@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.chooseCapabilities = chooseCapabilities;
+const moduleSections_1 = require("./moduleSections");
 const wizardNavigation_1 = require("./wizardNavigation");
 const vscode = __importStar(require("vscode"));
 const moduleCatalog_1 = require("./moduleCatalog");
@@ -41,6 +42,7 @@ async function chooseCapabilities(modules, initial = []) {
     const items = [];
     for (const label of moduleCatalog_1.capabilityGroups) {
         const members = modules.filter((module) => module.category === "capability" &&
+            (0, moduleSections_1.isFunctionalCapability)(module.id) &&
             (0, moduleCatalog_1.moduleMetadata)(module.id).group === label);
         if (!members.length)
             continue;

@@ -134,15 +134,15 @@ test("ten-step wizard keeps editable generated name last and saves manager/provi
   );
   assert.equal(result.pythonProvider, "existing");
   assert.equal(result.projectName, "python-project-minimal-05");
-  assert.ok(titles.at(-1).includes("Step 10: Project name"));
-  assert.ok(titles.some((t) => t.includes("Step 5: Python manager")));
+  assert.ok(titles.at(-1).includes("Step 10: Project setup"));
+  assert.ok(titles.some((t) => t.includes("Step 7: Python manager")));
   assert.equal(
     saved.find((value) => value.pythonProvider).pythonProvider,
     "existing",
   );
   assert.ok(
-    titles.findIndex((t) => t.includes("Step 5: Python manager")) <
-      titles.findIndex((t) => t.includes("Step 7: Project manager")),
+    titles.findIndex((t) => t.includes("Step 7: Python manager")) <
+      titles.findIndex((t) => t.includes("Step 9: Project manager")),
   );
 });
 

@@ -277,7 +277,11 @@ test("every shipped module has catalog metadata, a readable guide and any declar
     const descriptor = guideDescriptor(module.id);
     assert.ok(
       descriptor.fileName.startsWith(
-        module.category === "capability" ? "capabilities/" : "development/",
+        ["jupyter", "pyspark-local", "spark-connect"].includes(module.id)
+          ? "environment/"
+          : module.category === "capability"
+            ? "capabilities/"
+            : "development/",
       ),
     );
     if (moduleMetadata(module.id).assets)

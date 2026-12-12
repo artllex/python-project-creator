@@ -15,6 +15,7 @@ export async function chooseDatabricksOptions(
   const example = await quickPick(
     [
       {
+        id: "examples",
         label: newProject
           ? "Start with a notebook and Python code"
           : "Use the existing project structure",
@@ -24,6 +25,7 @@ export async function chooseDatabricksOptions(
           : "Keep existing code and notebooks; add only missing configuration and a guide.",
       },
       {
+        id: "configuration",
         label: newProject
           ? "Configuration and guide only"
           : "Add a notebook and Python example",
@@ -33,7 +35,7 @@ export async function chooseDatabricksOptions(
       },
     ],
     {
-      title: stageTitle(10, "Databricks: How will you work?"),
+      title: stageTitle(11, "Databricks: How will you work?"),
       ignoreFocusOut: true,
     },
   );
@@ -41,7 +43,7 @@ export async function chooseDatabricksOptions(
   const defaults = defaultDatabricksOptions(projectName);
   if (existingBundle) return { ...defaults, examples: example.examples };
   const bundleName = await inputBox({
-    title: stageTitle(10, "Databricks: Bundle name"),
+    title: stageTitle(11, "Databricks: Bundle name"),
     prompt:
       "Used only when databricks.yml does not already exist. Existing configuration is preserved.",
     value: defaults.bundleName,
@@ -50,7 +52,7 @@ export async function chooseDatabricksOptions(
   });
   if (bundleName === undefined) return undefined;
   const workspaceHost = await inputBox({
-    title: stageTitle(10, "Databricks: Workspace URL (optional)"),
+    title: stageTitle(11, "Databricks: Workspace URL (optional)"),
     prompt:
       "Leave empty to choose the workspace in the official extension. Enter no tokens or credentials.",
     value: "",

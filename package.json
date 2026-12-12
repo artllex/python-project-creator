@@ -81,7 +81,7 @@
         "pythonProjectCreator.rememberLastSelection": {
           "type": "boolean",
           "default": true,
-          "description": "Remember the last template, Python version and optional actions."
+          "description": "Remember library choices in factory-suggested groups and environment/editor choices separately for each preset. User presets remain available when this is off."
         },
         "pythonProjectCreator.toolPaths": {
           "type": "object",

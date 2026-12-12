@@ -39,19 +39,31 @@ const wizardNavigation_1 = require("./wizardNavigation");
 const editorTaskCatalog_1 = require("./editorTaskCatalog");
 const vscode = __importStar(require("vscode"));
 // Shared picker: the preview wrapper and the real wizard use the same selection lifecycle.
-async function pickProjectSetup(inspect, preview = false) {
-    return (0, wizardNavigation_1.customStep)("project-setup", (previous) => pickProjectSetupBody(inspect, preview, previous));
+async function pickProjectSetup(inspect, preview = false, nameOptions) {
+    const saved = (0, wizardNavigation_1.readChoice)("setup");
+    const result = await (0, wizardNavigation_1.customStep)("project-setup", (previous) => pickProjectSetupBody(inspect, preview, previous ?? (Array.isArray(saved) ? new Set(saved) : undefined), nameOptions));
+    if (result)
+        await (0, wizardNavigation_1.saveChoice)("setup", [...result].filter((id) => !id.startsWith("name:")));
+    return result;
 }
-async function pickProjectSetupBody(inspect, preview = false, initial) {
+async function pickProjectSetupBody(inspect, preview = false, initial, nameOptions) {
     const picker = vscode.window.createQuickPick();
-    picker.title = "Python Project Creator — Step 8: Project setup";
+    picker.title = nameOptions?.presetOnly
+        ? "Python Project Creator — Step 10: Save preset"
+        : "Python Project Creator — Step 10: Project setup";
     picker.placeholder =
         "Select project actions and editor features. Use arrows to expand groups.";
     picker.canSelectMany = true;
+    if (nameOptions)
+        picker.value =
+            [...(initial ?? [])].find((id) => id.startsWith("name:"))?.slice(5) ??
+                nameOptions.suggestedName;
     picker.ignoreFocusOut = true;
     picker.matchOnDescription = true;
     const ids = [
         "git",
+        "svn-preview",
+        "project-manager-preview",
         "packages",
         "open",
         "extensions",
@@ -61,12 +73,18 @@ async function pickProjectSetupBody(inspect, preview = false, initial) {
         "debug",
         "template-example",
     ];
-    const selected = new Set(initial ?? ids.filter((id) => id !== "template-example"));
+    const selected = new Set(initial ??
+        ids.filter((id) => ![
+            "template-example",
+            "project-manager-preview",
+            "svn-preview",
+        ].includes(id)));
     let back = false;
     picker.buttons = [
         ...((0, wizardNavigation_1.canGoBack)() ? [vscode.QuickInputButtons.Back] : []),
         ...(0, wizardNavigation_1.bulkButtons)(),
     ];
+    let vcsExpanded = false;
     let expanded = false;
     let tasksExpanded = false;
     const taskMembers = editorTaskCatalog_1.editorTaskCatalog.map((task) => `task:${task.id}`);
@@ -86,7 +104,21 @@ async function pickProjectSetupBody(inspect, preview = false, initial) {
         const count = Number(selected.has("format")) + Number(selected.has("fix"));
         visible = [
             separator("project-section", "Project actions"),
-            row("git", "Initialize Git repository", "Create a local Git repository and track your project history."),
+            Object.assign(row("vcs", "Version control", "Expand to choose Git or the SVN mockup."), {
+                buttons: [
+                    {
+                        iconPath: new vscode.ThemeIcon(vcsExpanded ? "chevron-down" : "chevron-right"),
+                        tooltip: "Expand/collapse version control",
+                    },
+                ],
+            }),
+            ...(vcsExpanded
+                ? [
+                    row("git", "    Git", "Initialize a local Git repository."),
+                    row("svn-preview", "    SVN (preview)", "Mockup only; no SVN repository is created or connected."),
+                ]
+                : []),
+            row("project-manager-preview", "Project Manager (preview)", "Mockup only: reserve an option to register the project in Project Manager. No registration is performed."),
             row("packages", "Install packages now", "Install the project dependencies using the chosen manager."),
             row("open", "Open project in a new VS Code window", "Open the generated project after setup completes."),
             row("extensions", "Install missing extensions", "Install missing recommendations for chosen features; unchecked writes recommendations only."),
@@ -128,11 +160,20 @@ async function pickProjectSetupBody(inspect, preview = false, initial) {
             row("debug", "Python debugging", "Create launch.json: use F5 and breakpoints to debug the current Python file with the selected interpreter."),
         ];
         picker.placeholder = `${count}/2 save options enabled. Use the arrow to expand. ${preview ? "Preview only." : "Select project actions and save behaviour."}`;
-        const checked = visible.filter((item) => item.id === "save"
-            ? count === 2
-            : item.id === "tasks"
-                ? taskMembers.every((id) => selected.has(id))
-                : selected.has(item.id));
+        if (nameOptions) {
+            picker.placeholder = nameOptions.presetOnly
+                ? "Preset name; OK saves the preset only and returns to the preset list"
+                : "Enter project name; choose project actions below";
+            for (const item of visible)
+                item.alwaysShow = true;
+        }
+        const checked = visible.filter((item) => item.id === "vcs"
+            ? selected.has("git") || selected.has("svn-preview")
+            : item.id === "save"
+                ? count === 2
+                : item.id === "tasks"
+                    ? taskMembers.every((id) => selected.has(id))
+                    : selected.has(item.id));
         // QuickPick rebuilds its UI selection from picked when items are replaced.
         // selectedItems alone does not survive that asynchronous UI refresh.
         for (const item of visible)
@@ -160,7 +201,7 @@ async function pickProjectSetupBody(inspect, preview = false, initial) {
                 if (action === undefined)
                     return;
                 const before = new Set(selected);
-                const filter = picker.value.toLowerCase();
+                const filter = nameOptions ? "" : picker.value.toLowerCase();
                 if (!filter) {
                     for (const id of ids)
                         action ? selected.add(id) : selected.delete(id);
@@ -213,9 +254,17 @@ async function pickProjectSetupBody(inspect, preview = false, initial) {
                 const before = new Set(selected);
                 for (const item of visible) {
                     if (item.kind === vscode.QuickPickItemKind.Separator ||
-                        ["save", "tasks"].includes(item.id))
+                        ["save", "tasks", "vcs"].includes(item.id))
                         continue;
                     next.has(item.id) ? selected.add(item.id) : selected.delete(item.id);
+                }
+                if (next.has("vcs") !== previous.has("vcs")) {
+                    if (next.has("vcs"))
+                        selected.add("git");
+                    else {
+                        selected.delete("git");
+                        selected.delete("svn-preview");
+                    }
                 }
                 if (saveChanged)
                     for (const id of ["format", "fix"])
@@ -236,7 +285,9 @@ async function pickProjectSetupBody(inspect, preview = false, initial) {
                 paint(false);
             }),
             picker.onDidTriggerItemButton(({ item }) => {
-                if (item.id === "save")
+                if (item.id === "vcs")
+                    vcsExpanded = !vcsExpanded;
+                else if (item.id === "save")
                     expanded = !expanded;
                 else if (item.id === "tasks")
                     tasksExpanded = !tasksExpanded;
@@ -245,7 +296,19 @@ async function pickProjectSetupBody(inspect, preview = false, initial) {
                 paint();
             }),
             picker.onDidAccept(() => {
+                if (nameOptions) {
+                    const error = nameOptions.validate(picker.value.trim());
+                    if (error) {
+                        picker.title = `Project setup — ${error}`;
+                        return;
+                    }
+                    picker.title = nameOptions?.presetOnly
+                        ? "Python Project Creator — Step 10: Save preset"
+                        : "Python Project Creator — Step 10: Project setup";
+                }
                 result = new Set(ids.filter((id) => selected.has(id)));
+                if (nameOptions)
+                    result.add(`name:${picker.value.trim()}`);
                 const summary = ids.filter((id) => selected.has(id)).join(", ") || "none";
                 picker.hide();
                 if (preview)
@@ -267,8 +330,11 @@ async function pickProjectSetupBody(inspect, preview = false, initial) {
             paint();
         });
     });
-    if (back)
+    if (back) {
+        if (nameOptions)
+            selected.add(`name:${picker.value}`);
         (0, wizardNavigation_1.goBack)(new Set(selected));
+    }
     return result;
 }
 async function previewProjectSetup(inspect) {

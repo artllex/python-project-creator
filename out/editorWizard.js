@@ -3,8 +3,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.chooseProjectSetup = chooseProjectSetup;
 const editorTaskCatalog_1 = require("./editorTaskCatalog");
 const projectSetupPreview_1 = require("./projectSetupPreview");
-async function chooseProjectSetup(_last) {
-    const selection = await (0, projectSetupPreview_1.pickProjectSetup)();
+async function chooseProjectSetup(_last, nameOptions) {
+    const selection = await (0, projectSetupPreview_1.pickProjectSetup)(undefined, false, nameOptions);
     if (!selection)
         return undefined;
     const mapping = {
@@ -22,6 +22,7 @@ async function chooseProjectSetup(_last) {
         .filter((task) => selection.has(`task:${task.id}`))
         .map((task) => task.id);
     return {
+        projectName: [...selection].find((id) => id.startsWith("name:"))?.slice(5),
         actions: {
             generateExample: selection.has("template-example"),
             initializeGit: keys.has("initializeGit"),

@@ -179,3 +179,86 @@ test("multi-model variant encodings validate, preserve empty selection and gener
     await fs.rm(parent, { recursive: true, force: true });
   }
 });
+
+test("a named user preset generates a compatible project with its selected libraries", async () => {
+  const templates = await loadTemplates(resourceRoot);
+  const { PresetStore } = require("../out/presetStore");
+  const data = new Map(),
+    ctx = {
+      globalState: {
+        get: (key, fallback) => data.get(key) ?? fallback,
+        update: async (key, value) => data.set(key, structuredClone(value)),
+      },
+    };
+  const base = templates.find((t) => t.id === "minimal"),
+    store = new PresetStore(ctx);
+  const draft = store.draft(base, "My analysis");
+  await store.finalize({ ...draft, selectedLibraryIds: ["polars"] }, {});
+  const template = selectTemplateLibraries(
+    new PresetStore(ctx).users(base)[0],
+    ["polars"],
+  );
+  const parent = await fs.mkdtemp(path.join(os.tmpdir(), "ppc-user-preset-"));
+  try {
+    const target = await createProjectFiles(
+      {
+        parentUri: Uri.file(parent),
+        projectName: "user-preset",
+        packageName: "user_preset",
+        pythonVersion: "3.12",
+        projectManager: "uv",
+        pythonProvider: "uv",
+        template,
+        profile: "custom",
+        modules: [],
+        actions: {
+          initializeGit: false,
+          installPackages: false,
+          openInVscode: false,
+        },
+      },
+      "3.12.13",
+    );
+    const manifest = parseManifest(
+      await fs.readFile(
+        path.join(target.projectPath, ".python-project-creator.json"),
+        "utf8",
+      ),
+    );
+    assert.equal(manifest.templateLabel, "My analysis");
+    assert.deepEqual(manifest.templateLibraries, ["polars"]);
+    assert.match(
+      await fs.readFile(
+        path.join(target.projectPath, "pyproject.toml"),
+        "utf8",
+      ),
+      /polars/,
+    );
+  } finally {
+    assert.ok(
+      path.resolve(parent).startsWith(path.resolve(os.tmpdir()) + path.sep),
+    );
+    await fs.rm(parent, { recursive: true, force: true });
+  }
+});
+
+test("LLM framework variants are editable Step 3 libraries and can be removed without retaining their integration", async () => {
+  const templates = await loadTemplates(resourceRoot);
+  for (const [variant, library, moduleId] of [
+    ["langchain", "langchain", "ai-langchain"],
+    ["langgraph", "langgraph", "ai-langgraph"],
+    ["llamaindex", "llama-index-core", "ai-llamaindex"],
+  ]) {
+    const preset = applyPresetVariant(templates, "llm-application", variant);
+    const ids = templateLibraries(preset).map((lib) => lib.id);
+    assert.ok(ids.includes(library));
+    const selected = selectTemplateLibraries(preset, ids);
+    assert.ok(selected.defaultCapabilityIds.includes(moduleId));
+    const cleared = selectTemplateLibraries(
+      preset,
+      ids.filter((id) => id !== library),
+    );
+    assert.ok(!cleared.defaultCapabilityIds.includes(moduleId));
+    assert.ok(!cleared.runtimeDependencies.includes(library));
+  }
+});

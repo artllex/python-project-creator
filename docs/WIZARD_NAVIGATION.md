@@ -121,3 +121,8 @@ Old all/single-model and other legacy variant metadata remains readable.
 Capabilities move to Step 4, before Python manager 5, version 6, project manager 7
 and setup 8. Development tooling/name retain 9/10. 171 regression tests PASS;
 native VS Code 1.150.0 verifies model-subset restoration, direct presets and Back.
+
+
+## Combined final setup
+
+Development tooling is Step 8. Step 9 combines the project name and project setup: the input holds the name, while action rows remain visible regardless of that text. Invalid names prevent acceptance. Back preserves both the name and checkbox choices. The Project Manager row is a mockup only and performs no registration. Version control expands to Git and an SVN mockup; the SVN option performs no repository operation.

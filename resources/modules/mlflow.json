@@ -1,0 +1,14 @@
+{
+  "id": "mlflow",
+  "label": "MLflow",
+  "description": "Track experiment parameters, metrics, artifacts and model runs. No tracking server is started automatically.",
+  "category": "capability",
+  "runtimeDependencies": [
+    "mlflow"
+  ],
+  "devDependencies": [],
+  "folders": [],
+  "recommendedExtensions": [],
+  "requiresModules": [],
+  "requiresGit": false
+}

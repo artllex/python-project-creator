@@ -1,3 +1,4 @@
+import { infrastructureIds, extraDevelopmentIds } from "./moduleSections";
 import { templateCatalog } from "./templateCatalog";
 import { moduleIds, moduleMetadata } from "./moduleCatalog";
 import type { ModuleId } from "./moduleCatalog";
@@ -114,7 +115,7 @@ export const guideDescriptors: Record<GuideId, GuideDescriptor> = {
       id,
       {
         id,
-        fileName: `${moduleMetadata(id).group ? "capabilities" : "development"}/${id}.md`,
+        fileName: `${infrastructureIds.includes(id) ? "environment" : extraDevelopmentIds.includes(id) || !moduleMetadata(id).group ? "development" : "capabilities"}/${id}.md`,
         ...moduleMetadata(id).guide,
       },
     ]),

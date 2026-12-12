@@ -7,6 +7,7 @@ const databricksFiles_1 = require("./databricksFiles");
 async function chooseDatabricksOptions(projectName, newProject, existingBundle = false) {
     const example = await (0, wizardNavigation_2.quickPick)([
         {
+            id: "examples",
             label: newProject
                 ? "Start with a notebook and Python code"
                 : "Use the existing project structure",
@@ -16,6 +17,7 @@ async function chooseDatabricksOptions(projectName, newProject, existingBundle =
                 : "Keep existing code and notebooks; add only missing configuration and a guide.",
         },
         {
+            id: "configuration",
             label: newProject
                 ? "Configuration and guide only"
                 : "Add a notebook and Python example",
@@ -23,7 +25,7 @@ async function chooseDatabricksOptions(projectName, newProject, existingBundle =
             detail: "Existing files are preserved. Authentication and compute are configured in the official Databricks extension.",
         },
     ], {
-        title: (0, wizardNavigation_1.stageTitle)(10, "Databricks: How will you work?"),
+        title: (0, wizardNavigation_1.stageTitle)(11, "Databricks: How will you work?"),
         ignoreFocusOut: true,
     });
     if (!example)
@@ -32,7 +34,7 @@ async function chooseDatabricksOptions(projectName, newProject, existingBundle =
     if (existingBundle)
         return { ...defaults, examples: example.examples };
     const bundleName = await (0, wizardNavigation_2.inputBox)({
-        title: (0, wizardNavigation_1.stageTitle)(10, "Databricks: Bundle name"),
+        title: (0, wizardNavigation_1.stageTitle)(11, "Databricks: Bundle name"),
         prompt: "Used only when databricks.yml does not already exist. Existing configuration is preserved.",
         value: defaults.bundleName,
         validateInput: databricksFiles_1.validateDatabricksName,
@@ -41,7 +43,7 @@ async function chooseDatabricksOptions(projectName, newProject, existingBundle =
     if (bundleName === undefined)
         return undefined;
     const workspaceHost = await (0, wizardNavigation_2.inputBox)({
-        title: (0, wizardNavigation_1.stageTitle)(10, "Databricks: Workspace URL (optional)"),
+        title: (0, wizardNavigation_1.stageTitle)(11, "Databricks: Workspace URL (optional)"),
         prompt: "Leave empty to choose the workspace in the official extension. Enter no tokens or credentials.",
         value: "",
         placeHolder: "https://your-workspace-host",

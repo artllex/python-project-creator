@@ -5,6 +5,7 @@
   "description": "LLM Application environment with individually selectable libraries and optional capabilities.",
   "recommendedPython": "3.11",
   "runtimeDependencies": [
+    "langchain",
     "pydantic",
     "pydantic-settings",
     "httpx",
@@ -12,7 +13,5 @@
   ],
   "devDependencies": [],
   "folders": [],
-  "defaultModules": [
-    "ai-langchain"
-  ]
+  "defaultModules": []
 }

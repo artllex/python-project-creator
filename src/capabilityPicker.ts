@@ -1,3 +1,4 @@
+import { isFunctionalCapability } from "./moduleSections";
 import { quickPick } from "./wizardNavigation";
 import * as vscode from "vscode";
 import { capabilityGroups, moduleMetadata } from "./moduleCatalog";
@@ -14,6 +15,7 @@ export async function chooseCapabilities(
     const members = modules.filter(
       (module) =>
         module.category === "capability" &&
+        isFunctionalCapability(module.id) &&
         moduleMetadata(module.id).group === label,
     );
     if (!members.length) continue;

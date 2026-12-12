@@ -45,7 +45,11 @@ test("expandable preview preserves hidden selections and leaves project creation
   assert.ok(!picker.items.some((i) => i.id === "format"));
   assert.ok(
     picker.items
-      .filter((item) => item.kind !== -1 && item.id !== "template-example")
+      .filter(
+        (item) =>
+          item.kind !== -1 &&
+          !["template-example", "project-manager-preview"].includes(item.id),
+      )
       .every((item) => item.picked === true),
   );
   assert.equal(

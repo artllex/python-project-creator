@@ -1,5 +1,9 @@
-import { wizardDraft } from "./wizardNavigation";
-import { existingPresetVariantId } from "./presetVariants";
+import { wizardDraft, setChoiceMemory } from "./wizardNavigation";
+import {
+  existingPresetVariantId,
+  applyPresetVariant,
+  presetFamilyId,
+} from "./presetVariants";
 import { pickPreset } from "./presetPicker";
 import type { PresetPreferences } from "./presetVariants";
 import type { ModuleId, TemplateDefinition } from "./models";
@@ -58,9 +62,14 @@ export function selectTemplateLibraries(
               "mypy",
               "pre-commit",
               "github-actions",
+              "ai-langchain",
+              "ai-langgraph",
+              "ai-llamaindex",
             ].includes(id),
         ),
-        ...allLibraries.flatMap((lib) => lib.capabilityId ?? []),
+        ...allLibraries.flatMap(
+          (lib) => lib.capabilityId ?? lib.moduleId ?? [],
+        ),
       ]),
     ] as ModuleId[],
     runtimeDependencies: runtime,
@@ -122,18 +131,63 @@ export async function chooseTemplateWithLibraries(
     recordedVariant,
   );
   if (!preset) return undefined;
+  const storage =
+    initialLibraries === undefined ? preferences?.storage : undefined;
+  const memory = storage?.read(preset);
+  if (storage)
+    setChoiceMemory(storage.scope(preset), memory!.steps, (values) =>
+      storage.rememberSteps(preset, values),
+    );
+  const baseline = preset.userPresetId
+    ? templateLibraries(preset).map((lib) => lib.id)
+    : templateLibraries(
+        templates.find(
+          (t) =>
+            t.id ===
+            (preset.id === "bayesian" ? "bayesian-marketing" : preset.id),
+        ) ?? preset,
+      ).map((lib) => lib.id);
+  let remembered = memory?.libraries;
+  if (
+    remembered &&
+    memory?.variant &&
+    memory.variant !== preset.presetVariantId &&
+    !preset.userPresetId
+  ) {
+    const priorDefaults = templateLibraries(
+      applyPresetVariant(templates, presetFamilyId(preset.id), memory.variant),
+    ).map((lib) => lib.id);
+    const currentDefaults = templateLibraries(preset).map((lib) => lib.id);
+    const changedGroups = new Set(
+      [...priorDefaults, ...currentDefaults]
+        .filter(
+          (id) => priorDefaults.includes(id) !== currentDefaults.includes(id),
+        )
+        .map((id) => libraryById.get(id)?.group),
+    );
+    remembered = [
+      ...remembered.filter(
+        (id) => !changedGroups.has(libraryById.get(id)?.group),
+      ),
+      ...currentDefaults.filter((id) =>
+        changedGroups.has(libraryById.get(id)?.group),
+      ),
+    ];
+  }
   const ids =
     preset.id === initialId &&
     preset.presetVariantId === recordedVariant &&
     initialLibraries !== undefined
       ? initialLibraries
-      : templateLibraries(preset).map((lib) => lib.id);
+      : (remembered ?? templateLibraries(preset).map((lib) => lib.id));
   // Validate a recorded selection before displaying it; never silently drop unknown IDs.
   selectTemplateLibraries(preset, ids);
   const legacy = ids.filter((id) => libraryById.get(id)?.capabilityId);
   const visible = ids.filter((id) => !libraryById.get(id)?.capabilityId);
   const extras = wizardDraft("additional-requirements", () => ({
-    requirements: [...initialExtras],
+    requirements: [
+      ...(memory?.extras ?? preset.additionalRequirements ?? initialExtras),
+    ],
     sharedAcrossPresets: true,
   }));
   const selected = await chooseLibraryGroups(
@@ -144,6 +198,12 @@ export async function chooseTemplateWithLibraries(
     extras,
   );
   if (selected === undefined) return undefined;
+  await storage?.rememberLibraries(
+    preset,
+    baseline,
+    selected,
+    extras.requirements,
+  );
   const customIds = extras.requirements
     .map(dependencyName)
     .filter((id): id is string => !!id && libraryById.has(id));
@@ -153,5 +213,16 @@ export async function chooseTemplateWithLibraries(
     ...customIds,
   ]);
   result = { ...result, additionalRequirements: extras.requirements };
-  return chooseAiOptions(result, initialAi);
+  const eligibleAi = baseline.some((id) =>
+    ["deep-learning", "generative-ai"].includes(
+      libraryById.get(id)?.group ?? "",
+    ),
+  );
+  const configured = await chooseAiOptions(
+    result,
+    initialAi ?? (eligibleAi ? memory?.ai : undefined),
+  );
+  if (configured && eligibleAi)
+    await storage?.rememberAi(preset, configured.ai);
+  return configured;
 }

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.guideDescriptor = exports.guidePaths = exports.guideDescriptors = exports.guideCategories = void 0;
+const moduleSections_1 = require("./moduleSections");
 const templateCatalog_1 = require("./templateCatalog");
 const moduleCatalog_1 = require("./moduleCatalog");
 exports.guideCategories = {
@@ -93,7 +94,7 @@ exports.guideDescriptors = {
         id,
         {
             id,
-            fileName: `${(0, moduleCatalog_1.moduleMetadata)(id).group ? "capabilities" : "development"}/${id}.md`,
+            fileName: `${moduleSections_1.infrastructureIds.includes(id) ? "environment" : moduleSections_1.extraDevelopmentIds.includes(id) || !(0, moduleCatalog_1.moduleMetadata)(id).group ? "development" : "capabilities"}/${id}.md`,
             ...(0, moduleCatalog_1.moduleMetadata)(id).guide,
         },
     ])),

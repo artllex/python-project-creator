@@ -50,8 +50,19 @@ module.exports = function createManagerHarness() {
     updateProjectStructure,
     mergeStructureReadme,
   } = require("../../out/projectStructure.js");
+  const environmentPicker = require("../../out/workEnvironmentWizard");
+  environmentPicker.chooseWorkEnvironment = async (databricks = false) =>
+    databricks ? "databricks" : "local";
+  environmentPicker.chooseInfrastructure = async (
+    _environment,
+    _modules,
+    initial = [],
+  ) =>
+    initial.filter((id) =>
+      ["jupyter", "pyspark-local", "spark-connect"].includes(id),
+    );
   const pickerModule = require("../../out/projectSetupPreview");
-  pickerModule.pickProjectSetup = async () => {
+  pickerModule.pickProjectSetup = async (_inspect, _preview, nameOptions) => {
     const mapping = {
       git: "initializeGit",
       packages: "installPackages",
@@ -70,7 +81,17 @@ module.exports = function createManagerHarness() {
         canPickMany: true,
       },
     );
-    return selected && new Set(selected.map((item) => item.id));
+    if (!selected) return undefined;
+    const result = new Set(selected.map((item) => item.id));
+    if (nameOptions) {
+      const name = await mockVscode.window.showInputBox({
+        title: "Step 10: Project setup — Project name",
+        value: nameOptions.suggestedName,
+      });
+      if (name === undefined) return undefined;
+      result.add(`name:${name}`);
+    }
+    return result;
   };
 
   const libraryPicker = require("../../out/libraryPicker");

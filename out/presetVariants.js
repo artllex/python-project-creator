@@ -196,6 +196,17 @@ function applyPresetVariant(templates, family, variantId) {
         "ai-langgraph",
         "ai-llamaindex",
     ];
+    if (variant.framework) {
+        const frameworkPackages = {
+            "ai-langchain": "langchain",
+            "ai-langgraph": "langgraph",
+            "ai-llamaindex": "llama-index-core",
+        };
+        for (let index = dependencies.length - 1; index >= 0; index--)
+            if (Object.values(frameworkPackages).includes((0, tomlDocument_1.dependencyName)(dependencies[index]) ?? ""))
+                dependencies.splice(index, 1);
+        dependencies.push(frameworkPackages[variant.framework]);
+    }
     return {
         ...base,
         description: `${base.label}: ${variant.description}`,

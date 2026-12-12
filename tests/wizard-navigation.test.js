@@ -268,12 +268,12 @@ test("search exposes collapsed library rows without changing collapse preference
   q.fire("accept");
   assert.deepEqual(await pending, ["pandas"]);
 });
-test("project setup carries the numbered Step 8 title", async () => {
+test("project setup carries the numbered Step 9 title", async () => {
   shown = [];
   const pending = setup.pickProjectSetup();
   await tick();
   const q = shown.at(-1);
-  assert.match(q.title, /Step 8: Project setup/);
+  assert.match(q.title, /Step 10: Project setup/);
   q.hide();
   assert.equal(await pending, undefined);
 });
@@ -477,4 +477,503 @@ test("Back through capabilities-compatible library flow keeps extra requirements
   q.fire("accept");
   const selected = await pending;
   assert.deepEqual(selected.additionalRequirements, ["rich", "requests"]);
+});
+
+test("combined setup validates the name and keeps actions visible", async () => {
+  shown = [];
+  const pending = setup.pickProjectSetup(undefined, false, {
+    suggestedName: "my-project",
+    validate: (value) => (value ? undefined : "Name required"),
+  });
+  await tick();
+  const q = shown.at(-1);
+  assert.equal(q.value, "my-project");
+  assert.ok(q.items.every((item) => item.alwaysShow));
+  q.fire("select", q.selectedItems);
+  q.value = "";
+  q.fire("accept");
+  assert.match(q.title, /Name required/);
+  q.value = "renamed-project";
+  q.fire("accept");
+  assert.ok((await pending).has("name:renamed-project"));
+});
+
+test("preset-scoped choices survive fresh wizard sessions and reject unrelated input fields", async () => {
+  const title = "Python Project Creator — Step 9: Project manager";
+  let memory = {};
+  async function run(value) {
+    shown = [];
+    const pending = nav.withNavigation(async () => {
+      nav.setChoiceMemory("ml", memory, async (saved) => {
+        memory = saved;
+      });
+      return nav.quickPick(
+        [
+          { label: "uv", id: "uv" },
+          { label: "Poetry", id: "poetry" },
+        ],
+        { title },
+      );
+    });
+    await tick();
+    const q = shown.at(-1);
+    if (!value) {
+      assert.equal(q.activeItems[0].id, "poetry");
+      q.hide();
+    } else {
+      q.selectedItems = [q.items.find((item) => item.id === value)];
+      q.fire("accept");
+    }
+    return pending;
+  }
+  await run("poetry");
+  assert.deepEqual(memory[title], ["poetry"]);
+  await run();
+  await nav.withNavigation(async () => {
+    nav.setChoiceMemory("ds", {}, async () => {});
+    assert.equal(nav.readChoice(title), undefined);
+    await nav.saveChoice("api-key", "secret");
+    assert.equal(nav.readChoice("api-key"), undefined);
+  });
+});
+test("preset list supports creating a named user preset and reopening it after restart", async () => {
+  const templates = await repository.loadTemplates(
+    mock.Uri.file(require("node:path").resolve(__dirname, "..")),
+  );
+  const { PresetStore } = require("../out/presetStore");
+  const data = new Map(),
+    ctx = {
+      globalState: {
+        get: (key, fallback) => data.get(key) ?? fallback,
+        update: async (key, value) => data.set(key, structuredClone(value)),
+      },
+    };
+  const store = new PresetStore(ctx);
+  shown = [];
+  const pending = presets.pickPreset(templates, undefined, false, {
+    state: { variants: {} },
+    storage: store,
+  });
+  await tick();
+  let q = shown.at(-1);
+  q.fire(
+    "button",
+    q.buttons.find((button) => button.tooltip === "New preset"),
+  );
+  await tick();
+  q = shown.at(-1);
+  q.value = "My ML";
+  q.fire("accept");
+  const draft = await pending;
+  assert.equal(draft.label, "My ML");
+  await store.finalize({ ...draft, selectedLibraryIds: ["scikit-learn"] }, {});
+  shown = [];
+  const reopened = presets.pickPreset(templates, draft.userPresetId, false, {
+    state: { variants: {} },
+    storage: new PresetStore(ctx),
+  });
+  await tick();
+  q = shown.at(-1);
+  const row = q.items.find((item) => item.family === draft.userPresetId);
+  assert.equal(row.label, "My ML");
+  q.selectedItems = [row];
+  q.fire("accept");
+  assert.equal((await reopened).userPresetId, draft.userPresetId);
+});
+
+test("restoring a preset in Step 2 clears only its stored choices", async () => {
+  const templates = await repository.loadTemplates(
+    mock.Uri.file(require("node:path").resolve(__dirname, "..")),
+  );
+  const { PresetStore } = require("../out/presetStore");
+  const data = new Map(),
+    ctx = {
+      globalState: {
+        get: (key, fallback) => data.get(key) ?? fallback,
+        update: async (key, value) => data.set(key, structuredClone(value)),
+      },
+    };
+  const store = new PresetStore(ctx),
+    ml = templates.find((t) => t.id === "machine-learning"),
+    ds = templates.find((t) => t.id === "data-science");
+  await store.rememberSteps(ml, { "python-version": "3.12" });
+  await store.rememberSteps(ds, { "python-version": "3.11" });
+  const state = { variants: { "machine-learning": "xgboost" } };
+  shown = [];
+  const flow = presets.pickPreset(templates, "machine-learning", false, {
+    state,
+    storage: store,
+  });
+  await tick();
+  const q = shown.at(-1),
+    row = q.items.find((item) => item.family === "machine-learning");
+  q.fire("item", { item: row, button: row.buttons[0] });
+  await tick();
+  assert.deepEqual(new PresetStore(ctx).read(ml).steps, {});
+  assert.equal(new PresetStore(ctx).read(ds).steps["python-version"], "3.11");
+  assert.equal(state.variants["machine-learning"], undefined);
+  q.hide();
+  await flow;
+});
+
+test("a fresh wizard restores Step 3 only in suggested groups and a newly chosen ML variant wins over old model memory", async () => {
+  const templates = await repository.loadTemplates(
+    mock.Uri.file(require("node:path").resolve(__dirname, "..")),
+  );
+  const { PresetStore } = require("../out/presetStore"),
+    {
+      chooseTemplateWithLibraries,
+      templateLibraries,
+    } = require("../out/templateSelection"),
+    { applyPresetVariant } = require("../out/presetVariants");
+  const data = new Map(),
+    ctx = {
+      globalState: {
+        get: (key, fallback) => data.get(key) ?? fallback,
+        update: async (key, value) => data.set(key, structuredClone(value)),
+      },
+    };
+  const store = new PresetStore(ctx),
+    ml = applyPresetVariant(templates, "machine-learning", "all");
+  await store.rememberLibraries(
+    ml,
+    templateLibraries(ml).map((lib) => lib.id),
+    ["polars", "scikit-learn", "tensorflow"],
+    [],
+  );
+  const flow = nav.withNavigation(() =>
+    chooseTemplateWithLibraries(
+      templates,
+      "machine-learning",
+      undefined,
+      [],
+      undefined,
+      {
+        state: { variants: { "machine-learning": "all" } },
+        storage: new PresetStore(ctx),
+      },
+    ),
+  );
+  await tick();
+  let q = shown.at(-1);
+  q.selectedItems = [
+    q.items.find((item) => item.family === "machine-learning"),
+  ];
+  q.fire("accept");
+  await tick();
+  q = shown.at(-1);
+  q.selectedItems = [q.items.find((item) => item.id === "xgboost")];
+  q.fire("accept");
+  await tick();
+  q = shown.at(-1);
+  assert.match(q.title, /Step 3/);
+  q.fire("select", q.selectedItems);
+  q.fire("accept");
+  const result = await flow;
+  assert.ok(result.selectedLibraryIds.includes("polars"));
+  assert.ok(result.selectedLibraryIds.includes("xgboost"));
+  assert.ok(!result.selectedLibraryIds.includes("scikit-learn"));
+  assert.ok(!result.selectedLibraryIds.includes("tensorflow"));
+});
+
+test("deleting a user preset asks for confirmation, preserves cancellation, and returns to the preset list", async () => {
+  const templates = await repository.loadTemplates(
+    mock.Uri.file(require("node:path").resolve(__dirname, "..")),
+  );
+  const { PresetStore } = require("../out/presetStore");
+  const data = new Map(),
+    ctx = {
+      globalState: {
+        get: (key, fallback) => data.get(key) ?? fallback,
+        update: async (key, value) => data.set(key, structuredClone(value)),
+      },
+    };
+  const store = new PresetStore(ctx),
+    base = templates.find((t) => t.id === "minimal"),
+    draft = store.draft(base, "Delete me");
+  await store.finalize(draft, {});
+  const oldPick = mock.window.showQuickPick,
+    oldWarning = mock.window.showWarningMessage;
+  let confirmed = false,
+    prompts = 0;
+  mock.window.showQuickPick = async (rows, options) => {
+    assert.equal(options.title, "Delete user preset");
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].key, draft.userPresetId);
+    return rows[0];
+  };
+  mock.window.showWarningMessage = async (text, options) => {
+    prompts++;
+    assert.equal(options.modal, true);
+    return confirmed ? "Delete" : "Cancel";
+  };
+  try {
+    shown = [];
+    const flow = presets.pickPreset(templates, undefined, false, {
+      state: { variants: {} },
+      storage: store,
+    });
+    await tick();
+    let q = shown.at(-1);
+    q.fire(
+      "button",
+      q.buttons.find((button) => button.tooltip === "Delete user preset"),
+    );
+    await tick();
+    q = shown.at(-1);
+    assert.ok(q.items.some((item) => item.family === draft.userPresetId));
+    confirmed = true;
+    q.fire(
+      "button",
+      q.buttons.find((button) => button.tooltip === "Delete user preset"),
+    );
+    await tick();
+    q = shown.at(-1);
+    assert.match(q.title, /Step 2/);
+    assert.ok(!q.items.some((item) => item.family === draft.userPresetId));
+    assert.equal(new PresetStore(ctx).contains(draft.userPresetId), false);
+    assert.equal(prompts, 2);
+    q.hide();
+    await flow;
+  } finally {
+    mock.window.showQuickPick = oldPick;
+    mock.window.showWarningMessage = oldWarning;
+  }
+});
+test("creating a preset saves without producing project options and returns directly to Step 2", async () => {
+  mock.workspace.getConfiguration = () => ({
+    get: (_key, fallback) => fallback,
+  });
+  const root = mock.Uri.file(require("node:path").resolve(__dirname, ".."));
+  const templates = await repository.loadTemplates(root);
+  const { loadModules, runProjectWizard, PresetStore } = withVscode(
+    mock,
+    () => ({
+      loadModules: require("../out/moduleRepository").loadModules,
+      runProjectWizard: require("../out/wizard").runProjectWizard,
+      PresetStore: require("../out/presetStore").PresetStore,
+    }),
+  );
+  const modules = await loadModules(root),
+    data = new Map();
+  const ctx = {
+    subscriptions: [],
+    globalState: {
+      get: (key, fallback) => data.get(key) ?? fallback,
+      update: async (key, value) => data.set(key, structuredClone(value)),
+    },
+  };
+  const oldDialog = mock.window.showOpenDialog,
+    oldInfo = mock.window.showInformationMessage;
+  let folders = 0;
+  mock.window.showOpenDialog = async () => {
+    folders++;
+    return [root];
+  };
+  mock.window.showInformationMessage = async () => {};
+  const current = async () => {
+    await tick();
+    return shown.at(-1);
+  };
+  const accept = (q) => q.fire("accept");
+  try {
+    shown = [];
+    const flow = runProjectWizard(ctx, templates, modules);
+    let q = await current();
+    q.fire(
+      "button",
+      q.buttons.find((button) => button.tooltip === "New preset"),
+    );
+    q = await current();
+    q.value = "Saved without project";
+    accept(q);
+    q = await current();
+    assert.match(q.title, /Step 3/);
+    accept(q);
+    q = await current();
+    assert.match(q.title, /capabilities/);
+    accept(q);
+    q = await current();
+    assert.match(q.title, /Development tooling — Tools/);
+    assert.deepEqual(
+      q.items.slice(0, 4).map((item) => item.module.id),
+      ["ruff", "pytest", "mypy", "pre-commit"],
+    );
+    for (const id of [
+      "github-actions",
+      "package-build",
+      "package-publish",
+      "pre-commit",
+    ])
+      assert.ok(q.items.some((item) => item.module?.id === id));
+    q.selectedItems = q.items.filter((item) =>
+      ["ruff", "github-actions", "package-build"].includes(item.module?.id),
+    );
+    accept(q);
+    q = await current();
+    assert.match(q.title, /Work environment/);
+    q.selectedItems = [q.items.find((item) => item.id === "local")];
+    accept(q);
+    q = await current();
+    assert.match(q.title, /Local execution infrastructure/);
+    accept(q);
+    q = await current();
+    q.selectedItems = [q.items.find((item) => item.id === "uv")];
+    accept(q);
+    q = await current();
+    assert.match(q.title, /Python version/);
+    accept(q);
+    q = await current();
+    q.selectedItems = [q.items.find((item) => item.id === "uv")];
+    accept(q);
+    q = await current();
+    assert.match(q.title, /Save preset/);
+    assert.equal(q.value, "Saved without project");
+    q.fire("select", q.selectedItems);
+    accept(q);
+    q = await current();
+    assert.match(q.title, /Step 2/);
+    const store = new PresetStore(ctx);
+    assert.equal(
+      store.users(templates.find((t) => t.id === "minimal")).length,
+      1,
+    );
+    assert.equal(
+      q.items.filter((item) => item.label === "Saved without project").length,
+      1,
+    );
+    assert.equal(folders, 1);
+    q.hide();
+    assert.equal(await flow, undefined); // provisioning receives no project request
+  } finally {
+    mock.window.showOpenDialog = oldDialog;
+    mock.window.showInformationMessage = oldInfo;
+  }
+});
+
+test("Databricks is an environment choice rather than a capability and remembers its selection", async () => {
+  const { chooseCapabilities, chooseWorkEnvironment, loadModules } = withVscode(
+    mock,
+    () => ({
+      chooseCapabilities: require("../out/capabilityPicker").chooseCapabilities,
+      chooseWorkEnvironment: require("../out/workEnvironmentWizard")
+        .chooseWorkEnvironment,
+      loadModules: require("../out/moduleRepository").loadModules,
+    }),
+  );
+  const modules = await loadModules(
+    mock.Uri.file(require("node:path").resolve(__dirname, "..")),
+  );
+  let memory = {};
+  shown = [];
+  const flow = nav.withNavigation(async () => {
+    nav.setChoiceMemory("ml", {}, async (saved) => (memory = saved));
+    const capabilities = await chooseCapabilities(modules, [
+      "databricks",
+      "quarto",
+    ]);
+    const environment = await chooseWorkEnvironment();
+    return { capabilities, environment };
+  });
+  await tick();
+  let q = shown.at(-1);
+  assert.ok(!q.items.some((item) => item.module?.id === "databricks"));
+  q.fire("accept");
+  await tick();
+  q = shown.at(-1);
+  assert.match(q.title, /Step 6: Work environment/);
+  q.selectedItems = [q.items.find((item) => item.id === "databricks")];
+  q.fire("accept");
+  const result = await flow;
+  assert.equal(result.environment, "databricks");
+  assert.ok(!result.capabilities.includes("databricks"));
+  const second = nav.withNavigation(() => {
+    nav.setChoiceMemory("ml", memory, async () => {});
+    return chooseWorkEnvironment();
+  });
+  await tick();
+  q = shown.at(-1);
+  assert.equal(q.activeItems[0].id, "databricks");
+  q.hide();
+  await second;
+});
+
+test("capabilities contain program features and local infrastructure stays outside workspace execution", async () => {
+  const { chooseCapabilities, chooseInfrastructure, loadModules } = withVscode(
+    mock,
+    () => ({
+      chooseCapabilities: require("../out/capabilityPicker").chooseCapabilities,
+      chooseInfrastructure: require("../out/workEnvironmentWizard")
+        .chooseInfrastructure,
+      loadModules: require("../out/moduleRepository").loadModules,
+    }),
+  );
+  const modules = await loadModules(
+    mock.Uri.file(require("node:path").resolve(__dirname, "..")),
+  );
+  shown = [];
+  const flow = nav.withNavigation(() => chooseCapabilities(modules));
+  await tick();
+  let q = shown.at(-1);
+  assert.ok(q.items.some((item) => item.module?.id === "quarto"));
+  assert.ok(
+    !q.items.some((item) =>
+      [
+        "jupyter",
+        "pyspark-local",
+        "spark-connect",
+        "github-actions",
+        "package-build",
+        "package-publish",
+      ].includes(item.module?.id),
+    ),
+  );
+  q.fire("accept");
+  await flow;
+  const before = shown.length;
+  assert.deepEqual(await chooseInfrastructure("databricks", modules), []);
+  assert.equal(shown.length, before);
+  const local = nav.withNavigation(() =>
+    chooseInfrastructure("local", modules, [], true),
+  );
+  await tick();
+  q = shown.at(-1);
+  assert.deepEqual(
+    q.items.map((item) => item.module.id).sort(),
+    ["jupyter", "pyspark-local", "spark-connect"].sort(),
+  );
+  q.selectedItems = [];
+  q.fire("accept");
+  assert.deepEqual(await local, ["jupyter"]);
+});
+
+test("MLflow reports and API provider groups use the requested capability order", async () => {
+  const { chooseCapabilities, loadModules } = withVscode(mock, () => ({
+    chooseCapabilities: require("../out/capabilityPicker").chooseCapabilities,
+    loadModules: require("../out/moduleRepository").loadModules,
+  }));
+  const modules = await loadModules(
+    mock.Uri.file(require("node:path").resolve(__dirname, "..")),
+  );
+  shown = [];
+  const flow = nav.withNavigation(() =>
+    chooseCapabilities(modules, ["mlflow"]),
+  );
+  await tick();
+  const q = shown.at(-1),
+    headers = q.items
+      .filter((item) => item.kind === -1)
+      .map((item) => item.label);
+  assert.ok(headers.includes("Reports and experiment tracking"));
+  assert.equal(
+    headers.indexOf("Visualisation"),
+    headers.indexOf("Reports and experiment tracking") + 1,
+  );
+  assert.equal(
+    headers.indexOf("AI providers"),
+    headers.indexOf("APIs and communication") + 1,
+  );
+  assert.ok(q.items.some((item) => item.module?.id === "mlflow"));
+  q.fire("accept");
+  assert.ok((await flow).includes("mlflow"));
 });

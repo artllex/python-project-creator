@@ -225,6 +225,21 @@ export function applyPresetVariant(
     "ai-langgraph",
     "ai-llamaindex",
   ];
+  if (variant.framework) {
+    const frameworkPackages: Record<string, string> = {
+      "ai-langchain": "langchain",
+      "ai-langgraph": "langgraph",
+      "ai-llamaindex": "llama-index-core",
+    };
+    for (let index = dependencies.length - 1; index >= 0; index--)
+      if (
+        Object.values(frameworkPackages).includes(
+          dependencyName(dependencies[index]) ?? "",
+        )
+      )
+        dependencies.splice(index, 1);
+    dependencies.push(frameworkPackages[variant.framework]);
+  }
   return {
     ...base,
     description: `${base.label}: ${variant.description}`,
@@ -243,6 +258,8 @@ export interface PresetPreferenceState {
   variants: Record<string, string>;
 }
 export interface PresetPreferences {
+  storage?: import("./presetStore").PresetStore;
+  reset?: (family: string) => Promise<void>;
   state: PresetPreferenceState;
   save?: (family: string, variant?: string) => Promise<void>;
 }

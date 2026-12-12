@@ -23,9 +23,8 @@ export const libraryGroups = [
   },
   {
     id: "ml-tools",
-    label: "ML: tuning, interpretation and experiment tracking",
-    detail:
-      "Optuna for tuning, SHAP for explanations and MLflow for tracking runs and models.",
+    label: "ML: tuning and interpretation",
+    detail: "Optuna for tuning and SHAP for model explanations.",
   },
   {
     id: "deep-learning",
@@ -73,6 +72,29 @@ export interface LibraryDefinition {
   capabilityId?: ModuleId;
 }
 export const libraryCatalog: readonly LibraryDefinition[] = [
+  {
+    id: "langchain",
+    label: "LangChain",
+    group: "llm-app",
+    moduleId: "ai-langchain",
+    detail:
+      "LLM application framework; provider adapters follow the selected API providers.",
+  },
+  {
+    id: "langgraph",
+    label: "LangGraph",
+    group: "llm-app",
+    moduleId: "ai-langgraph",
+    detail: "Stateful AI workflows and agents.",
+  },
+  {
+    id: "llama-index-core",
+    label: "LlamaIndex",
+    group: "llm-app",
+    moduleId: "ai-llamaindex",
+    detail:
+      "Document indexing and retrieval applications; provider integrations are selected separately.",
+  },
   {
     id: "h2o",
     label: "H2O AutoML",
@@ -333,6 +355,7 @@ export const libraryCatalog: readonly LibraryDefinition[] = [
   },
   {
     id: "mlflow",
+    capabilityId: "mlflow",
     label: "MLflow",
     group: "ml-tools",
     detail:

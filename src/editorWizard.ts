@@ -1,5 +1,5 @@
 import { editorTaskCatalog } from "./editorTaskCatalog";
-import { pickProjectSetup } from "./projectSetupPreview";
+import { pickProjectSetup, SetupNameOptions } from "./projectSetupPreview";
 import type { EditorOptions, LastSelections, ProjectActions } from "./models";
 
 type SetupKey =
@@ -10,14 +10,16 @@ type SetupKey =
   | "tasks"
   | "debug";
 export interface ProjectSetup {
+  projectName?: string;
   actions: ProjectActions;
   editor: EditorOptions;
 }
 
 export async function chooseProjectSetup(
   _last: LastSelections,
+  nameOptions?: SetupNameOptions,
 ): Promise<ProjectSetup | undefined> {
-  const selection = await pickProjectSetup();
+  const selection = await pickProjectSetup(undefined, false, nameOptions);
   if (!selection) return undefined;
   const mapping: Record<string, SetupKey> = {
     git: "initializeGit",
@@ -35,6 +37,7 @@ export async function chooseProjectSetup(
     .map((task) => task.id);
 
   return {
+    projectName: [...selection].find((id) => id.startsWith("name:"))?.slice(5),
     actions: {
       generateExample: selection.has("template-example"),
       initializeGit: keys.has("initializeGit"),

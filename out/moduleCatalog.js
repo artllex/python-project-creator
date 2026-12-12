@@ -2,6 +2,14 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.capabilityGroups = exports.moduleMetadata = exports.moduleIds = exports.moduleCatalog = void 0;
 exports.moduleCatalog = {
+    mlflow: {
+        guide: {
+            title: "MLflow",
+            summary: "Track experiment parameters, metrics, artifacts and model runs; no local server is started automatically.",
+        },
+        group: "Reports and experiment tracking",
+        detection: { packages: ["mlflow"] },
+    },
     "excel-openpyxl": {
         guide: {
             title: "Excel: openpyxl",
@@ -161,7 +169,7 @@ exports.moduleCatalog = {
         detection: {
             packages: ["jupyterlab", "ipykernel"],
         },
-        group: "Notebooks and reports",
+        group: "Reports and experiment tracking",
     },
     mypy: {
         guide: {
@@ -212,7 +220,7 @@ exports.moduleCatalog = {
         detection: {
             markerFiles: ["_quarto.yml"],
         },
-        group: "Notebooks and reports",
+        group: "Reports and experiment tracking",
     },
     "rest-api": {
         guide: {
@@ -276,14 +284,14 @@ const moduleMetadata = (id) => exports.moduleCatalog[id];
 exports.moduleMetadata = moduleMetadata;
 exports.capabilityGroups = [
     "Cloud platforms",
-    "Notebooks and reports",
-    "Data access",
+    "Reports and experiment tracking",
     "Visualisation",
+    "Data access",
     "Package distribution",
-    "AI providers",
     "AI application frameworks",
     "Spark processing",
     "APIs and communication",
+    "AI providers",
     "Automation",
 ];
 //# sourceMappingURL=moduleCatalog.js.map

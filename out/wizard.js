@@ -35,7 +35,10 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.runProjectWizard = runProjectWizard;
 exports.suggestProjectName = suggestProjectName;
+const moduleSections_1 = require("./moduleSections");
+const workEnvironmentWizard_1 = require("./workEnvironmentWizard");
 const presetPreferences_1 = require("./presetPreferences");
+const presetStore_1 = require("./presetStore");
 const wizardNavigation_1 = require("./wizardNavigation");
 const wizardNavigation_2 = require("./wizardNavigation");
 const capabilityPicker_1 = require("./capabilityPicker");
@@ -50,15 +53,11 @@ const vscode = __importStar(require("vscode"));
 const moduleGraph_1 = require("./moduleGraph");
 const naming_1 = require("./naming");
 const LAST_SELECTIONS_KEY = "pythonProjectCreator.lastSelections";
-const PROFILE_MODULES = {
-    quick: ["ruff"],
-    standard: ["ruff", "pytest", "pre-commit"],
-    strict: ["ruff", "pytest", "mypy", "pre-commit"],
-};
 async function runProjectWizard(context, templates, modules) {
     return (0, wizardNavigation_1.withNavigation)(() => runProjectWizardBody(context, templates, modules));
 }
 async function runProjectWizardBody(context, templates, modules) {
+    (0, wizardNavigation_1.setChoiceMemory)();
     const configuration = vscode.workspace.getConfiguration("pythonProjectCreator");
     const rememberLastSelection = configuration.get("rememberLastSelection", true);
     const configuredPythonVersion = configuration.get("defaultPythonVersion", "3.11");
@@ -70,6 +69,8 @@ async function runProjectWizardBody(context, templates, modules) {
         return undefined;
     }
     const preferences = (0, presetPreferences_1.readPresetPreferences)(context, rememberLastSelection);
+    const storage = new presetStore_1.PresetStore(context, rememberLastSelection);
+    preferences.storage = storage;
     const template = await (0, templateSelection_1.chooseTemplateWithLibraries)(templates, preferences.state.lastFamily ?? last.templateId, undefined, [], undefined, preferences);
     if (!template) {
         return undefined;
@@ -78,6 +79,24 @@ async function runProjectWizardBody(context, templates, modules) {
     if (!capabilityIds) {
         return undefined;
     }
+    const suggestedDevelopment = (template.defaultCapabilityIds ?? []).filter((id) => moduleSections_1.extraDevelopmentIds.includes(id));
+    const profile = "custom";
+    const developmentIds = await chooseCustomDevelopmentModules(modules, [
+        "ruff",
+        "pytest",
+        "pre-commit",
+        ...suggestedDevelopment,
+    ]);
+    if (!developmentIds)
+        return undefined;
+    const environment = await (0, workEnvironmentWizard_1.chooseWorkEnvironment)((template.defaultCapabilityIds ?? []).includes("databricks"));
+    if (!environment)
+        return undefined;
+    if (environment === "databricks")
+        capabilityIds.push("databricks");
+    const infrastructureIds = await (0, workEnvironmentWizard_1.chooseInfrastructure)(environment, modules, template.defaultCapabilityIds ?? [], capabilityIds.includes("quarto"));
+    if (!infrastructureIds)
+        return undefined;
     const selectedPython = await (0, pythonManagerWizard_1.choosePythonProvider)((0, platform_1.createProjectTarget)(parentUri));
     if (!selectedPython)
         return undefined;
@@ -99,17 +118,17 @@ async function runProjectWizardBody(context, templates, modules) {
         });
     }
     else {
-        const defaultPythonVersion = last.templateId === template.id
-            ? (last.pythonVersion ?? template.recommendedPython)
-            : template.compatibilityNote
-                ? template.recommendedPython
-                : (configuredPythonVersion ?? template.recommendedPython);
+        const defaultPythonVersion = template.compatibilityNote
+            ? template.recommendedPython
+            : (configuredPythonVersion ?? template.recommendedPython);
         pythonVersion = await (0, wizardNavigation_2.inputBox)({
-            title: "Python Project Creator — Step 6: Python version",
+            title: "Python Project Creator — Step 8: Python version",
             prompt: `Python version request: use major.minor for the latest patch offered by your Python manager ` +
                 `or major.minor.patch for an exact version ` +
                 `(recommended for ${template.label}: ${template.recommendedPython})`,
-            value: defaultPythonVersion,
+            value: typeof (0, wizardNavigation_1.readChoice)("python-version") === "string"
+                ? (0, wizardNavigation_1.readChoice)("python-version")
+                : defaultPythonVersion,
             placeHolder: "3.11",
             ignoreFocusOut: true,
             validateInput: naming_1.validatePythonVersion,
@@ -118,6 +137,7 @@ async function runProjectWizardBody(context, templates, modules) {
             return undefined;
         }
         pythonVersion = pythonVersion.trim();
+        await (0, wizardNavigation_1.saveChoice)("python-version", pythonVersion);
     }
     if (template.compatibilityNote &&
         (0, naming_1.pythonMinor)(pythonVersion) !== (0, naming_1.pythonMinor)(template.recommendedPython)) {
@@ -133,7 +153,7 @@ async function runProjectWizardBody(context, templates, modules) {
         projectManager = "conda";
     else {
         const manager = await (0, wizardNavigation_2.quickPick)(tooling_1.managers.map((id) => ({ label: (0, tooling_1.managerLabel)(id), id })), {
-            title: "Python Project Creator — Step 7: Project manager",
+            title: "Python Project Creator — Step 9: Project manager",
             placeHolder: "Who manages dependencies and the project environment?",
             ignoreFocusOut: true,
         });
@@ -148,21 +168,38 @@ async function runProjectWizardBody(context, templates, modules) {
             pythonExecutable = undefined;
         }
     }
-    const setup = await (0, editorWizard_1.chooseProjectSetup)(last);
-    if (!setup) {
+    const selectedModules = (0, moduleGraph_1.resolveModuleDependencies)([
+        ...capabilityIds,
+        ...developmentIds,
+        ...infrastructureIds,
+        ...(template.defaultCapabilityIds ?? []).filter((id) => moduleSections_1.aiFrameworkIds.includes(id)),
+    ], modules);
+    const presetOnly = !!template.userPresetId && !storage.contains(template.userPresetId);
+    const setup = await (0, editorWizard_1.chooseProjectSetup)(last, {
+        presetOnly,
+        suggestedName: presetOnly
+            ? template.label
+            : await suggestProjectName(parentUri, template.id),
+        validate: presetOnly
+            ? (value) => !value.trim()
+                ? "Enter a preset name"
+                : value.trim().length > 80
+                    ? "Use at most 80 characters"
+                    : storage.hasLabel(value) ||
+                        templates.some((item) => item.label.toLocaleLowerCase() ===
+                            value.trim().toLocaleLowerCase())
+                        ? "A preset with this name already exists"
+                        : undefined
+            : naming_1.validateProjectName,
+    });
+    if (!setup?.projectName)
         return undefined;
+    if (presetOnly) {
+        await storage.finalize({ ...template, label: setup.projectName }, (0, wizardNavigation_1.choiceValues)());
+        await preferences.save?.(template.userPresetId);
+        void vscode.window.showInformationMessage(`Preset "${setup.projectName}" saved. No project was created.`);
+        (0, wizardNavigation_1.returnToPresets)();
     }
-    const profile = await chooseProfile(last.profile);
-    if (!profile) {
-        return undefined;
-    }
-    const developmentIds = profile === "custom"
-        ? await chooseCustomDevelopmentModules(modules, last.customDevelopmentModuleIds)
-        : PROFILE_MODULES[profile];
-    if (!developmentIds) {
-        return undefined;
-    }
-    const selectedModules = (0, moduleGraph_1.resolveModuleDependencies)([...capabilityIds, ...developmentIds], modules);
     const actions = await ensureModuleActionRequirements(setup.actions, selectedModules);
     if (!actions) {
         return undefined;
@@ -171,16 +208,7 @@ async function runProjectWizardBody(context, templates, modules) {
     if (editor.formatOnSave === "fix" &&
         !selectedModules.some((module) => module.id === "ruff"))
         editor.formatOnSave = "format";
-    const projectName = await (0, wizardNavigation_2.inputBox)({
-        title: "Python Project Creator — Step 10: Project name",
-        prompt: "Confirm or edit the suggested project name",
-        value: await suggestProjectName(parentUri, template.id),
-        validateInput: naming_1.validateProjectName,
-        ignoreFocusOut: true,
-    });
-    if (projectName === undefined)
-        return undefined;
-    const normalizedProjectName = projectName.trim();
+    const normalizedProjectName = setup.projectName;
     const databricks = capabilityIds.includes("databricks")
         ? await (0, databricksWizard_1.chooseDatabricksOptions)(normalizedProjectName, true)
         : undefined;
@@ -201,12 +229,14 @@ async function runProjectWizardBody(context, templates, modules) {
         modules: selectedModules,
         actions,
     };
+    if (template.userPresetId)
+        await preferences.save?.(template.userPresetId);
     if (rememberLastSelection) {
         await context.globalState.update(LAST_SELECTIONS_KEY, {
             projectManager: projectManager,
             pythonProvider: pythonProvider,
             parentPath: parentUri.fsPath,
-            templateId: template.id,
+            templateId: template.userPresetId ?? template.id,
             pythonVersion,
             profile,
             customDevelopmentModuleIds: profile === "custom" ? developmentIds : last.customDevelopmentModuleIds,
@@ -228,53 +258,22 @@ async function chooseParentFolder(lastParentPath) {
     });
     return selected?.[0];
 }
-async function chooseProfile(lastProfile) {
-    const definitions = [
-        {
-            profile: "standard",
-            label: "Standard",
-            detail: "Ruff, pytest with coverage, and pre-commit.",
-        },
-        {
-            profile: "quick",
-            label: "Quick",
-            detail: "Ruff only — suitable for short-lived scripts and exploration.",
-        },
-        {
-            profile: "strict",
-            label: "Strict",
-            detail: "Ruff, pytest with coverage, pre-commit, and mypy static type checking.",
-        },
-        {
-            profile: "custom",
-            label: "Custom",
-            detail: "Choose development modules individually.",
-        },
-    ];
-    const items = definitions.map((definition) => ({
-        label: definition.label,
-        description: definition.profile === lastProfile ? "$(history) Last used" : undefined,
-        detail: definition.detail,
-        profile: definition.profile,
-    }));
-    items.sort((left, right) => {
-        if (left.profile === lastProfile)
-            return -1;
-        if (right.profile === lastProfile)
-            return 1;
-        return 0;
-    });
-    const selected = await (0, wizardNavigation_2.quickPick)(items, {
-        title: "Python Project Creator — Step 9: Development tooling",
-        placeHolder: "Select the final development tooling profile",
-        ignoreFocusOut: true,
-    });
-    return selected?.profile;
-}
 async function chooseCustomDevelopmentModules(modules, lastIds) {
     const remembered = new Set(lastIds ?? ["ruff"]);
     const items = modules
         .filter((module) => module.category === "development")
+        .sort((a, b) => {
+        const order = [
+            "ruff",
+            "pytest",
+            "mypy",
+            "pre-commit",
+            "github-actions",
+            "package-build",
+            "package-publish",
+        ];
+        return order.indexOf(a.id) - order.indexOf(b.id);
+    })
         .map((module) => ({
         label: module.label,
         detail: module.description,
@@ -282,8 +281,8 @@ async function chooseCustomDevelopmentModules(modules, lastIds) {
         module,
     }));
     const selected = await (0, wizardNavigation_2.quickPick)(items, {
-        title: "Python Project Creator — Step 9: Development tooling — Custom",
-        placeHolder: "Select the final development modules",
+        title: "Python Project Creator — Step 5: Development tooling — Tools",
+        placeHolder: "Choose development tools, automation and packaging",
         canPickMany: true,
         ignoreFocusOut: true,
     });

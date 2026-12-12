@@ -2,7 +2,7 @@
   "id": "package-publish",
   "label": "Check and publish distributions",
   "description": "Check distribution metadata; upload only when explicitly requested.",
-  "category": "capability",
+  "category": "development",
   "runtimeDependencies": [],
   "devDependencies": [
     "twine"

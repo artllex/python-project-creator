@@ -246,6 +246,53 @@ exports.run = async () => {
       assert.equal(selected.id, family);
       assert.equal(selected.presetVariantId, undefined);
     }
+    const { PresetStore } = require(
+      path.join(ext.extensionPath, "out/presetStore"),
+    );
+    const { pickProjectSetup } = require(
+      path.join(ext.extensionPath, "out/projectSetupPreview"),
+    );
+    const memoryData = new Map();
+    const memoryContext = {
+      globalState: {
+        get: (key, fallback) => memoryData.get(key) ?? fallback,
+        update: async (key, value) =>
+          memoryData.set(key, structuredClone(value)),
+      },
+    };
+    const minimal = templates.find((template) => template.id === "minimal");
+    let memoryStore = new PresetStore(memoryContext);
+    await memoryStore.rememberSteps(minimal, {
+      setup: ["format"],
+      "python-version": "3.12",
+    });
+    const setupFlow = nav.withNavigation(async () => {
+      nav.setChoiceMemory(
+        memoryStore.scope(minimal),
+        memoryStore.read(minimal).steps,
+        (values) => memoryStore.rememberSteps(minimal, values),
+      );
+      return pickProjectSetup((p) => (picker = p), false, {
+        presetOnly: true,
+        suggestedName: "fresh-project",
+        validate: (value) => (value ? undefined : "Name required"),
+      });
+    });
+    await delay(350);
+    await settle();
+    assert.equal(picker.value, "fresh-project");
+    assert.match(picker.title, /Save preset/);
+    assert.ok(picker.items.every((item) => item.alwaysShow));
+    assert.ok(!picker.selectedItems.some((item) => item.id === "packages"));
+    await vscode.commands.executeCommand(
+      "workbench.action.acceptSelectedQuickOpenItem",
+    );
+    assert.ok((await setupFlow).has("name:fresh-project"));
+    memoryStore = new PresetStore(memoryContext);
+    assert.deepEqual(memoryStore.read(minimal).steps.setup, ["format"]);
+    assert.ok(
+      !JSON.stringify(memoryStore.read(minimal)).includes("fresh-project"),
+    );
     await fs.writeFile(
       result,
       JSON.stringify(
@@ -253,6 +300,7 @@ exports.run = async () => {
           status: "passed",
           vscode: vscode.version,
           checks: [
+            "native preset memory restores setup without reusing project name",
             "native Back command",
             "native ML multi-selection restores a model subset",
             "Data Analysis and statistics accept directly",

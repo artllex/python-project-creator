@@ -1,5 +1,18 @@
+import { extraDevelopmentIds, aiFrameworkIds } from "./moduleSections";
+import {
+  chooseWorkEnvironment,
+  chooseInfrastructure,
+} from "./workEnvironmentWizard";
 import { readPresetPreferences } from "./presetPreferences";
-import { withNavigation } from "./wizardNavigation";
+import { PresetStore } from "./presetStore";
+import {
+  withNavigation,
+  setChoiceMemory,
+  readChoice,
+  saveChoice,
+  choiceValues,
+  returnToPresets,
+} from "./wizardNavigation";
 import { quickPick, inputBox, openDialog } from "./wizardNavigation";
 import { chooseCapabilities } from "./capabilityPicker";
 import { chooseTemplateWithLibraries } from "./templateSelection";
@@ -30,16 +43,6 @@ import {
 
 const LAST_SELECTIONS_KEY = "pythonProjectCreator.lastSelections";
 
-const PROFILE_MODULES: Record<Exclude<ToolingProfile, "custom">, ModuleId[]> = {
-  quick: ["ruff"],
-  standard: ["ruff", "pytest", "pre-commit"],
-  strict: ["ruff", "pytest", "mypy", "pre-commit"],
-};
-
-interface ProfileQuickPickItem extends vscode.QuickPickItem {
-  profile: ToolingProfile;
-}
-
 interface ModuleQuickPickItem extends vscode.QuickPickItem {
   module: ProjectModuleDefinition;
 }
@@ -59,6 +62,7 @@ async function runProjectWizardBody(
   templates: TemplateDefinition[],
   modules: ProjectModuleDefinition[],
 ): Promise<ProjectOptions | undefined> {
+  setChoiceMemory();
   const configuration = vscode.workspace.getConfiguration(
     "pythonProjectCreator",
   );
@@ -80,6 +84,8 @@ async function runProjectWizardBody(
   }
 
   const preferences = readPresetPreferences(context, rememberLastSelection);
+  const storage = new PresetStore(context, rememberLastSelection);
+  preferences.storage = storage;
   const template = await chooseTemplateWithLibraries(
     templates,
     preferences.state.lastFamily ?? last.templateId,
@@ -100,6 +106,30 @@ async function runProjectWizardBody(
     return undefined;
   }
 
+  const suggestedDevelopment = (template.defaultCapabilityIds ?? []).filter(
+    (id) => extraDevelopmentIds.includes(id),
+  );
+  const profile: ToolingProfile = "custom";
+  const developmentIds = await chooseCustomDevelopmentModules(modules, [
+    "ruff",
+    "pytest",
+    "pre-commit",
+    ...suggestedDevelopment,
+  ]);
+  if (!developmentIds) return undefined;
+
+  const environment = await chooseWorkEnvironment(
+    (template.defaultCapabilityIds ?? []).includes("databricks"),
+  );
+  if (!environment) return undefined;
+  if (environment === "databricks") capabilityIds.push("databricks");
+  const infrastructureIds = await chooseInfrastructure(
+    environment,
+    modules,
+    template.defaultCapabilityIds ?? [],
+    capabilityIds.includes("quarto"),
+  );
+  if (!infrastructureIds) return undefined;
   const selectedPython = await choosePythonProvider(
     createProjectTarget(parentUri),
   );
@@ -132,19 +162,19 @@ async function runProjectWizardBody(
       },
     );
   } else {
-    const defaultPythonVersion =
-      last.templateId === template.id
-        ? (last.pythonVersion ?? template.recommendedPython)
-        : template.compatibilityNote
-          ? template.recommendedPython
-          : (configuredPythonVersion ?? template.recommendedPython);
+    const defaultPythonVersion = template.compatibilityNote
+      ? template.recommendedPython
+      : (configuredPythonVersion ?? template.recommendedPython);
     pythonVersion = await inputBox({
-      title: "Python Project Creator — Step 6: Python version",
+      title: "Python Project Creator — Step 8: Python version",
       prompt:
         `Python version request: use major.minor for the latest patch offered by your Python manager ` +
         `or major.minor.patch for an exact version ` +
         `(recommended for ${template.label}: ${template.recommendedPython})`,
-      value: defaultPythonVersion,
+      value:
+        typeof readChoice("python-version") === "string"
+          ? (readChoice("python-version") as string)
+          : defaultPythonVersion,
       placeHolder: "3.11",
       ignoreFocusOut: true,
       validateInput: validatePythonVersion,
@@ -153,6 +183,7 @@ async function runProjectWizardBody(
       return undefined;
     }
     pythonVersion = pythonVersion.trim();
+    await saveChoice("python-version", pythonVersion);
   }
   if (
     template.compatibilityNote &&
@@ -176,7 +207,7 @@ async function runProjectWizardBody(
     const manager = await quickPick(
       managers.map((id) => ({ label: managerLabel(id), id })),
       {
-        title: "Python Project Creator — Step 7: Project manager",
+        title: "Python Project Creator — Step 9: Project manager",
         placeHolder: "Who manages dependencies and the project environment?",
         ignoreFocusOut: true,
       },
@@ -195,31 +226,52 @@ async function runProjectWizardBody(
     }
   }
 
-  const setup = await chooseProjectSetup(last);
-  if (!setup) {
-    return undefined;
-  }
-
-  const profile = await chooseProfile(last.profile);
-  if (!profile) {
-    return undefined;
-  }
-
-  const developmentIds =
-    profile === "custom"
-      ? await chooseCustomDevelopmentModules(
-          modules,
-          last.customDevelopmentModuleIds,
-        )
-      : PROFILE_MODULES[profile];
-  if (!developmentIds) {
-    return undefined;
-  }
-
   const selectedModules = resolveModuleDependencies(
-    [...capabilityIds, ...developmentIds],
+    [
+      ...capabilityIds,
+      ...developmentIds,
+      ...infrastructureIds,
+      ...(template.defaultCapabilityIds ?? []).filter((id) =>
+        aiFrameworkIds.includes(id),
+      ),
+    ],
     modules,
   );
+  const presetOnly =
+    !!template.userPresetId && !storage.contains(template.userPresetId);
+  const setup = await chooseProjectSetup(last, {
+    presetOnly,
+    suggestedName: presetOnly
+      ? template.label
+      : await suggestProjectName(parentUri, template.id),
+    validate: presetOnly
+      ? (value) =>
+          !value.trim()
+            ? "Enter a preset name"
+            : value.trim().length > 80
+              ? "Use at most 80 characters"
+              : storage.hasLabel(value) ||
+                  templates.some(
+                    (item) =>
+                      item.label.toLocaleLowerCase() ===
+                      value.trim().toLocaleLowerCase(),
+                  )
+                ? "A preset with this name already exists"
+                : undefined
+      : validateProjectName,
+  });
+  if (!setup?.projectName) return undefined;
+  if (presetOnly) {
+    await storage.finalize(
+      { ...template, label: setup.projectName },
+      choiceValues(),
+    );
+    await preferences.save?.(template.userPresetId!);
+    void vscode.window.showInformationMessage(
+      `Preset "${setup.projectName}" saved. No project was created.`,
+    );
+    returnToPresets();
+  }
   const actions = await ensureModuleActionRequirements(
     setup.actions,
     selectedModules,
@@ -235,15 +287,7 @@ async function runProjectWizardBody(
   )
     editor.formatOnSave = "format";
 
-  const projectName = await inputBox({
-    title: "Python Project Creator — Step 10: Project name",
-    prompt: "Confirm or edit the suggested project name",
-    value: await suggestProjectName(parentUri, template.id),
-    validateInput: validateProjectName,
-    ignoreFocusOut: true,
-  });
-  if (projectName === undefined) return undefined;
-  const normalizedProjectName = projectName.trim();
+  const normalizedProjectName = setup.projectName;
   const databricks = capabilityIds.includes("databricks")
     ? await chooseDatabricksOptions(normalizedProjectName, true)
     : undefined;
@@ -264,12 +308,13 @@ async function runProjectWizardBody(
     actions,
   };
 
+  if (template.userPresetId) await preferences.save?.(template.userPresetId);
   if (rememberLastSelection) {
     await context.globalState.update(LAST_SELECTIONS_KEY, {
       projectManager: projectManager,
       pythonProvider: pythonProvider,
       parentPath: parentUri.fsPath,
-      templateId: template.id,
+      templateId: template.userPresetId ?? template.id,
       pythonVersion,
       profile,
       customDevelopmentModuleIds:
@@ -297,59 +342,6 @@ async function chooseParentFolder(
   return selected?.[0];
 }
 
-async function chooseProfile(
-  lastProfile: ToolingProfile | undefined,
-): Promise<ToolingProfile | undefined> {
-  const definitions: Array<{
-    profile: ToolingProfile;
-    label: string;
-    detail: string;
-  }> = [
-    {
-      profile: "standard",
-      label: "Standard",
-      detail: "Ruff, pytest with coverage, and pre-commit.",
-    },
-    {
-      profile: "quick",
-      label: "Quick",
-      detail: "Ruff only — suitable for short-lived scripts and exploration.",
-    },
-    {
-      profile: "strict",
-      label: "Strict",
-      detail:
-        "Ruff, pytest with coverage, pre-commit, and mypy static type checking.",
-    },
-    {
-      profile: "custom",
-      label: "Custom",
-      detail: "Choose development modules individually.",
-    },
-  ];
-
-  const items: ProfileQuickPickItem[] = definitions.map((definition) => ({
-    label: definition.label,
-    description:
-      definition.profile === lastProfile ? "$(history) Last used" : undefined,
-    detail: definition.detail,
-    profile: definition.profile,
-  }));
-
-  items.sort((left, right) => {
-    if (left.profile === lastProfile) return -1;
-    if (right.profile === lastProfile) return 1;
-    return 0;
-  });
-
-  const selected = await quickPick(items, {
-    title: "Python Project Creator — Step 9: Development tooling",
-    placeHolder: "Select the final development tooling profile",
-    ignoreFocusOut: true,
-  });
-  return selected?.profile;
-}
-
 async function chooseCustomDevelopmentModules(
   modules: ProjectModuleDefinition[],
   lastIds: ModuleId[] | undefined,
@@ -357,6 +349,18 @@ async function chooseCustomDevelopmentModules(
   const remembered = new Set(lastIds ?? ["ruff"]);
   const items: ModuleQuickPickItem[] = modules
     .filter((module) => module.category === "development")
+    .sort((a, b) => {
+      const order = [
+        "ruff",
+        "pytest",
+        "mypy",
+        "pre-commit",
+        "github-actions",
+        "package-build",
+        "package-publish",
+      ];
+      return order.indexOf(a.id) - order.indexOf(b.id);
+    })
     .map((module) => ({
       label: module.label,
       detail: module.description,
@@ -365,8 +369,8 @@ async function chooseCustomDevelopmentModules(
     }));
 
   const selected = await quickPick(items, {
-    title: "Python Project Creator — Step 9: Development tooling — Custom",
-    placeHolder: "Select the final development modules",
+    title: "Python Project Creator — Step 5: Development tooling — Tools",
+    placeHolder: "Choose development tools, automation and packaging",
     canPickMany: true,
     ignoreFocusOut: true,
   });
