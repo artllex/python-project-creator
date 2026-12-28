@@ -72,6 +72,6 @@ Restored the approved English/Polish introductory description from commit c9616d
 
 Original flat folder/code/add symbol: transparent 256x256 PNG plus SVG source in resources/branding. Manifest icon and packaged bytes verified. Final current SHA-256: `f9f0b9e2450e237bd5a4969d40082e0007abcf7e6e2f2d7ac8f5514388fe4694`; 3574874 bytes. Prior hashes in this report describe superseded candidates. Marketplace sign-in/publication remains pending.
 
-## Marketplace submission - Artllex
+## Marketplace submission - artllex
 
-The user created publisher Artllex (`artllex`) and authorized continued publication. Updated manifest publisher, rebuilt the preview VSIX; formatting, compilation and all 222 tests passed. Packaged manifest and icon bytes verified. Current SHA-256: `e11c0ce6e33c374943088699e691d09eeecb0d0aa33edba9b295b4b380f9d501`; size 3574858 bytes. Submitted through Marketplace publisher portal; version 0.9.0 is Public and currently Verifying. Public listing was not yet available at the initial check. Earlier publisher IDs and hashes describe superseded candidates.
+The user created publisher artllex (`artllex`) and authorized continued publication. Updated manifest publisher, rebuilt the preview VSIX; formatting, compilation and all 222 tests passed. Packaged manifest and icon bytes verified. Current SHA-256: `e11c0ce6e33c374943088699e691d09eeecb0d0aa33edba9b295b4b380f9d501`; size 3574858 bytes. Submitted through Marketplace publisher portal; version 0.9.0 is Public and currently Verifying. Public listing was not yet available at the initial check. Earlier publisher IDs and hashes describe superseded candidates.
