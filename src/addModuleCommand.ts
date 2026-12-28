@@ -32,6 +32,7 @@ export async function addModuleCommand(
           .getConfiguration("pythonProjectCreator")
           .get("rememberLastSelection", true),
       ),
+      context,
     );
     if (!request) {
       return;

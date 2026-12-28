@@ -113,10 +113,14 @@ async function writeProject(
       vscode.Uri.joinPath(rootUri, "pyproject.toml"),
       renderPyproject(options),
     ),
-    writeText(
-      vscode.Uri.joinPath(rootUri, ".python-version"),
-      renderPythonVersion(resolvedPythonVersion),
-    ),
+    ...(options.localEnvironment === false
+      ? []
+      : [
+          writeText(
+            vscode.Uri.joinPath(rootUri, ".python-version"),
+            renderPythonVersion(resolvedPythonVersion),
+          ),
+        ]),
     writeText(
       vscode.Uri.joinPath(rootUri, ".python-project-creator.json"),
       renderManifest(options, resolvedPythonVersion),

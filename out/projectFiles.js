@@ -91,7 +91,11 @@ async function writeProject(rootUri, options, target, resolvedPythonVersion, qua
         (0, workspaceFs_1.writeText)(vscode.Uri.joinPath(rootUri, "README.md"), (0, render_1.renderReadme)(options, resolvedPythonVersion)),
         (0, workspaceFs_1.writeText)(vscode.Uri.joinPath(rootUri, ".gitignore"), (0, render_1.renderGitignore)(options)),
         (0, workspaceFs_1.writeText)(vscode.Uri.joinPath(rootUri, "pyproject.toml"), (0, render_1.renderPyproject)(options)),
-        (0, workspaceFs_1.writeText)(vscode.Uri.joinPath(rootUri, ".python-version"), (0, render_1.renderPythonVersion)(resolvedPythonVersion)),
+        ...(options.localEnvironment === false
+            ? []
+            : [
+                (0, workspaceFs_1.writeText)(vscode.Uri.joinPath(rootUri, ".python-version"), (0, render_1.renderPythonVersion)(resolvedPythonVersion)),
+            ]),
         (0, workspaceFs_1.writeText)(vscode.Uri.joinPath(rootUri, ".python-project-creator.json"), (0, render_1.renderManifest)(options, resolvedPythonVersion)),
         (0, workspaceFs_1.writeText)(vscode.Uri.joinPath(packageUri, "__init__.py"), (0, render_1.renderPackageInit)(options)),
         (0, workspaceFs_1.writeText)(vscode.Uri.joinPath(vscodeUri, "settings.json"), (0, render_1.renderVscodeSettings)(target, options, quarto)),

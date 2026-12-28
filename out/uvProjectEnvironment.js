@@ -34,11 +34,29 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createUvProjectEnvironment = createUvProjectEnvironment;
+const downloadRecovery_1 = require("./downloadRecovery");
+const processRunner_1 = require("./processRunner");
+const wslRunner_1 = require("./wslRunner");
 const vscode = __importStar(require("vscode"));
 const workspaceFs_1 = require("./workspaceFs");
 const tooling_1 = require("./tooling");
 async function createUvProjectEnvironment(options, target, runtime, executable, output, token) {
-    const run = (args) => (0, tooling_1.runTarget)(target, executable, args, output, token, (0, tooling_1.projectPath)(target));
+    const run = (args) => {
+        if (!["lock", "sync"].includes(args[0]))
+            return (0, tooling_1.runTarget)(target, executable, args, output, token, (0, tooling_1.projectPath)(target));
+        const execute = () => target.kind === "windows"
+            ? (0, processRunner_1.runProcess)(executable, args, {
+                cwd: (0, tooling_1.projectPath)(target),
+                output,
+                token,
+                env: (0, downloadRecovery_1.uvDownloadEnvironment)(process.env),
+            })
+            : (0, wslRunner_1.runWslScript)(target, 'set -euo pipefail\nexport PATH="$HOME/.local/bin:$PATH"\n' +
+                downloadRecovery_1.uvDownloadShellDefaults +
+                'cd "$1"; shift\nexec "$@"\n', [(0, tooling_1.projectPath)(target), executable, ...args], output, token);
+        output.appendLine("Downloading/resolving packages with network recovery enabled (120-second read timeout by default). Cancel remains available.");
+        return (0, downloadRecovery_1.recoverDownload)(execute, output, token, async () => (await vscode.window.showWarningMessage("Package download is still unavailable. Your project is preserved. Retry installation here?", "Retry download", "Stop")) === "Retry download");
+    };
     if (!(await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(target.projectUri, ".venv"))))
         await run(["venv", "--python", runtime.executable, ".venv"]);
     await run(["lock", "--python", runtime.executable]);

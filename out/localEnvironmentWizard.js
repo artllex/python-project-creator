@@ -43,55 +43,63 @@ const moduleSections_1 = require("./moduleSections");
 const naming_1 = require("./naming");
 async function chooseExecutionSource(target, version = "3.11") {
     const selected = await (0, wizardNavigation_1.quickPick)([
-        { label: "Local Python", kind: vscode.QuickPickItemKind.Separator },
         {
             id: "existing",
-            label: "Existing Python",
-            detail: "Use an installed interpreter.",
+            label: "Existing",
+            detail: "Use an installed Python interpreter.",
         },
-        { label: "", kind: vscode.QuickPickItemKind.Separator },
-        ...tooling_1.managers.map((id) => ({
-            id,
-            label: (0, tooling_1.managerLabel)(id),
-            detail: "Supply a local Python interpreter.",
-        })),
-        { label: "Remote compute", kind: vscode.QuickPickItemKind.Separator },
+        {
+            id: "local",
+            label: "Local",
+            detail: "Create a local Python environment using the selected Python manager.",
+        },
         {
             id: "spark-connect",
-            label: "Spark Connect Client",
-            detail: "Use a local Python client connected to an existing Spark server; no local Java.",
+            label: "Spark",
+            detail: "Use a local Python client connected to an existing Spark server.",
         },
         {
             id: "databricks",
             label: "Databricks",
-            detail: "Use a workspace; its existing local development setup is preserved for now.",
+            detail: "Run code on workspace compute without a local Python environment.",
         },
     ], {
-        title: "Python Project Creator — Step 5: Execution source",
+        title: "Python Project Creator - Step 5: Execution environment",
         ignoreFocusOut: true,
-        placeHolder: "Enter Python version and select its source; Existing Python uses the interpreter version",
+        placeHolder: "Select where the program runs",
+    });
+    if (!selected)
+        return undefined;
+    if (selected.id === "databricks")
+        return { environment: "databricks" };
+    if (selected.id === "existing") {
+        const executable = await (0, executablePicker_1.chooseExecutable)(target, "Existing Python interpreter");
+        return executable
+            ? { environment: "local", python: { provider: "existing", executable } }
+            : undefined;
+    }
+    const manager = await (0, wizardNavigation_1.quickPick)(tooling_1.managers.map((id) => ({
+        id,
+        label: (0, tooling_1.managerLabel)(id),
+        detail: "Supply the Python interpreter; choose the library manager in the next step.",
+    })), {
+        title: "Python Project Creator - Step 6: Python environment manager",
+        placeHolder: "Enter Python version and select its environment manager",
+        ignoreFocusOut: true,
         versionInput: typeof (0, wizardNavigation_1.readChoice)("python-version") === "string"
             ? (0, wizardNavigation_1.readChoice)("python-version")
             : version,
         validateVersion: naming_1.validatePythonVersion,
     });
-    if (!selected?.id)
+    if (!manager)
         return undefined;
-    if (selected.id === "databricks")
-        return { environment: "databricks" };
-    const provider = (selected.id === "spark-connect" ? "uv" : selected.id);
-    const executable = provider === "existing"
-        ? await (0, executablePicker_1.chooseExecutable)(target, "Existing Python interpreter")
-        : undefined;
-    if (provider === "existing" && !executable)
-        return undefined;
-    const pythonVersion = selected.pythonVersion ?? version;
+    const pythonVersion = manager.pythonVersion ?? version;
     await (0, wizardNavigation_1.saveChoice)("python-version", pythonVersion);
     return {
         environment: "local",
         sparkConnect: selected.id === "spark-connect",
         pythonVersion,
-        python: { provider, executable },
+        python: { provider: manager.id },
     };
 }
 async function chooseLocalConfiguration(provider, version, _modules, _initial = [], fixedVersion, _quarto = false, inspect) {
@@ -107,7 +115,7 @@ async function chooseLocalConfiguration(provider, version, _modules, _initial = 
     const infraMemory = (0, wizardNavigation_1.readChoice)("Python Project Creator — Step 6.1: Local execution infrastructure");
     const config = await (0, wizardNavigation_1.customStep)("local-configuration:" + provider, async (previous) => {
         const q = vscode.window.createQuickPick();
-        q.title = "Python Project Creator — Step 6: Package management";
+        q.title = "Python Project Creator — Step 7: Library manager";
         q.canSelectMany = true;
         // Preserve native separators while the version occupies the filter input.
         // Available in the VS Code QuickPick runtime; older hosts retain their default.
@@ -115,7 +123,7 @@ async function chooseLocalConfiguration(provider, version, _modules, _initial = 
             Reflect.set(q, "sortByLabel", false);
         q.ignoreFocusOut = true;
         q.placeholder =
-            "Select one package manager and optional execution packages";
+            "Select the manager for project libraries and dependencies";
         q.value = "";
         let current = previous?.projectManager ?? manager;
         const selected = new Set(previous?.infrastructure ??

@@ -208,7 +208,7 @@ test("download timeout notification identifies package and actionable cause with
   );
   const message = errors.describeCommandError(err);
   assert.match(message, /timed out \(ruff\)/);
-  assert.match(message, /UV_HTTP_TIMEOUT/);
+  assert.match(message, /project files are preserved/);
   assert.doesNotMatch(message, /secret|example.com/);
   assert.match(
     errors.describeCommandError(
@@ -753,11 +753,15 @@ test("creating a preset saves without producing project options and returns dire
     assert.match(q.title, /capabilities/);
     accept(q);
     q = await current();
-    assert.match(q.title, /Execution source/);
+    assert.match(q.title, /Execution environment/);
+    q.selectedItems = [q.items.find((item) => item.id === "spark-connect")];
+    accept(q);
+    q = await current();
+    assert.match(q.title, /Python environment manager/);
     q.selectedItems = [q.items.find((item) => item.id === "uv")];
     accept(q);
     q = await current();
-    assert.match(q.title, /Package management/);
+    assert.match(q.title, /Library manager/);
     q.fire("select", q.selectedItems);
     accept(q);
     q = await current();
@@ -1141,7 +1145,7 @@ test("development tooling cannot restore or bulk-select GitHub Actions when setu
   );
 });
 
-test("Step 6 validates and returns Python version before package management", async () => {
+test("execution source contains exactly four choices; Spark manager and version belong to Step 6", async () => {
   const { chooseExecutionSource } = withVscode(mock, () =>
     require("../out/localEnvironmentWizard"),
   );
@@ -1152,17 +1156,33 @@ test("Step 6 validates and returns Python version before package management", as
   await tick();
   const q = shown.at(-1);
   assert.match(q.title, /Step 5/);
-  assert.equal(q.value, "3.12");
-  q.selectedItems = [q.items.find((i) => i.id === "uv")];
-  q.value = "wrong";
+  assert.equal(q.value ?? "", "");
+  assert.deepEqual(
+    q.items.map((i) => i.id),
+    ["existing", "local", "spark-connect", "databricks"],
+  );
+  q.selectedItems = [q.items.find((i) => i.id === "spark-connect")];
   q.fire("accept");
-  assert.ok(!q.disposed);
-  q.value = "3.13";
-  q.fire("accept");
-  assert.equal((await flow).pythonVersion, "3.13");
+  await tick();
+  const m = shown.at(-1);
+  assert.match(m.title, /Step 6/);
+  assert.equal(m.value, "3.12");
+  assert.deepEqual(
+    m.items.map((i) => i.id),
+    ["uv", "poetry", "pdm", "hatch", "conda"],
+  );
+  m.selectedItems = [m.items.find((i) => i.id === "pdm")];
+  m.value = "wrong";
+  m.fire("accept");
+  assert.ok(!m.disposed);
+  m.value = "3.13";
+  m.fire("accept");
+  const result = await flow;
+  assert.equal(result.sparkConnect, true);
+  assert.equal(result.python.provider, "pdm");
+  assert.equal(result.pythonVersion, "3.13");
 });
-
-test("Spark Connect is an execution source and Step 7 contains only package managers", async () => {
+test("Databricks skips Python manager and version", async () => {
   const { chooseExecutionSource } = withVscode(mock, () =>
     require("../out/localEnvironmentWizard"),
   );
@@ -1172,11 +1192,10 @@ test("Spark Connect is an execution source and Step 7 contains only package mana
   );
   await tick();
   const q = shown.at(-1);
-  assert.ok(q.items.some((i) => i.id === "spark-connect"));
-  assert.ok(!q.items.some((i) => i.id === "pyspark-local"));
-  q.selectedItems = [q.items.find((i) => i.id === "spark-connect")];
+  q.selectedItems = [q.items.find((i) => i.id === "databricks")];
   q.fire("accept");
-  assert.equal((await flow).sparkConnect, true);
+  assert.deepEqual(await flow, { environment: "databricks" });
+  assert.equal(shown.length, 1);
 });
 
 test("combined setup preserves developer and save memory and clears hidden CI immediately without Git", async () => {
@@ -1212,10 +1231,32 @@ test("combined setup preserves developer and save memory and clears hidden CI im
   for (const id of ["dev:pydantic", "dev:pydantic-settings", "format", "fix"])
     assert.ok(q.items.some((i) => i.id === id));
   assert.ok(!q.items.some((i) => i.id === "onSave"));
+  for (const id of [
+    "quality",
+    "automation",
+    "distribution",
+    "installation",
+    "editor",
+  ])
+    assert.match(q.items.find((i) => i.id === id).detail, /^\d+\/\d+ /);
+  assert.match(q.items.find((i) => i.id === "distribution").detail, /^0\/2 /);
+
   for (const id of ["automation", "distribution", "installation"]) {
     q.fire("item", { item: q.items.find((i) => i.id === id) });
     q.fire("select", q.selectedItems);
   }
+  q.fire("select", [
+    ...q.selectedItems,
+    q.items.find((i) => i.id === "dev:package-build"),
+  ]);
+  q.fire("select", q.selectedItems);
+  assert.match(q.items.find((i) => i.id === "distribution").detail, /^1\/2 /);
+  q.fire(
+    "select",
+    q.selectedItems.filter((i) => i.id !== "dev:package-build"),
+  );
+  q.fire("select", q.selectedItems);
+  assert.match(q.items.find((i) => i.id === "distribution").detail, /^0\/2 /);
   for (const id of [
     "dev:ruff",
     "dev:pydantic",
@@ -1241,6 +1282,10 @@ test("combined setup preserves developer and save memory and clears hidden CI im
     assert.ok(item.label.startsWith("    "));
     assert.ok(item.detail.startsWith("\u00a0".repeat(4)));
   }
+  assert.match(
+    q.items.find((i) => i.id === "tasks").detail.trimStart(),
+    /^0\/10 /,
+  );
   q.fire("item", { item: q.items.find((i) => i.id === "tasks") });
   q.fire("select", q.selectedItems);
   assert.ok(
@@ -1288,4 +1333,97 @@ test("combined setup preserves developer and save memory and clears hidden CI im
   assert.ok(!chosen.has("fix"));
   assert.deepEqual(saved["development-tools"], ["ruff"]);
   assert.deepEqual(saved["on-save"], ["format"]);
+});
+
+test("Existing Python selects an executable and skips the manager/version picker", async () => {
+  const executablePicker = withVscode(mock, () =>
+    require("../out/executablePicker"),
+  );
+  const original = executablePicker.chooseExecutable;
+  executablePicker.chooseExecutable = async () => "C:/Python/python.exe";
+  try {
+    const { chooseExecutionSource } = withVscode(mock, () =>
+      require("../out/localEnvironmentWizard"),
+    );
+    shown = [];
+    const flow = nav.withNavigation(() =>
+      chooseExecutionSource({ kind: "windows", projectPath: "C:/test" }),
+    );
+    await tick();
+    const q = shown.at(-1);
+    q.selectedItems = [q.items.find((i) => i.id === "existing")];
+    q.fire("accept");
+    const result = await flow;
+    assert.equal(result.python.provider, "existing");
+    assert.equal(result.python.executable, "C:/Python/python.exe");
+    assert.equal(result.pythonVersion, undefined);
+    assert.equal(shown.length, 1);
+  } finally {
+    executablePicker.chooseExecutable = original;
+  }
+});
+test("Back from Spark manager returns to execution environment and Databricks skips manager", async () => {
+  const { chooseExecutionSource } = withVscode(mock, () =>
+    require("../out/localEnvironmentWizard"),
+  );
+  shown = [];
+  const flow = nav.withNavigation(() =>
+    chooseExecutionSource({ kind: "windows", projectPath: "C:/test" }, "3.12"),
+  );
+  await tick();
+  let q = shown.at(-1);
+  q.selectedItems = [q.items.find((i) => i.id === "spark-connect")];
+  q.fire("accept");
+  await tick();
+  q = shown.at(-1);
+  assert.match(q.title, /Step 6/);
+  q.fire("button", mock.QuickInputButtons.Back);
+  await tick();
+  q = shown.at(-1);
+  assert.match(q.title, /Step 5/);
+  q.selectedItems = [q.items.find((i) => i.id === "databricks")];
+  q.fire("accept");
+  assert.deepEqual(await flow, { environment: "databricks" });
+});
+
+test("Local has independent Python and library managers without Spark capability", async () => {
+  const { chooseExecutionSource, chooseLocalConfiguration } = withVscode(
+    mock,
+    () => require("../out/localEnvironmentWizard"),
+  );
+  shown = [];
+  const flow = nav.withNavigation(async () => {
+    const source = await chooseExecutionSource(
+      { kind: "windows", projectPath: "C:/test" },
+      "3.12",
+    );
+    const libraries = await chooseLocalConfiguration(
+      source.python.provider,
+      source.pythonVersion,
+      [],
+      [],
+      source.pythonVersion,
+    );
+    return { source, libraries };
+  });
+  await tick();
+  let q = shown.at(-1);
+  q.selectedItems = [q.items.find((i) => i.id === "local")];
+  q.fire("accept");
+  await tick();
+  q = shown.at(-1);
+  assert.match(q.title, /Step 6/);
+  q.selectedItems = [q.items.find((i) => i.id === "uv")];
+  q.fire("accept");
+  await tick();
+  q = shown.at(-1);
+  assert.match(q.title, /Step 7: Library manager/);
+  assert.equal(q.value, "");
+  q.fire("select", [q.items.find((i) => i.id === "manager:poetry")]);
+  q.fire("accept");
+  const result = await flow;
+  assert.equal(result.source.python.provider, "uv");
+  assert.equal(result.source.sparkConnect, false);
+  assert.equal(result.libraries.projectManager, "poetry");
+  assert.equal(result.libraries.pythonVersion, "3.12");
 });

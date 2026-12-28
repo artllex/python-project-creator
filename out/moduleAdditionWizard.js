@@ -48,10 +48,10 @@ const moduleGraph_1 = require("./moduleGraph");
 const platform_1 = require("./platform");
 const projectAdoption_1 = require("./projectAdoption");
 const workspaceFs_1 = require("./workspaceFs");
-async function runModuleAdditionWizard(templates, allModules, configureTemplate = false, preferences) {
-    return (0, wizardNavigation_1.withNavigation)(() => runModuleAdditionWizardBody(templates, allModules, configureTemplate, preferences));
+async function runModuleAdditionWizard(templates, allModules, configureTemplate = false, preferences, context) {
+    return (0, wizardNavigation_1.withNavigation)(() => runModuleAdditionWizardBody(templates, allModules, configureTemplate, preferences, context));
 }
-async function runModuleAdditionWizardBody(templates, allModules, configureTemplate = false, preferences) {
+async function runModuleAdditionWizardBody(templates, allModules, configureTemplate = false, preferences, context) {
     const workspaceFolder = await chooseWorkspaceFolder();
     if (!workspaceFolder) {
         return undefined;
@@ -133,7 +133,7 @@ async function runModuleAdditionWizardBody(templates, allModules, configureTempl
     ], allModules);
     const addedModuleIds = (0, moduleGraph_1.newlyAddedModuleIds)(manifest.modules, resolvedModules);
     const databricks = addedModuleIds.includes("databricks")
-        ? await (0, databricksWizard_1.chooseDatabricksOptions)(manifest.projectName, false, await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(workspaceFolder.uri, "databricks.yml")))
+        ? await (0, databricksWizard_1.chooseDatabricksOptions)(manifest.projectName, false, await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(workspaceFolder.uri, "databricks.yml")), context)
         : undefined;
     if (addedModuleIds.includes("databricks") && !databricks)
         return undefined;
@@ -142,7 +142,9 @@ async function runModuleAdditionWizardBody(templates, allModules, configureTempl
     if (initializeGit === undefined) {
         return undefined;
     }
-    const installPackages = await choosePackageInstall(manifest.projectName, addedModuleIds.length, configureTemplate);
+    const installPackages = manifest.localEnvironment === false
+        ? false
+        : await choosePackageInstall(manifest.projectName, addedModuleIds.length, configureTemplate);
     if (installPackages === undefined) {
         return undefined;
     }
@@ -153,6 +155,7 @@ async function runModuleAdditionWizardBody(templates, allModules, configureTempl
         addedModuleIds,
         gitRepositoryExists,
         options: {
+            localEnvironment: manifest.localEnvironment,
             templateUpdate: configureTemplate,
             databricks,
             projectManager: manifest.projectManager ?? "poetry",

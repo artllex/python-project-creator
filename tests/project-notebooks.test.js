@@ -165,3 +165,125 @@ test("dirty notebooks and edits made while reading the manifest are never config
   };
   assert.equal(await api.prepareProjectNotebook(notebook, output, state), true);
 });
+
+test("workspace-only Databricks assigns Python to plain cells without a local kernel", async () => {
+  mock.workspace.isTrusted = true;
+  mock.workspace.getWorkspaceFolder = () => ({ uri: Uri.file("C:/demo") });
+  mock.workspace.getConfiguration = () => ({ get: () => true });
+  mock.workspace.fs.stat = async () => ({ type: 1 });
+  mock.workspace.fs.readFile = async () =>
+    Buffer.from(
+      JSON.stringify({
+        ...manifest,
+        localEnvironment: false,
+        modules: ["databricks"],
+        projectManager: undefined,
+        pythonProvider: undefined,
+        pythonResolved: "",
+      }),
+    );
+  mock.extensions.getExtension = () => {
+    throw Error("Must not select a local kernel");
+  };
+  const cells = [
+    { kind: 2, document: { languageId: "plaintext" } },
+    { kind: 1, document: { languageId: "markdown" } },
+  ];
+  mock.languages.setTextDocumentLanguage = async (document, language) => {
+    document.languageId = language;
+  };
+  const notebook = {
+    uri: Uri.file("C:/demo/notebooks/remote.ipynb"),
+    notebookType: "jupyter-notebook",
+    metadata: {},
+    getCells: () => cells,
+  };
+  assert.equal(
+    await api.prepareProjectNotebook(
+      notebook,
+      { appendLine() {} },
+      {
+        get() {},
+        update() {
+          throw Error("No local kernel memory");
+        },
+      },
+    ),
+    true,
+  );
+  assert.deepEqual(
+    cells.map((c) => c.document.languageId),
+    ["python", "markdown"],
+  );
+  cells[0].document.languageId = "sql";
+  await api.prepareProjectNotebook(notebook, { appendLine() {} }, { get() {} });
+  assert.equal(cells[0].document.languageId, "sql");
+});
+
+test("generated Databricks notebook declares Python for notebook and code cells", () => {
+  const resources = require("../resources/databricks-examples.json");
+  const notebook = JSON.parse(resources["notebooks/databricks_start.ipynb"]);
+  assert.equal(notebook.metadata.language_info.name, "python");
+  assert.equal(notebook.metadata.kernelspec.language, "python");
+  for (const cell of notebook.cells.filter((c) => c.cell_type === "code"))
+    assert.equal(cell.metadata.vscode.languageId, "python");
+});
+
+test("new empty cells in dirty/untitled workspace notebooks get Python without touching existing content", async () => {
+  mock.workspace.isTrusted = true;
+  mock.workspace.getWorkspaceFolder = () => undefined;
+  mock.workspace.workspaceFolders = [{ uri: Uri.file("C:/demo") }];
+  mock.workspace.getConfiguration = () => ({ get: () => true });
+  mock.workspace.fs.stat = async () => ({ type: 1 });
+  mock.workspace.fs.readFile = async () =>
+    Buffer.from(
+      JSON.stringify({
+        ...manifest,
+        modules: ["databricks"],
+        localEnvironment: false,
+        pythonResolved: "",
+        projectManager: undefined,
+        pythonProvider: undefined,
+      }),
+    );
+  const make = (text, language = "plaintext", kind = 2, metadata = {}) => ({
+    kind,
+    metadata,
+    document: { languageId: language, getText: () => text },
+  });
+  const cells = [
+    make(""),
+    make("print(42)"),
+    make("", "sql"),
+    make("", "markdown", 1),
+    make("", "plaintext", 2, { vscode: { languageId: "plaintext" } }),
+  ];
+  const notebook = {
+    uri: Uri.from({ scheme: "untitled", path: "Untitled-1.ipynb" }),
+    isUntitled: true,
+    isDirty: true,
+    notebookType: "jupyter-notebook",
+    metadata: {},
+    getCells: () => cells,
+  };
+  mock.languages.setTextDocumentLanguage = async (doc, id) => {
+    doc.languageId = id;
+  };
+  await api.initializeEmptyNotebookCells(notebook, cells);
+  assert.deepEqual(
+    cells.map((c) => c.document.languageId),
+    ["python", "plaintext", "sql", "markdown", "plaintext"],
+  );
+  const next = make("");
+  cells.push(next);
+  await api.initializeEmptyNotebookCells(notebook, [next]);
+  assert.equal(next.document.languageId, "python");
+  const removed = make("");
+  await api.initializeEmptyNotebookCells(notebook, [removed]);
+  assert.equal(removed.document.languageId, "plaintext");
+  const r = make("");
+  cells.push(r);
+  notebook.metadata = { language_info: { name: "r" } };
+  await api.initializeEmptyNotebookCells(notebook, [r]);
+  assert.equal(r.document.languageId, "plaintext");
+});

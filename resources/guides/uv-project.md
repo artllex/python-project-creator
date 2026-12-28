@@ -49,3 +49,8 @@ Commit uv.lock and .python-version; do not commit .venv.
 ## Learn more
 
 https://docs.astral.sh/uv/guides/projects/
+
+
+## Slow or interrupted downloads
+
+For Python installation and uv lock/sync, PPC uses a 120-second HTTP read timeout and 30-second connection timeout by default. Existing timeout aliases and retry settings take precedence. Settings apply to child processes only. A transient failure triggers one automatic retry using existing files and the download cache. If both attempts fail, choose Retry download in VS Code to continue the same operation or Stop. Certificates, authentication errors and incompatible requirements are not retried automatically. Cancel remains available; no terminal environment changes are necessary. Permanent outages still require restoring connectivity.

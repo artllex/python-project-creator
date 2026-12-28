@@ -1,3 +1,4 @@
+import { registerProjectCreatedNotice } from "./projectCreatedNotice";
 import { registerEmbeddedFormatting } from "./embeddedFormatting";
 import { registerProjectNotebooks } from "./projectNotebooks";
 import { configureDatabricksCommand } from "./databricksCommand";
@@ -22,7 +23,7 @@ export function activate(context: vscode.ExtensionContext): void {
     output,
     vscode.commands.registerCommand(
       "pythonProjectCreator.configureDatabricks",
-      () => configureDatabricksCommand(output),
+      () => configureDatabricksCommand(output, context),
     ),
     vscode.commands.registerCommand("pythonProjectCreator.refreshGuides", () =>
       refreshGuidesCommand(context, output),
@@ -49,6 +50,7 @@ export function activate(context: vscode.ExtensionContext): void {
   registerProjectInterpreterSelection(context, output);
   registerProjectNotebooks(context, output);
   registerEmbeddedFormatting(context, output);
+  registerProjectCreatedNotice(context, output);
 }
 
 export function deactivate(): void {

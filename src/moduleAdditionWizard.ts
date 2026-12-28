@@ -45,6 +45,7 @@ export async function runModuleAdditionWizard(
   allModules: readonly ProjectModuleDefinition[],
   configureTemplate = false,
   preferences?: PresetPreferences,
+  context?: vscode.ExtensionContext,
 ): Promise<ModuleAdditionRequest | undefined> {
   return withNavigation(() =>
     runModuleAdditionWizardBody(
@@ -52,6 +53,7 @@ export async function runModuleAdditionWizard(
       allModules,
       configureTemplate,
       preferences,
+      context,
     ),
   );
 }
@@ -61,6 +63,7 @@ async function runModuleAdditionWizardBody(
   allModules: readonly ProjectModuleDefinition[],
   configureTemplate = false,
   preferences?: PresetPreferences,
+  context?: vscode.ExtensionContext,
 ): Promise<ModuleAdditionRequest | undefined> {
   const workspaceFolder = await chooseWorkspaceFolder();
   if (!workspaceFolder) {
@@ -190,6 +193,7 @@ async function runModuleAdditionWizardBody(
         await uriExists(
           vscode.Uri.joinPath(workspaceFolder.uri, "databricks.yml"),
         ),
+        context,
       )
     : undefined;
   if (addedModuleIds.includes("databricks") && !databricks) return undefined;
@@ -205,11 +209,14 @@ async function runModuleAdditionWizardBody(
     return undefined;
   }
 
-  const installPackages = await choosePackageInstall(
-    manifest.projectName,
-    addedModuleIds.length,
-    configureTemplate,
-  );
+  const installPackages =
+    manifest.localEnvironment === false
+      ? false
+      : await choosePackageInstall(
+          manifest.projectName,
+          addedModuleIds.length,
+          configureTemplate,
+        );
   if (installPackages === undefined) {
     return undefined;
   }
@@ -221,6 +228,7 @@ async function runModuleAdditionWizardBody(
     addedModuleIds,
     gitRepositoryExists,
     options: {
+      localEnvironment: manifest.localEnvironment,
       templateUpdate: configureTemplate,
       databricks,
       projectManager: manifest.projectManager ?? "poetry",

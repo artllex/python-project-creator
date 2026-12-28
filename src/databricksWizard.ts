@@ -1,3 +1,5 @@
+import type * as vscode from "vscode";
+import { chooseWorkspaceHost } from "./databricksWorkspaceHistory";
 import { stageTitle } from "./wizardNavigation";
 import { quickPick, inputBox } from "./wizardNavigation";
 import { DatabricksOptions } from "./models";
@@ -11,6 +13,7 @@ export async function chooseDatabricksOptions(
   projectName: string,
   newProject: boolean,
   existingBundle = false,
+  context?: vscode.ExtensionContext,
 ): Promise<DatabricksOptions | undefined> {
   const example = await quickPick(
     [
@@ -51,15 +54,17 @@ export async function chooseDatabricksOptions(
     ignoreFocusOut: true,
   });
   if (bundleName === undefined) return undefined;
-  const workspaceHost = await inputBox({
-    title: stageTitle(11, "Databricks: Workspace URL (optional)"),
-    prompt:
-      "Leave empty to choose the workspace in the official extension. Enter no tokens or credentials.",
-    value: "",
-    placeHolder: "https://your-workspace-host",
-    validateInput: validateWorkspaceHost,
-    ignoreFocusOut: true,
-  });
+  const workspaceHost = context
+    ? await chooseWorkspaceHost(context)
+    : await inputBox({
+        title: stageTitle(11, "Databricks: Workspace URL (optional)"),
+        prompt:
+          "Leave empty to choose the workspace in the official extension. Enter no tokens or credentials.",
+        value: "",
+        placeHolder: "https://your-workspace-host",
+        validateInput: validateWorkspaceHost,
+        ignoreFocusOut: true,
+      });
   if (workspaceHost === undefined) return undefined;
   return {
     ...defaults,

@@ -2,15 +2,15 @@
   "name": "python-project-creator",
   "displayName": "Python Project Creator",
   "description": "Create and extend Python projects with uv, Poetry, PDM, Hatch or Conda, optional modules and practical guides.",
-  "version": "0.8.1",
-  "publisher": "arkadiusz-pajda",
-  "private": true,
-  "license": "UNLICENSED",
+  "version": "0.9.1",
+  "publisher": "artllex",
+  "license": "MIT",
   "engines": {
     "vscode": "^1.100.0"
   },
   "categories": [
-    "Other"
+    "Other",
+    "Programming Languages"
   ],
   "extensionKind": [
     "ui"
@@ -113,7 +113,7 @@
           "type": "boolean",
           "default": true,
           "scope": "resource",
-          "description": "Use project Python for unassigned local Jupyter notebooks and default plain code cells to Python. Existing non-Python, Databricks and explicitly configured notebooks are preserved."
+          "description": "Default unassigned Python notebook cells to Python. Local notebooks can select project Python; Databricks keeps remote kernel selection. Explicit languages and kernels are preserved."
         },
         "pythonProjectCreator.embeddedFormatting.enabled": {
           "type": "boolean",
@@ -148,7 +148,7 @@
     "check": "tsc -p ./ --noEmit",
     "vscode:prepublish": "npm run compile",
     "test": "npm run compile && node --test tests/*.test.js",
-    "verify": "npm test",
+    "verify": "npm run format:check && npm test",
     "test:runtime": "npm run compile && node tests/runtime.integration.js",
     "test:host": "npm run compile && powershell -NoProfile -ExecutionPolicy Bypass -File tests/run-extension-host.ps1",
     "test:manager": "npm run compile && node tests/manager.integration.js",
@@ -156,13 +156,15 @@
     "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.js\" \"tests/helpers/*.cjs\" \"scripts/*.cjs\"",
     "test:process-wsl": "npm run compile && node tests/process-wsl.integration.js",
     "test:ms02": "npm run compile && node tests/ms02.integration.js",
-    "test:embedded": "npm run compile && node tests/embedded.integration.js"
+    "test:embedded": "npm run compile && node tests/embedded.integration.js",
+    "package:preview": "npm run verify && vsce package --pre-release --out artifacts/python-project-creator-0.9.1.vsix"
   },
   "devDependencies": {
     "@types/markdown-it": "14.1.2",
     "@types/node": "^22.15.0",
     "@types/vscode": "1.100.0",
     "@vscode/python-environments": "1.4.0",
+    "@vscode/vsce": "4.1.1",
     "typescript": "^5.8.3"
   },
   "dependencies": {
@@ -171,5 +173,28 @@
     "prettier": "3.5.3",
     "smol-toml": "1.9.1",
     "yaml": "2.9.1"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/artllex/python-project-creator.git"
+  },
+  "homepage": "https://github.com/artllex/python-project-creator#readme",
+  "bugs": {
+    "url": "https://github.com/artllex/python-project-creator/issues"
+  },
+  "keywords": [
+    "python",
+    "uv",
+    "poetry",
+    "project",
+    "jupyter",
+    "quarto",
+    "databricks"
+  ],
+  "overrides": {
+    "@vscode/vsce": {
+      "minimatch": "11.0.13"
+    }
+  },
+  "icon": "resources/branding/icon.png"
 }

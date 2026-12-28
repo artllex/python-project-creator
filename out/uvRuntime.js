@@ -35,6 +35,7 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.preparePythonRuntime = preparePythonRuntime;
 exports.ensureUvAvailable = ensureUvAvailable;
+const downloadRecovery_1 = require("./downloadRecovery");
 const node_fs_1 = require("node:fs");
 const node_os_1 = require("node:os");
 const node_path_1 = require("node:path");
@@ -161,7 +162,11 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 async function installWindowsPython(uvExecutable, requestedVersion, output, token) {
     const installArguments = (0, pythonRequest_1.pythonInstallArguments)(requestedVersion);
     output.appendLine((0, pythonRequest_1.pythonResolutionMessage)(requestedVersion));
-    await (0, processRunner_1.runProcess)(uvExecutable, installArguments, { output, token });
+    await (0, downloadRecovery_1.recoverDownload)(() => (0, processRunner_1.runProcess)(uvExecutable, installArguments, {
+        output,
+        token,
+        env: (0, downloadRecovery_1.uvDownloadEnvironment)(process.env),
+    }), output, token, async () => (await vscode.window.showWarningMessage("Python download is unavailable. Retry without restarting project setup?", "Retry download", "Stop")) === "Retry download");
     const findResult = await (0, processRunner_1.runProcess)(uvExecutable, ["python", "find", "--managed-python", "--no-config", requestedVersion], { output, token });
     const executable = (0, processOutput_1.lastNonEmptyLine)(findResult.stdout);
     return inspectWindowsPython(executable, output, token);
@@ -209,7 +214,7 @@ print("${PYTHON_INFO_MARKER}" + json.dumps({
 }))
 '
 `;
-    const result = await (0, wslRunner_1.runWslScript)(target, script, [uvExecutable, requestedVersion, (0, pythonRequest_1.pythonRequestKind)(requestedVersion)], output, token);
+    const result = await (0, downloadRecovery_1.recoverDownload)(() => (0, wslRunner_1.runWslScript)(target, downloadRecovery_1.uvDownloadShellDefaults + script, [uvExecutable, requestedVersion, (0, pythonRequest_1.pythonRequestKind)(requestedVersion)], output, token), output, token, async () => (await vscode.window.showWarningMessage("Python download is unavailable. Retry without restarting project setup?", "Retry download", "Stop")) === "Retry download");
     const payload = (0, processOutput_1.markerPayload)(result.stdout, PYTHON_INFO_MARKER);
     return parsePythonInfo(payload);
 }

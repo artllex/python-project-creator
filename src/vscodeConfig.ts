@@ -208,6 +208,18 @@ export function vscodeSettings(
       KERAS_BACKEND: options.template.ai.kerasBackend,
     };
   }
+  if (options.localEnvironment === false) {
+    delete settings["python-envs.workspaceSearchPaths"];
+    delete settings["python.defaultInterpreterPath"];
+    delete settings["ruff.interpreter"];
+    for (const key of [
+      "terminal.integrated.env.windows",
+      "terminal.integrated.env.linux",
+    ]) {
+      const env = settings[key] as Record<string, unknown> | undefined;
+      if (env) delete env.QUARTO_PYTHON;
+    }
+  }
   return settings;
 }
 

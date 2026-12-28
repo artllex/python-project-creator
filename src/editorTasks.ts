@@ -20,7 +20,7 @@ export function editorTasks(
   target: ProjectTarget,
   options: ProjectOptions & ProjectEnvironmentContext,
 ): Task[] {
-  if (!options.editor?.tasks) return [];
+  if (!options.editor?.tasks || options.localEnvironment === false) return [];
   const manager = options.projectManager ?? "poetry";
   const env = environmentFolder(manager);
   const python =
@@ -160,7 +160,7 @@ export function editorTasks(
 export function editorLaunch(
   options: ProjectOptions,
 ): Record<string, unknown>[] {
-  return options.editor?.debug
+  return options.localEnvironment !== false && options.editor?.debug
     ? [
         {
           name: "PPC: Python current file",

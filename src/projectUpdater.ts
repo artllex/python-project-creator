@@ -92,7 +92,10 @@ export async function updateGeneratedProject(
   for (const file of vscodeFiles) {
     if (file.changed) await io.writeText(file.uri, file.content);
   }
-  if (previousPin !== previousManifest.pythonResolved)
+  if (
+    options.localEnvironment !== false &&
+    previousPin !== previousManifest.pythonResolved
+  )
     await io.writeText(pinUri, previousManifest.pythonResolved + "\n");
   await writeModuleAssets(target.projectUri, options, io);
   await writeTemplateExample(target.projectUri, options, io);
@@ -364,9 +367,15 @@ async function updateManifest(
       options.actions.generateExample ?? previousManifest.templateExample,
     editor: options.editor ?? previousManifest.editor,
     projectManager:
-      options.projectManager ?? previousManifest.projectManager ?? "poetry",
+      options.localEnvironment === false
+        ? undefined
+        : (options.projectManager ??
+          previousManifest.projectManager ??
+          "poetry"),
     pythonProvider:
-      options.pythonProvider ?? previousManifest.pythonProvider ?? "uv",
+      options.localEnvironment === false
+        ? undefined
+        : (options.pythonProvider ?? previousManifest.pythonProvider ?? "uv"),
     pythonExecutable:
       options.pythonExecutable ?? previousManifest.pythonExecutable,
     profile: options.profile,

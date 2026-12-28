@@ -1,3 +1,4 @@
+import { queueProjectCreatedNotice } from "./projectCreatedNotice";
 import * as vscode from "vscode";
 
 import { showCommandError } from "./commandUi";
@@ -61,8 +62,9 @@ export async function createProjectCommand(
     );
 
     const summary = creationSummary(options, result);
+    output.appendLine(summary);
     if (options.actions.openInVscode) {
-      await openProject(result.target, output);
+      await openProject(result.target, output, context, summary);
       void vscode.window.showInformationMessage(summary);
       return;
     }
@@ -72,7 +74,7 @@ export async function createProjectCommand(
       "Open project",
     );
     if (selection === "Open project") {
-      await openProject(result.target, output);
+      await openProject(result.target, output, context, summary);
     }
   } catch (error: unknown) {
     await showCommandError(output, "Python Project Creator failed", error);
@@ -105,6 +107,8 @@ function creationSummary(
   options: NonNullable<Awaited<ReturnType<typeof runProjectWizard>>>,
   result: Awaited<ReturnType<typeof provisionProject>>,
 ): string {
+  if (options.localEnvironment === false)
+    return `Created ${options.projectName}: Databricks workspace project, no local Python environment${result.git ? ", Git initialized" : ""}.`;
   const installSummary = result.packagesInstalled
     ? "packages installed"
     : "environment created; package installation skipped";
@@ -121,7 +125,7 @@ function creationSummary(
 
   return (
     `Created ${options.projectName} with Python ` +
-    `${result.runtime.resolvedVersion}: ${installSummary}` +
+    `${result.runtime!.resolvedVersion}: ${installSummary}` +
     `${gitSummary}${quartoSummary}.`
   );
 }
@@ -129,8 +133,17 @@ function creationSummary(
 async function openProject(
   target: Awaited<ReturnType<typeof provisionProject>>["target"],
   output: vscode.OutputChannel,
+  context: vscode.ExtensionContext,
+  summary: string,
 ): Promise<void> {
   const workspaceUri = toVscodeWorkspaceUri(target);
+  try {
+    await queueProjectCreatedNotice(context, workspaceUri, summary);
+  } catch (error) {
+    output.appendLine(
+      `Could not queue the new-window success notification: ${String(error)}`,
+    );
+  }
   output.appendLine(`Opening project in VS Code: ${workspaceUri.toString()}`);
   await vscode.commands.executeCommand("vscode.openFolder", workspaceUri, {
     forceNewWindow: true,

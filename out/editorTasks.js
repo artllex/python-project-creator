@@ -41,7 +41,7 @@ const managerPolicy_1 = require("./managerPolicy");
 const jsoncDocument_1 = require("./jsoncDocument");
 const vscode = __importStar(require("vscode"));
 function editorTasks(target, options) {
-    if (!options.editor?.tasks)
+    if (!options.editor?.tasks || options.localEnvironment === false)
         return [];
     const manager = options.projectManager ?? "poetry";
     const env = (0, managerPolicy_1.environmentFolder)(manager);
@@ -151,7 +151,7 @@ function editorTasks(target, options) {
     }));
 }
 function editorLaunch(options) {
-    return options.editor?.debug
+    return options.localEnvironment !== false && options.editor?.debug
         ? [
             {
                 name: "PPC: Python current file",

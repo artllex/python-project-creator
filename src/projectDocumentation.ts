@@ -33,7 +33,13 @@ export async function createProjectDocumentation(
     options.pythonProvider ?? "uv",
     options.template.id,
   );
-  await writeGuides(rootUri, options, ids, true, io);
+  await writeGuides(
+    rootUri,
+    options,
+    environmentGuides(options, ids),
+    true,
+    io,
+  );
   await updateProjectStructure(rootUri, options, io);
 }
 
@@ -50,7 +56,13 @@ export async function updateProjectDocumentation(
     options.pythonProvider ?? "uv",
     options.template.id,
   );
-  const result = await writeGuides(rootUri, options, ids, false, io);
+  const result = await writeGuides(
+    rootUri,
+    options,
+    environmentGuides(options, ids),
+    false,
+    io,
+  );
   await ensureReadmeGuideLink(rootUri, io);
   await updateProjectStructure(rootUri, options, io);
   return result;
@@ -196,4 +208,21 @@ async function ensureReadmeGuideLink(
 
 function renderGuideLinkSection(): string {
   return `# Documentation\n\n## Project guides\n\nPractical guides: ${GUIDE_INDEX_LINK}\n`;
+}
+
+function environmentGuides(options: ProjectOptions, ids: GuideId[]): GuideId[] {
+  return options.localEnvironment === false
+    ? ids.filter(
+        (id) =>
+          ![
+            "uv-project",
+            "uv-python",
+            "python",
+            "poetry",
+            "pdm",
+            "hatch",
+            "conda",
+          ].includes(id),
+      )
+    : ids;
 }

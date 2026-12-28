@@ -35,13 +35,13 @@ export interface ProjectProvisionRequest {
   writeFiles: (
     resolvedPythonVersion: string,
     quarto: QuartoRuntime | undefined,
-    options: ResolvedProjectOptions,
+    options: ProjectOptions,
   ) => Promise<ProjectTarget>;
 }
 
 export interface ProjectProvisionResult {
   target: ProjectTarget;
-  runtime: PythonRuntime;
+  runtime?: PythonRuntime;
   quarto?: QuartoRuntime;
   git?: GitRuntime;
   packagesInstalled: boolean;
@@ -55,6 +55,31 @@ export async function provisionProject(
 ): Promise<ProjectProvisionResult> {
   if (!vscode.workspace.isTrusted)
     throw new Error("Python Project Creator requires a trusted workspace.");
+  if (request.options.localEnvironment === false) {
+    if (token.isCancellationRequested) throw new vscode.CancellationError();
+    if (!request.options.modules.some((module) => module.id === "databricks"))
+      throw new Error("Workspace-only projects require Databricks.");
+    const options = {
+      ...request.options,
+      actions: { ...request.options.actions, installPackages: false },
+    };
+    const git = options.actions.initializeGit
+      ? await ensureGitAvailable(request.target, output, token)
+      : undefined;
+    report(
+      progress,
+      "Writing Databricks project files (no local Python installation)�",
+      50,
+    );
+    const target = await request.writeFiles("", undefined, options);
+    if (git) await initializeGit(target, git, output, token);
+    await updateProjectStructure(target.projectUri, options);
+    await offerRecommendedExtensionInstallation(target, options, output, token);
+    output.appendLine(
+      "Workspace-only: dependencies declared in pyproject.toml; no local or remote package installation performed.",
+    );
+    return { target, git, packagesInstalled: false };
+  }
   const activeModules = new Set(request.lifecycleModuleIds);
   const policy = buildProvisioningPolicy(
     request.lifecycleModuleIds,
@@ -114,7 +139,13 @@ export async function provisionProject(
     options,
   );
 
-  report(progress, "Synchronising project environment…", 25);
+  report(
+    progress,
+    manager === "uv"
+      ? "Downloading packages and synchronising environment — transient network failures are retried automatically…"
+      : "Synchronising project environment…",
+    25,
+  );
   await createProjectEnvironment(
     request.options,
     target,

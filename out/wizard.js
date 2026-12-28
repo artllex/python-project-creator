@@ -46,9 +46,7 @@ const templateSelection_1 = require("./templateSelection");
 const editorWizard_1 = require("./editorWizard");
 const databricksWizard_1 = require("./databricksWizard");
 const pythonProviders_1 = require("./pythonProviders");
-const tooling_1 = require("./tooling");
 const platform_1 = require("./platform");
-const pythonManagerWizard_1 = require("./pythonManagerWizard");
 const vscode = __importStar(require("vscode"));
 const moduleGraph_1 = require("./moduleGraph");
 const naming_1 = require("./naming");
@@ -93,15 +91,18 @@ async function runProjectWizardBody(context, templates, modules) {
     if (environment === "databricks")
         capabilityIds.push("databricks");
     let infrastructureIds = [];
-    const selectedPython = environment === "databricks"
-        ? await (0, pythonManagerWizard_1.choosePythonProvider)(target)
-        : source.python;
+    const localEnvironment = environment !== "databricks";
+    const selectedPython = source.python ??
+        (environment === "databricks"
+            ? { provider: "uv", executable: undefined }
+            : undefined);
     if (!selectedPython)
         return undefined;
     let projectManager = "uv";
     let pythonProvider = selectedPython.provider;
     let pythonExecutable = selectedPython.executable;
-    let pythonVersion = source.pythonVersion;
+    let pythonVersion = source.pythonVersion ??
+        (!localEnvironment ? template.recommendedPython : undefined);
     if (pythonProvider === "existing") {
         const channel = vscode.window.createOutputChannel("Python Project Creator: Interpreter");
         context.subscriptions.push(channel);
@@ -115,39 +116,10 @@ async function runProjectWizardBody(context, templates, modules) {
             return info.version;
         });
     }
-    else if (environment === "databricks") {
-        const defaultPythonVersion = template.compatibilityNote
-            ? template.recommendedPython
-            : (configuredPythonVersion ?? template.recommendedPython);
-        pythonVersion = await (0, wizardNavigation_2.inputBox)({
-            title: "Python Project Creator — Step 8: Python version",
-            prompt: `Python version request: use major.minor for the latest patch offered by your Python manager ` +
-                `or major.minor.patch for an exact version ` +
-                `(recommended for ${template.label}: ${template.recommendedPython})`,
-            value: typeof (0, wizardNavigation_1.readChoice)("python-version") === "string"
-                ? (0, wizardNavigation_1.readChoice)("python-version")
-                : defaultPythonVersion,
-            placeHolder: "3.11",
-            ignoreFocusOut: true,
-            validateInput: naming_1.validatePythonVersion,
-        });
-        if (pythonVersion === undefined) {
-            return undefined;
-        }
-        pythonVersion = pythonVersion.trim();
-        await (0, wizardNavigation_1.saveChoice)("python-version", pythonVersion);
-    }
-    if (environment === "local") {
-        const config = await (0, localEnvironmentWizard_1.chooseLocalConfiguration)(pythonProvider, pythonVersion ?? template.recommendedPython, modules, template.defaultCapabilityIds ?? [], pythonProvider === "existing" ? pythonVersion : undefined, capabilityIds.includes("quarto"));
-        if (!config)
-            return undefined;
-        pythonVersion = config.pythonVersion;
-        projectManager = config.projectManager;
-        infrastructureIds = config.infrastructure;
-    }
     if (!pythonVersion)
         return undefined;
-    if (template.compatibilityNote &&
+    if (localEnvironment &&
+        template.compatibilityNote &&
         (0, naming_1.pythonMinor)(pythonVersion) !== (0, naming_1.pythonMinor)(template.recommendedPython)) {
         const decision = await vscode.window.showWarningMessage(template.compatibilityNote, { modal: true }, "Continue", ...(pythonProvider === "existing" ? [] : ["Use recommended version"]));
         if (decision === "Use recommended version") {
@@ -157,18 +129,15 @@ async function runProjectWizardBody(context, templates, modules) {
             return undefined;
         }
     }
+    if (localEnvironment) {
+        const config = await (0, localEnvironmentWizard_1.chooseLocalConfiguration)(pythonProvider, pythonVersion, modules, [], pythonVersion);
+        if (!config)
+            return undefined;
+        projectManager = config.projectManager;
+        infrastructureIds = config.infrastructure;
+    }
     if (pythonProvider === "conda")
         projectManager = "conda";
-    else if (environment === "databricks") {
-        const manager = await (0, wizardNavigation_2.quickPick)(tooling_1.managers.map((id) => ({ label: (0, tooling_1.managerLabel)(id), id })), {
-            title: "Python Project Creator — Step 9: Project manager",
-            placeHolder: "Who manages dependencies and the project environment?",
-            ignoreFocusOut: true,
-        });
-        if (!manager)
-            return undefined;
-        projectManager = manager.id;
-    }
     if (projectManager === "conda" && pythonProvider !== "conda") {
         const choice = await vscode.window.showWarningMessage("Conda must manage both Python and the project environment. Use Conda for both?", { modal: true }, "Use Conda for both");
         if (choice !== "Use Conda for both")
@@ -178,7 +147,7 @@ async function runProjectWizardBody(context, templates, modules) {
     }
     const presetOnly = !!template.userPresetId && !storage.contains(template.userPresetId);
     const setup = await (0, editorWizard_1.chooseProjectSetup)(last, {
-        step: environment === "local" ? 7 : 9,
+        step: localEnvironment ? 8 : 6,
         development: modules
             .filter((module) => module.category === "development")
             .sort((a, b) => [
@@ -210,6 +179,7 @@ async function runProjectWizardBody(context, templates, modules) {
             ...suggestedDevelopment,
         ],
         presetOnly,
+        remoteOnly: !localEnvironment,
         suggestedName: presetOnly
             ? template.label
             : await suggestProjectName(parentUri, template.id),
@@ -256,14 +226,17 @@ async function runProjectWizardBody(context, templates, modules) {
     if (!actions) {
         return undefined;
     }
+    if (!localEnvironment)
+        actions.installPackages = false;
     const editor = { ...setup.editor };
     const normalizedProjectName = setup.projectName;
     const databricks = capabilityIds.includes("databricks")
-        ? await (0, databricksWizard_1.chooseDatabricksOptions)(normalizedProjectName, true)
+        ? await (0, databricksWizard_1.chooseDatabricksOptions)(normalizedProjectName, true, false, context)
         : undefined;
     if (capabilityIds.includes("databricks") && !databricks)
         return undefined;
     const options = {
+        localEnvironment,
         editor,
         databricks,
         projectManager: projectManager,

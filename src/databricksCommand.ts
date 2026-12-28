@@ -13,6 +13,7 @@ import { showCommandError } from "./commandUi";
 // Works for company repositories without adopting their package manager or creator manifest.
 export async function configureDatabricksCommand(
   output: vscode.OutputChannel,
+  context?: vscode.ExtensionContext,
 ): Promise<void> {
   try {
     if (!vscode.workspace.isTrusted)
@@ -24,6 +25,7 @@ export async function configureDatabricksCommand(
       folder.name,
       false,
       await uriExists(vscode.Uri.joinPath(folder.uri, "databricks.yml")),
+      context,
     );
     if (!options) return;
     const io = new ProjectFilePlan();

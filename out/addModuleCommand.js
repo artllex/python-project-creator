@@ -52,7 +52,7 @@ async function addModuleCommand(context, output, configureTemplate = false) {
         ]);
         const request = await (0, moduleAdditionWizard_1.runModuleAdditionWizard)(templates, modules, configureTemplate, (0, presetPreferences_1.readPresetPreferences)(context, vscode.workspace
             .getConfiguration("pythonProjectCreator")
-            .get("rememberLastSelection", true)));
+            .get("rememberLastSelection", true)), context);
         if (!request) {
             return;
         }

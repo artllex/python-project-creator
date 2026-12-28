@@ -185,3 +185,18 @@ explicitly configured deployment step.
 - [Run files and notebooks](https://docs.databricks.com/aws/en/dev-tools/vscode-ext/run)
 - [Bundle configuration](https://docs.databricks.com/aws/en/dev-tools/bundles/settings)
 - [Bundle sync rules](https://docs.databricks.com/aws/en/dev-tools/bundles/reference#sync)
+
+
+## Recent workspace URLs
+
+The workspace prompt remembers up to 20 accepted HTTPS workspace hosts, most recently used first. Select a saved host or type another. The trash button opens the saved URL list; choosing an entry and confirming Delete removes it and returns to the workspace prompt. Credentials, query strings and paths are rejected. This history stores addresses only, never authentication tokens.
+
+## Workspace execution
+
+Selecting **Databricks** creates project files without downloading Python, creating a local environment or installing dependencies. Use the Databricks extension to select workspace compute. Selected libraries are declared in `pyproject.toml`; PPC does not install them into workspace compute. Configure dependencies for your Databricks job or environment separately. The Python compatibility requirement is not a Databricks Runtime selection.
+
+Databricks skips the local Python version and manager step. It does not generate local Python tasks, debugging launch configurations or a `.python-version` pin. Ruff's bundled formatter can still format local source files.
+
+Python notebook code cells default to Python without selecting a local kernel. Explicit SQL, R or Julia languages and saved remote kernel choices are preserved. Reopen an unmodified notebook after updating PPC to apply the language default.
+
+New empty code cells also default to Python in unsaved notebooks. This does not select a local kernel or change explicitly assigned cell languages. Cells containing text are left unchanged by the insertion handler.

@@ -9,42 +9,6 @@ Kreator prowadzi Cię przez wybór ustawień, tworzy strukturę plików i pomaga
 przygotować środowisko. W projekcie znajdziesz również praktyczne przewodniki
 oraz opis, do czego służą poszczególne pliki.
 
-## Wybierz punkt startowy
-
-| Grupa | Presety w kreatorze |
-|---|---|
-| Własny wybór | Custom |
-| Analiza danych | Data Analysis; Statistics & Econometrics; Bayesian |
-| Modelowanie | Machine Learning; AutoML; Deep Learning |
-| Generatywne AI | Local Generative Models; LLM Applications - API |
-
-Opisy przedstawiają zastosowanie, biblioteki startowe i proponowane capabilities.
-Wariant deep learning wybierzesz w Step 2, a biblioteki zmienisz w Step 3. Tworzenie i publikowanie bibliotek
-pozostaje w capabilities. Wszystkie wybory można zmienić w kolejnych etapach.
-
-Każdy punkt startowy można uzupełnić o dodatkowe funkcje i narzędzia.
-
-## Pracuj z Databricks
-
-Wybierz Databricks w kreatorze nowego projektu albo uruchom polecenie
-Python Project Creator: Configure Databricks w istniejącym repozytorium.
-Zachowasz strukturę firmy lub dodasz przykładowy notebook, kod Python i testy.
-Kreator zachowuje istniejącą konfigurację i dodaje przewodnik. Połączenie,
-wybór zasobów obliczeniowych i uruchamianie obsługuje oficjalne rozszerzenie Databricks.
-
-## Utwórz pierwszy projekt
-
-1. Otwórz paletę poleceń VS Code: Ctrl+Shift+P.
-2. Wybierz polecenie Python Project Creator: New Project.
-3. Przejdź przez kreator i zatwierdź proponowaną nazwę projektu.
-
-Wybierzesz lokalizację, szablon i dostawcę Pythona. Przy zarządzanym Pythonie
-wskażesz wersję; istniejący interpreter dostarczy własną. Następnie wybierzesz
-menedżera projektu: uv, Poetry, PDM, Hatch albo Conda. Conda obsługuje obie role. Możesz również włączyć Git, instalację
-pakietów i otwarcie projektu w nowym oknie.
-
-Brakujące narzędzia są instalowane po Twojej zgodzie.
-
 ## Zacznij od małego projektu
 
 Gdy pojawi się potrzeba rozbudowy, uruchom polecenie
@@ -56,11 +20,6 @@ Do istniejącego projektu dodasz między innymi:
 - Quarto — raporty łączące opis, kod i wyniki.
 - SQLAlchemy — dostęp do baz danych; sterowniki konkretnej bazy dodaje się osobno.
 - Ruff, pytest, mypy i pre-commit — formatowanie, testy i kontrolę jakości kodu.
-- GitHub Actions — automatyczne kontrole projektu umieszczonego w GitHub.
-- PySpark Local lub Spark Connect — obliczenia lokalne albo istniejący serwer Spark.
-- Serwis REST — aplikację FastAPI z punktem kontroli działania i testem.
-- Klient HTTP — żądania z ograniczoną liczbą ponowień.
-- Poczta SMTP — świadome wysyłanie z TLS, bez dodatkowej biblioteki.
 
 Kreator uwzględnia zależności między modułami i zachowuje Twoją ręczną
 konfigurację podczas rozbudowy projektu.
@@ -68,47 +27,77 @@ konfigurację podczas rozbudowy projektu.
 ## Poznaj swój projekt
 
 Plik README wyjaśnia, co znajduje się w projekcie. Krótkie przewodniki
-pokazują pierwsze przykłady, oczekiwane wyniki i rozwiązania częstych problemów.
-Polecenie Python Project Creator: Refresh Project Guides odświeża niezmienione
-przewodniki w istniejącym projekcie, zachowując Twoje notatki.
+pokazują przydatne polecenia i podstawową obsługę wybranych narzędzi.
 
 Możesz zacząć od niewielkiego projektu i poznawać kolejne możliwości wtedy,
 gdy będą Ci potrzebne.
 
-## Więcej informacji
+## Funkcje
 
-Dokumentacja szczegółowa jest obecnie dostępna po angielsku:
+- Presety analityczne, statystyczne, bayesowskie, ML, AutoML i AI oraz własny wybór.
+- Własne presety, pamięć wyborów, dodatkowe wymagania i import list bibliotek.
+- Raporty, notebooki, śledzenie eksperymentów, wykresy, dostęp do danych i API.
+- Ruff, pytest z pokryciem, mypy, pre-commit, GitHub Actions i narzędzia dystrybucji.
+- Formatowanie i poprawki przy zapisie, zadania, debugowanie i rekomendacje rozszerzeń.
+- Formatowanie kodu osadzonego w Markdown/Quarto bez wykonywania kodu.
+- Rozbudowa projektu z zachowaniem zależności i ręcznie zmienionej konfiguracji.
+- Krótkie przykłady na życzenie, domyślnie wyłączone, oraz przewodniki projektu.
 
-- [Obsługa kreatora, wymagania i moduły](docs/USER_GUIDE.md)
-- [Rozwój rozszerzenia i zakres weryfikacji](docs/DEVELOPMENT.md)
+## Pierwszy projekt
 
-Nazwy poleceń powyżej odpowiadają ich obecnym podpisom w VS Code.
-Sam interfejs kreatora jest obecnie angielski.
+1. Zainstaluj [Python Project Creator](https://marketplace.visualstudio.com/items?itemName=artllex.python-project-creator) z panelu Rozszerzenia w VS Code.
+2. Otwórz zaufany folder. W palecie Ctrl+Shift+P uruchom
+   **Python Project Creator: New Project**.
+3. Wybierz lokalizację, preset, biblioteki i funkcje programu.
+4. Wybierz środowisko: **Existing**, **Local**, **Spark** albo **Databricks**.
+5. Local i Spark prowadzą do wyboru wersji i dostawcy Pythona, a następnie
+   osobnego menedżera bibliotek. Existing odczytuje wersję wskazanego interpretera.
+   Databricks przygotowuje pliki do pracy z workspace bez lokalnej instalacji Pythona.
+6. Wybierz narzędzia programistyczne, ustawienia edytora, instalację i nazwę projektu.
 
+Obsługiwane menedżery: **uv, Poetry, PDM, Hatch, Conda**. Conda obsługuje obie role.
+Narzędzia Windows i WSL są konfigurowane oddzielnie. Brakujące narzędzia wymagają
+zgody na instalację. Pobieranie pakietów wymaga sieci; przejściowe błędy uv są ponawiane.
 
-## Opcjonalna konfiguracja edytora
+## Polecenia
 
-Kreator pozwala wybrać formatowanie przy zapisie, formatowanie dokumentów
-i konfiguracji oraz języków webowych, zadania, debugowanie Pythona i podstawową
-analizę Pylance. Można zainstalować brakujące rozszerzenia albo zapisać same
-rekomendacje. Opcje są dobrowolne; ustawienia dotyczą projektu. Instrukcja krok
-po kroku znajduje się w generowanym przewodniku VS Code. Formatowanie kodu
-osadzonego według języka pozostaje osobnym MS-15.
-### Presety i biblioteki według zastosowania
+W kategorii **Python Project Creator** są dostępne:
+**New Project**, **Add Modules to Current Project**, **Change Template and Libraries**,
+**Configure Databricks**, **Use Project Interpreter**, **Refresh Project Guides**
+oraz **Configure Tool Installation**.
 
-Step 2 wybiera template/preset: Minimal, Data Science, Machine Learning, AutoML,
-Marketing, Econometrics lub Package. Step 3 zaznacza jego biblioteki i pozwala
-zmienić wybór w pełnym katalogu pogrupowanym według zastosowania. Grupy obejmują
-obliczenia numeryczne, przygotowanie danych (pandas/Polars), dostęp do danych,
-statystykę i ekonometrię, modelowanie bayesowskie, marketing, ML, AutoML,
-optymalizację, interpretację oraz wizualizację. Każda biblioteka występuje raz;
-Grupy można łączyć. ML nie zaznacza PyCaret, a AutoML go zaznacza.
-Step 7 pozwala włączyć jeden krótki przykład; domyślnie jest wyłączony.
-Istniejący projekt rozszerzysz poleceniem **Python Project Creator: Change Template
-and Libraries**. Zmiany są addytywne: odznaczenie nie odinstalowuje zależności.
+**Wydanie Public Preview.** Zobacz [wymagania i ograniczenia](#wymagania-i-ograniczenia).
 
-Presety AI, podzial capabilities i import list bibliotek opisano w [AI libraries and import](docs/AI_LIBRARIES_AND_IMPORT.md).
+## Wymagania i ograniczenia
 
-Wybierz preset w Step 2, a wariant w pośrednim Step 2.1. Data Analysis i Statistics & Econometrics są bezpośrednimi wyborami; modele ML mają wybór wielokrotny. Ostatnie zatwierdzone warianty są pamiętane osobno dla każdego presetu także po ponownym uruchomieniu VSC. Step 3 nadal pozwala zmieniać biblioteki.
+Wymagany VS Code 1.100 lub nowszy i zaufanie do folderu. Instalacja może pobierać
+narzędzia, Pythona i pakiety. Sekrety przechowuj poza repozytorium.
+Spark Connect potrzebuje zgodnego serwera: kreator przygotowuje klienta, nie serwer.
+Databricks wymaga workspace i oficjalnego rozszerzenia. Renderowanie Quarto wymaga
+jego CLI. SDK dostawców API wymagają własnych danych dostępu; kreator nie wysyła
+zapytań do dostawców ani nie pobiera modeli.
 
-Capabilities wybierzesz w Step 4, przed menedżerami Pythona i projektu.
+- Bieżący test wykonania na serwerze Spark Connect pozostaje do ukończenia.
+- Rozszerzenie Databricks 3.3.0 może wysyłać zadania `.py` na Serverless z kanałem
+  Client-1 nieobsługiwanym przez workspace. Sam wybór wersji compute tego nie naprawia.
+  Wykonywanie notebooków jest osobną ścieżką. PPC nie modyfikuje rozszerzenia Databricks.
+- Nie przetestowano wszystkich konfiguracji AI/GPU i kombinacji Windows/WSL.
+- Automatyczny wybór lokalnego kernela Jupyter zależy od API rozszerzenia Jupyter;
+  czasami potrzebny będzie wybór ręczny. Własne języki i kernele są zachowywane.
+- Użytkownik powinien sprawdzić importowane wymagania i instalowane pakiety.
+
+## Rozwój i pomoc
+
+Budowanie rozszerzenia: **npm ci**, **npm run verify**, **npm run package:preview**.
+Node/npm są potrzebne do rozwoju rozszerzenia, nie do pracy w projektach Pythona.
+
+[Błędy i propozycje](https://github.com/artllex/python-project-creator/issues).
+Podaj wersję VS Code i systemu, menedżery oraz komunikat z panelu Output > Python
+Project Creator po usunięciu sekretów. Nie zamieszczaj tokenów ani haseł.
+
+[Dokumentacja rozwoju](https://github.com/artllex/python-project-creator/blob/main/docs/DEVELOPMENT.md), [plan](https://github.com/artllex/python-project-creator/blob/main/docs/ROADMAP.md),
+[historia zmian](CHANGELOG.md). Starsze raporty opisują historyczny układ kreatora.
+
+## Licencja
+
+[MIT](LICENSE).

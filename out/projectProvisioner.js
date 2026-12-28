@@ -51,6 +51,27 @@ const vscodeExtensions_1 = require("./vscodeExtensions");
 async function provisionProject(request, progress, output, token) {
     if (!vscode.workspace.isTrusted)
         throw new Error("Python Project Creator requires a trusted workspace.");
+    if (request.options.localEnvironment === false) {
+        if (token.isCancellationRequested)
+            throw new vscode.CancellationError();
+        if (!request.options.modules.some((module) => module.id === "databricks"))
+            throw new Error("Workspace-only projects require Databricks.");
+        const options = {
+            ...request.options,
+            actions: { ...request.options.actions, installPackages: false },
+        };
+        const git = options.actions.initializeGit
+            ? await (0, gitRepository_1.ensureGitAvailable)(request.target, output, token)
+            : undefined;
+        report(progress, "Writing Databricks project files (no local Python installation)�", 50);
+        const target = await request.writeFiles("", undefined, options);
+        if (git)
+            await (0, gitRepository_1.initializeGit)(target, git, output, token);
+        await (0, projectStructure_1.updateProjectStructure)(target.projectUri, options);
+        await (0, vscodeExtensions_1.offerRecommendedExtensionInstallation)(target, options, output, token);
+        output.appendLine("Workspace-only: dependencies declared in pyproject.toml; no local or remote package installation performed.");
+        return { target, git, packagesInstalled: false };
+    }
     const activeModules = new Set(request.lifecycleModuleIds);
     const policy = (0, provisioningPolicy_1.buildProvisioningPolicy)(request.lifecycleModuleIds, request.options.actions, request.gitRepositoryExists ?? false);
     report(progress, "Resolving the selected Python interpreter…", 15);
@@ -78,7 +99,9 @@ async function provisionProject(request, progress, output, token) {
         : undefined;
     report(progress, "Writing project files…", 20);
     const target = await request.writeFiles(runtime.resolvedVersion, quarto, options);
-    report(progress, "Synchronising project environment…", 25);
+    report(progress, manager === "uv"
+        ? "Downloading packages and synchronising environment — transient network failures are retried automatically…"
+        : "Synchronising project environment…", 25);
     await (0, projectEnvironments_1.createProjectEnvironment)(request.options, target, runtime, managerExecutable, output, token);
     if (manager === "conda" && policy.configureQuarto) {
         quarto = await (0, quartoRuntime_1.ensureQuartoAvailable)(target, runtime, output, token);

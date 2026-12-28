@@ -37,6 +37,7 @@ exports.notebookMetadata = notebookMetadata;
 exports.pythonNotebook = pythonNotebook;
 exports.sameInterpreterPath = sameInterpreterPath;
 exports.prepareProjectNotebook = prepareProjectNotebook;
+exports.initializeEmptyNotebookCells = initializeEmptyNotebookCells;
 exports.registerProjectNotebooks = registerProjectNotebooks;
 const vscode = __importStar(require("vscode"));
 const node_path_1 = require("node:path");
@@ -86,8 +87,8 @@ async function prepareProjectNotebook(notebook, output, state) {
     const manifest = (0, projectAdoption_1.parseManifest)(await (0, workspaceFs_1.readText)(manifestUri));
     if (!unchanged())
         return true;
-    if (!manifest.modules.includes("jupyter") ||
-        manifest.modules.includes("databricks") ||
+    if ((!manifest.modules.includes("jupyter") &&
+        !manifest.modules.includes("databricks")) ||
         !pythonNotebook(notebook.metadata))
         return true;
     if (notebook
@@ -103,6 +104,10 @@ async function prepareProjectNotebook(notebook, output, state) {
             cell.document.languageId === "plaintext")
             await vscode.languages.setTextDocumentLanguage(cell.document, "python");
     }
+    // Language defaults also apply to workspace notebooks; local kernel selection does not.
+    if (manifest.localEnvironment === false ||
+        manifest.modules.includes("databricks"))
+        return true;
     const configuredVersion = notebook.version;
     const metadata = notebookMetadata(notebook.metadata);
     const key = "ppc.notebookKernel:" + notebook.uri.toString();
@@ -168,6 +173,43 @@ async function prepareProjectNotebook(notebook, output, state) {
     output.appendLine(`Notebook kernel assigned to project Python: ${executable}`);
     return true;
 }
+// Initialize only newly inserted, empty cells. Typing, saves and language changes
+// are not triggers, and this path never selects or installs a kernel.
+async function initializeEmptyNotebookCells(notebook, cells) {
+    const eligible = (cell) => cell.kind === vscode.NotebookCellKind.Code &&
+        cell.document.languageId === "plaintext" &&
+        !cell.document.getText().trim() &&
+        !record(cell.metadata.vscode).languageId;
+    if (!vscode.workspace.isTrusted ||
+        notebook.isClosed ||
+        notebook.notebookType !== "jupyter-notebook" ||
+        !pythonNotebook(notebook.metadata) ||
+        !cells.some(eligible))
+        return;
+    const folder = vscode.workspace.getWorkspaceFolder(notebook.uri) ??
+        (notebook.isUntitled && vscode.workspace.workspaceFolders?.length === 1
+            ? vscode.workspace.workspaceFolders[0]
+            : undefined);
+    if (!folder ||
+        vscode.workspace
+            .getConfiguration("pythonProjectCreator", folder.uri)
+            .get("notebookAutoSetup", true) === false)
+        return;
+    const uri = vscode.Uri.joinPath(folder.uri, ".python-project-creator.json");
+    if (!(await (0, workspaceFs_1.uriExists)(uri)))
+        return;
+    const manifest = (0, projectAdoption_1.parseManifest)(await (0, workspaceFs_1.readText)(uri));
+    if (!manifest.modules.some((id) => id === "jupyter" || id === "databricks"))
+        return;
+    for (const cell of cells) {
+        if (!vscode.workspace.isTrusted ||
+            notebook.isClosed ||
+            !pythonNotebook(notebook.metadata))
+            return;
+        if (notebook.getCells().includes(cell) && eligible(cell))
+            await vscode.languages.setTextDocumentLanguage(cell.document, "python");
+    }
+}
 function registerProjectNotebooks(context, output) {
     if (!vscode.workspace.onDidOpenNotebookDocument)
         return;
@@ -195,17 +237,34 @@ function registerProjectNotebooks(context, output) {
             .catch((error) => output.appendLine(`Notebook setup: ${String(error)}`))
             .finally(() => running.delete(notebook));
     };
-    // Do not react to edits, save actions or undo: they own the document history.
+    const initialize = (notebook, cells) => {
+        void initializeEmptyNotebookCells(notebook, cells).catch((error) => output.appendLine(`Notebook cell language: ${String(error)}`));
+    };
+    // Text edits, save actions and existing language choices do not trigger defaults.
+    if (vscode.workspace.onDidChangeNotebookDocument)
+        context.subscriptions.push(vscode.workspace.onDidChangeNotebookDocument((event) => {
+            const added = event.contentChanges.flatMap((change) => [
+                ...change.addedCells,
+            ]);
+            if (added.length)
+                initialize(event.notebook, added);
+        }));
     context.subscriptions.push({
         dispose() {
             disposed = true;
             timers.forEach(clearTimeout);
             timers.clear();
         },
-    }, vscode.workspace.onDidOpenNotebookDocument((notebook) => schedule(notebook)), vscode.window.onDidChangeActiveNotebookEditor((editor) => {
+    }, vscode.workspace.onDidOpenNotebookDocument((notebook) => {
+        initialize(notebook, notebook.getCells());
+        schedule(notebook);
+    }), vscode.window.onDidChangeActiveNotebookEditor((editor) => {
         if (editor)
             schedule(editor.notebook);
     }), vscode.workspace.onDidGrantWorkspaceTrust(() => vscode.workspace.notebookDocuments.forEach((notebook) => schedule(notebook))), vscode.extensions.onDidChange(() => vscode.workspace.notebookDocuments.forEach((notebook) => schedule(notebook))));
-    vscode.workspace.notebookDocuments.forEach((notebook) => schedule(notebook));
+    vscode.workspace.notebookDocuments.forEach((notebook) => {
+        initialize(notebook, notebook.getCells());
+        schedule(notebook);
+    });
 }
 //# sourceMappingURL=projectNotebooks.js.map

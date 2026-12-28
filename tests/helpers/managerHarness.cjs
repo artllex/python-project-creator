@@ -67,7 +67,15 @@ module.exports = function createManagerHarness() {
       await require("../../out/pythonManagerWizard").choosePythonProvider(
         target,
       );
-    return python ? { environment: "local", python } : undefined;
+    if (!python) return undefined;
+    const pythonVersion =
+      python.provider === "existing"
+        ? undefined
+        : await mockVscode.window.showInputBox({
+            title: "Python Project Creator - Python version",
+            value: "3.11",
+          });
+    return { environment: "local", python, pythonVersion };
   };
   localPicker.chooseLocalConfiguration = async (
     provider,

@@ -9,35 +9,6 @@ The wizard guides you through the choices, creates your project files and
 helps set up the environment. Your project also includes practical guides
 and an explanation of what its files are for.
 
-## Choose your starting point
-
-| Group | Starting presets |
-|---|---|
-| Custom selection | Custom |
-| Data analysis | Data Analysis; Statistics & Econometrics; Bayesian |
-| Modelling | Machine Learning; AutoML; Deep Learning |
-| Generative AI | Local Generative Models; LLM Applications - API |
-
-Descriptions show the use case, starting libraries and capability recommendations.
-Choose a deep-learning variant in Step 2 and customise its libraries in Step 3; build/publish tools are capabilities.
-
-Each starting point can be extended with additional capabilities and tools.
-
-## Create your first project
-
-1. Open the VS Code Command Palette: Ctrl+Shift+P.
-2. Select Python Project Creator: New Project.
-3. Follow the wizard and confirm the suggested project name.
-
-Choose a location and a template/preset, customise libraries by application,
-then choose a Python manager. Select uv, Poetry, PDM,
-Hatch, Conda or an existing interpreter. Managed Python asks for a version;
-an existing interpreter supplies its own. Then choose the project manager.
-Conda handles both roles. You can also initialise Git, install packages
-and open the project in a new window.
-
-Missing tools are installed only with your approval.
-
 ## Start small, add more later
 
 Start with Custom. When you need more, run
@@ -45,65 +16,98 @@ Python Project Creator: Add Modules to Current Project.
 
 Add any of these to the project you already have:
 
-- Databricks — prepare notebooks and Python code for your company workspace.
 - Jupyter — notebooks for experiments and analysis.
 - Quarto — reports combining explanations, code and results.
 - SQLAlchemy — database access, with database-specific drivers added separately.
 - Ruff, pytest, mypy and pre-commit — formatting, tests and code quality checks.
-- GitHub Actions — automated checks when your project is hosted on GitHub.
-- PySpark Local or Spark Connect — local processing or an existing Spark server.
-- REST API — a FastAPI service with a health endpoint and test.
-- HTTP client — requests with bounded retries.
-- SMTP email — explicit sending with TLS and no extra library.
 
 The creator handles dependencies between modules and preserves your manual
 configuration when extending the project.
 
-## Work with Databricks
-
-Select Databricks in New Project, or run Python Project Creator: Configure Databricks
-inside an existing repository. Keep the company structure or add a small notebook,
-Python example and local tests. Existing bundle configuration is preserved.
-The generated guide explains connecting, syncing and running through the official
-Databricks extension. You choose authentication and compute there.
-
 ## Understand your project
 
 The project README explains what belongs where. Short guides show useful
-commands, first examples, expected results and help with common problems.
-Run Python Project Creator: Refresh Project Guides to update unedited guides
-in an existing project while preserving your notes.
+commands and how to use the tools you selected.
 
 Start with a small project and explore more features as you need them.
 
-## Learn more
+## Features
 
-- [Wizard, requirements and modules](docs/USER_GUIDE.md)
-- [Development and current validation limits](docs/DEVELOPMENT.md)
+- Custom, Data Analysis, Statistics & Econometrics, Bayesian, Machine Learning,
+  AutoML, Deep Learning, Local Generative Models and LLM application presets.
+- Custom presets, per-preset choices, additional requirements entry and file import.
+- Reports, notebooks, experiment tracking, charts, data access, HTTP/API clients
+  and provider SDKs as optional capabilities.
+- Ruff, pytest/coverage, mypy, pre-commit, GitHub Actions and distribution tooling.
+- Format/fix on save, selected VS Code tasks, Python debugging and extension recommendations.
+- Language-aware Markdown/Quarto fenced-code formatting without executing the code.
+- Additive updates that preserve dependencies and manually edited configuration.
+- Optional short examples, disabled by default, and project-specific beginner guides.
 
+## Get started
 
-## Optional editor setup
+1. Install [Python Project Creator](https://marketplace.visualstudio.com/items?itemName=artllex.python-project-creator) from the VS Code Extensions panel.
+2. Open a trusted folder and run **Python Project Creator: New Project** from Ctrl+Shift+P.
+3. Choose a project location, preset, libraries and capabilities.
+4. Select **Existing**, **Local**, **Spark** or **Databricks**.
+5. For Local/Spark, enter a Python version and select its provider. Then select
+   a separate library manager. Existing uses the selected interpreter's version.
+   Databricks prepares workspace files without installing local Python.
+6. Choose development tools, editor features, installation actions and a project name.
 
-The creation wizard now offers save behaviour, document/configuration and web
-formatting, tasks, Python debugging and basic Pylance analysis. Install missing
-recommended extensions or keep recommendations only. Each feature is optional;
-settings are project-local. See the generated VS Code guide for first-use steps.
-Language-aware code-fence formatting is tracked separately in MS-15.
+Supported managers: **uv, Poetry, PDM, Hatch and Conda**. Conda supplies both roles.
+Windows and WSL tools are configured separately. Missing tools require approval.
+Package installation needs network access; transient uv download errors are retried.
 
-### Templates, presets and application groups
+## Commands
 
-Step 2 selects a template/preset: Minimal, Data Science, Machine Learning, AutoML,
-Marketing, Econometrics or Package. Step 3 preselects its libraries and lets you
-customise the complete package catalog by application. Groups include numerical
-computing, data wrangling (pandas/Polars), data access, statistics/econometrics,
-Bayesian modelling, marketing, ML, AutoML, optimisation, interpretation and charts.
-Libraries appear once, and groups can be combined. ML does not preselect PyCaret.
-Step 7 can generate one short optional example (off by default).
-For an existing project use **Python Project Creator: Change Template and Libraries**.
-Updates remain additive: unchecking does not uninstall existing dependencies.
+- **New Project**
+- **Add Modules to Current Project**
+- **Change Template and Libraries**
+- **Configure Databricks**
+- **Use Project Interpreter**
+- **Refresh Project Guides**
+- **Configure Tool Installation**
 
-AI presets, capability organisation and importing additional package lists are described in [AI libraries and import](docs/AI_LIBRARIES_AND_IMPORT.md).
+All commands use the **Python Project Creator** category in the Command Palette.
 
-Select a Step 2 preset; variants are selected in the intermediate Step 2.1. Data Analysis and Statistics & Econometrics are direct choices; ML models support multiple selection. Last accepted variants are remembered separately for each preset across VS Code restarts. Step 3 remains editable.
+**Public preview.** See [known limitations](#known-limitations).
 
-Capabilities are selected in Step 4, before Python/project managers.
+## Requirements and execution
+
+VS Code 1.100 or newer. Python runs in the selected target environment.
+Spark Connect requires a compatible Spark Connect server; PPC creates the client,
+not the server. Databricks requires a workspace and the official Databricks extension.
+Quarto reporting requires its CLI when rendering. Provider SDKs require your own
+credentials for API calls; PPC does not call providers or download model weights.
+
+Workspace Trust is required. Explicit installation choices can download tools,
+Python distributions and packages. Credentials belong outside source control.
+Optional extension installation uses the official VS Code Marketplace.
+
+## Known limitations
+
+- Spark Connect server execution is still awaiting the current manual acceptance test.
+- The Databricks 3.3.0 extension can submit `.py` Serverless jobs using an unsupported
+  Client-1 environment. Changing the compute version alone does not fix that path.
+  Notebook execution is separate; PPC does not patch the third-party extension.
+- AI/GPU and every Windows/WSL manager combination are not fully qualified.
+- Jupyter local kernel selection uses an upstream compatibility API and can require
+  manual selection if that API is unavailable. Explicit languages and kernels are preserved.
+- Imported requirements and downloaded packages must be reviewed by the user.
+
+## Development and support
+
+Use **npm ci**, **npm run verify**, then **npm run package:preview** to build a VSIX.
+Node/npm are development tools for this extension, not generated Python projects.
+
+[Report an issue](https://github.com/artllex/python-project-creator/issues).
+Include VS Code/OS versions, selected managers and a redacted error from
+Output > Python Project Creator. Do not include tokens or credentials.
+
+See [development](https://github.com/artllex/python-project-creator/blob/main/docs/DEVELOPMENT.md), [roadmap](https://github.com/artllex/python-project-creator/blob/main/docs/ROADMAP.md) and
+[changelog](CHANGELOG.md). Some development reports describe earlier wizard layouts.
+
+## License
+
+[MIT](LICENSE).

@@ -69,6 +69,7 @@ export interface EditorOptions {
 }
 
 export interface ProjectOptions {
+  localEnvironment?: boolean;
   templateUpdate?: boolean;
   editor?: EditorOptions;
   databricks?: DatabricksOptions;
@@ -162,6 +163,7 @@ export interface AIOptions {
 }
 
 export interface ProjectManifest {
+  localEnvironment?: boolean;
   presetVariantId?: string;
   additionalRequirements?: string[];
   ai?: AIOptions;

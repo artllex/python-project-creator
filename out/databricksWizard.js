@@ -1,10 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.chooseDatabricksOptions = chooseDatabricksOptions;
+const databricksWorkspaceHistory_1 = require("./databricksWorkspaceHistory");
 const wizardNavigation_1 = require("./wizardNavigation");
 const wizardNavigation_2 = require("./wizardNavigation");
 const databricksFiles_1 = require("./databricksFiles");
-async function chooseDatabricksOptions(projectName, newProject, existingBundle = false) {
+async function chooseDatabricksOptions(projectName, newProject, existingBundle = false, context) {
     const example = await (0, wizardNavigation_2.quickPick)([
         {
             id: "examples",
@@ -42,14 +43,16 @@ async function chooseDatabricksOptions(projectName, newProject, existingBundle =
     });
     if (bundleName === undefined)
         return undefined;
-    const workspaceHost = await (0, wizardNavigation_2.inputBox)({
-        title: (0, wizardNavigation_1.stageTitle)(11, "Databricks: Workspace URL (optional)"),
-        prompt: "Leave empty to choose the workspace in the official extension. Enter no tokens or credentials.",
-        value: "",
-        placeHolder: "https://your-workspace-host",
-        validateInput: databricksFiles_1.validateWorkspaceHost,
-        ignoreFocusOut: true,
-    });
+    const workspaceHost = context
+        ? await (0, databricksWorkspaceHistory_1.chooseWorkspaceHost)(context)
+        : await (0, wizardNavigation_2.inputBox)({
+            title: (0, wizardNavigation_1.stageTitle)(11, "Databricks: Workspace URL (optional)"),
+            prompt: "Leave empty to choose the workspace in the official extension. Enter no tokens or credentials.",
+            value: "",
+            placeHolder: "https://your-workspace-host",
+            validateInput: databricksFiles_1.validateWorkspaceHost,
+            ignoreFocusOut: true,
+        });
     if (workspaceHost === undefined)
         return undefined;
     return {

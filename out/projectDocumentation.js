@@ -46,12 +46,12 @@ const projectStructure_1 = require("./projectStructure");
 const GUIDE_INDEX_LINK = "docs/guides/README.md";
 async function createProjectDocumentation(rootUri, options, includeGit, io = filePlan_1.workspaceAccess) {
     const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit, options.projectManager ?? "poetry", options.pythonProvider ?? "uv", options.template.id);
-    await writeGuides(rootUri, options, ids, true, io);
+    await writeGuides(rootUri, options, environmentGuides(options, ids), true, io);
     await (0, projectStructure_1.updateProjectStructure)(rootUri, options, io);
 }
 async function updateProjectDocumentation(rootUri, options, includeGit, io = filePlan_1.workspaceAccess) {
     const ids = (0, guideContent_1.guideIdsForProject)((0, moduleGraph_1.moduleIds)(options.modules), includeGit, options.projectManager ?? "poetry", options.pythonProvider ?? "uv", options.template.id);
-    const result = await writeGuides(rootUri, options, ids, false, io);
+    const result = await writeGuides(rootUri, options, environmentGuides(options, ids), false, io);
     await ensureReadmeGuideLink(rootUri, io);
     await (0, projectStructure_1.updateProjectStructure)(rootUri, options, io);
     return result;
@@ -168,5 +168,18 @@ async function ensureReadmeGuideLink(rootUri, io) {
 }
 function renderGuideLinkSection() {
     return `# Documentation\n\n## Project guides\n\nPractical guides: ${GUIDE_INDEX_LINK}\n`;
+}
+function environmentGuides(options, ids) {
+    return options.localEnvironment === false
+        ? ids.filter((id) => ![
+            "uv-project",
+            "uv-python",
+            "python",
+            "poetry",
+            "pdm",
+            "hatch",
+            "conda",
+        ].includes(id))
+        : ids;
 }
 //# sourceMappingURL=projectDocumentation.js.map

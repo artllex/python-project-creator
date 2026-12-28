@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Python Project Creator</title>
+  <path fill="#20C8B5" d="M16 62Q16 42 36 42H86Q94 42 100 48L120 68H220Q240 68 240 88V198Q240 220 218 220H38Q16 220 16 198Z"/>
+  <path fill="none" stroke="#102C3A" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" d="M93 112L63 142L93 172M163 112L193 142L163 172M139 108L117 176"/>
+  <rect x="165" y="26" width="79" height="79" rx="23" fill="#102C3A"/>
+  <path fill="none" stroke="#FFD166" stroke-width="13" stroke-linecap="round" d="M204.5 46V85M185 65.5H224"/>
+</svg>

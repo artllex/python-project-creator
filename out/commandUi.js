@@ -54,7 +54,7 @@ function describeCommandError(error) {
     // Classify known errors; never copy arbitrary output (URLs/credentials) into notifications.
     if (/network timeout|failed to download[\s\S]*timed out|operation timed out|UV_HTTP_TIMEOUT/i.test(details)) {
         const pkg = /Failed to download [`']([A-Za-z0-9._-]+)(?:==[^`']*)?[`']/.exec(details)?.[1];
-        return `Package download timed out${pkg ? ` (${pkg})` : ""}. Check your network or proxy and retry. For uv, increase UV_HTTP_TIMEOUT (for example to 120 seconds). See Output for full details.`;
+        return `Package download timed out${pkg ? ` (${pkg})` : ""}. The network did not recover. Your project files are preserved. Check your connection or proxy. See Output for full details.`;
     }
     if (/certificate|UnknownIssuer|CERTIFICATE_VERIFY_FAILED/i.test(details))
         return "Download failed because the server certificate could not be verified. Check certificate/proxy configuration. See Output for details.";

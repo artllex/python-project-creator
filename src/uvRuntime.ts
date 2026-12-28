@@ -1,3 +1,8 @@
+import {
+  recoverDownload,
+  uvDownloadEnvironment,
+  uvDownloadShellDefaults,
+} from "./downloadRecovery";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -222,7 +227,22 @@ async function installWindowsPython(
   const installArguments = pythonInstallArguments(requestedVersion);
   output.appendLine(pythonResolutionMessage(requestedVersion));
 
-  await runProcess(uvExecutable, installArguments, { output, token });
+  await recoverDownload(
+    () =>
+      runProcess(uvExecutable, installArguments, {
+        output,
+        token,
+        env: uvDownloadEnvironment(process.env),
+      }),
+    output,
+    token,
+    async () =>
+      (await vscode.window.showWarningMessage(
+        "Python download is unavailable. Retry without restarting project setup?",
+        "Retry download",
+        "Stop",
+      )) === "Retry download",
+  );
 
   const findResult = await runProcess(
     uvExecutable,
@@ -290,12 +310,23 @@ print("${PYTHON_INFO_MARKER}" + json.dumps({
 '
 `;
 
-  const result = await runWslScript(
-    target,
-    script,
-    [uvExecutable, requestedVersion, pythonRequestKind(requestedVersion)],
+  const result = await recoverDownload(
+    () =>
+      runWslScript(
+        target,
+        uvDownloadShellDefaults + script,
+        [uvExecutable, requestedVersion, pythonRequestKind(requestedVersion)],
+        output,
+        token,
+      ),
     output,
     token,
+    async () =>
+      (await vscode.window.showWarningMessage(
+        "Python download is unavailable. Retry without restarting project setup?",
+        "Retry download",
+        "Stop",
+      )) === "Retry download",
   );
   const payload = markerPayload(result.stdout, PYTHON_INFO_MARKER);
   return parsePythonInfo(payload);

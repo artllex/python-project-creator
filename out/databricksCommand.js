@@ -46,7 +46,7 @@ const databricksWizard_1 = require("./databricksWizard");
 const guideContent_1 = require("./guideContent");
 const commandUi_1 = require("./commandUi");
 // Works for company repositories without adopting their package manager or creator manifest.
-async function configureDatabricksCommand(output) {
+async function configureDatabricksCommand(output, context) {
     try {
         if (!vscode.workspace.isTrusted)
             throw new Error("Trust the workspace before configuring Databricks.");
@@ -54,7 +54,7 @@ async function configureDatabricksCommand(output) {
         if (!folder)
             return;
         (0, platform_1.createProjectTarget)(folder.uri);
-        const options = await (0, databricksWizard_1.chooseDatabricksOptions)(folder.name, false, await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(folder.uri, "databricks.yml")));
+        const options = await (0, databricksWizard_1.chooseDatabricksOptions)(folder.name, false, await (0, workspaceFs_1.uriExists)(vscode.Uri.joinPath(folder.uri, "databricks.yml")), context);
         if (!options)
             return;
         const io = new filePlan_1.ProjectFilePlan();

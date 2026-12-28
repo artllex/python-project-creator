@@ -83,6 +83,10 @@ test("expandable preview preserves hidden selections and leaves project creation
     events.select(picker.selectedItems);
   };
   taskButton();
+  assert.match(
+    picker.items.find((i) => i.id === "tasks").detail.trimStart(),
+    /^10\/10 /,
+  );
   const taskRows = picker.items.filter((item) => item.id.startsWith("task:"));
   assert.equal(taskRows.length, 10);
   assert.ok(taskRows.every((item) => item.detail.length > 10));
@@ -94,6 +98,10 @@ test("expandable preview preserves hidden selections and leaves project creation
   taskButton();
   taskButton();
   assert.ok(!picker.selectedItems.some((item) => item.id === "task:tests"));
+  assert.match(
+    picker.items.find((i) => i.id === "tasks").detail.trimStart(),
+    /^9\/10 /,
+  );
   assert.ok(picker.selectedItems.some((item) => item.id === "task:lint"));
   events.select(picker.selectedItems.filter((item) => item.id !== "task:sync"));
   events.select(picker.selectedItems);

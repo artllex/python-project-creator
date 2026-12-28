@@ -144,3 +144,11 @@ MS-03 is now active: AI presets/libraries, reorganised capabilities and addition
 requirements entry/import are implemented. Details and qualified test coverage:
 [AI libraries and import](AI_LIBRARIES_AND_IMPORT.md). GPU and every possible
 framework combination are not implied by generation tests. MS-17 stays separate.
+
+## Public preview candidate - 13 December 2026
+
+MS-04 release preparation now has an MIT-licensed 0.9.0 pre-release VSIX candidate.
+See [artifact, verification and remaining release limits](RELEASE_0.9.0.md).
+This supersedes old readiness summaries, without marking the complete release
+matrix or publication as finished. Spark Connect server acceptance remains pending;
+the Databricks extension's Client-1 Python-script issue was deferred by the user.

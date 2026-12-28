@@ -83,8 +83,8 @@ export async function prepareProjectNotebook(
   const manifest = parseManifest(await readText(manifestUri));
   if (!unchanged()) return true;
   if (
-    !manifest.modules.includes("jupyter") ||
-    manifest.modules.includes("databricks") ||
+    (!manifest.modules.includes("jupyter") &&
+      !manifest.modules.includes("databricks")) ||
     !pythonNotebook(notebook.metadata)
   )
     return true;
@@ -107,6 +107,12 @@ export async function prepareProjectNotebook(
     )
       await vscode.languages.setTextDocumentLanguage(cell.document, "python");
   }
+  // Language defaults also apply to workspace notebooks; local kernel selection does not.
+  if (
+    manifest.localEnvironment === false ||
+    manifest.modules.includes("databricks")
+  )
+    return true;
   const configuredVersion = notebook.version;
   const metadata = notebookMetadata(notebook.metadata);
   const key = "ppc.notebookKernel:" + notebook.uri.toString();
@@ -187,6 +193,54 @@ export async function prepareProjectNotebook(
   return true;
 }
 
+// Initialize only newly inserted, empty cells. Typing, saves and language changes
+// are not triggers, and this path never selects or installs a kernel.
+export async function initializeEmptyNotebookCells(
+  notebook: vscode.NotebookDocument,
+  cells: readonly vscode.NotebookCell[],
+): Promise<void> {
+  const eligible = (cell: vscode.NotebookCell) =>
+    cell.kind === vscode.NotebookCellKind.Code &&
+    cell.document.languageId === "plaintext" &&
+    !cell.document.getText().trim() &&
+    !record(cell.metadata.vscode).languageId;
+  if (
+    !vscode.workspace.isTrusted ||
+    notebook.isClosed ||
+    notebook.notebookType !== "jupyter-notebook" ||
+    !pythonNotebook(notebook.metadata) ||
+    !cells.some(eligible)
+  )
+    return;
+  const folder =
+    vscode.workspace.getWorkspaceFolder(notebook.uri) ??
+    (notebook.isUntitled && vscode.workspace.workspaceFolders?.length === 1
+      ? vscode.workspace.workspaceFolders[0]
+      : undefined);
+  if (
+    !folder ||
+    vscode.workspace
+      .getConfiguration("pythonProjectCreator", folder.uri)
+      .get<boolean>("notebookAutoSetup", true) === false
+  )
+    return;
+  const uri = vscode.Uri.joinPath(folder.uri, ".python-project-creator.json");
+  if (!(await uriExists(uri))) return;
+  const manifest = parseManifest(await readText(uri));
+  if (!manifest.modules.some((id) => id === "jupyter" || id === "databricks"))
+    return;
+  for (const cell of cells) {
+    if (
+      !vscode.workspace.isTrusted ||
+      notebook.isClosed ||
+      !pythonNotebook(notebook.metadata)
+    )
+      return;
+    if (notebook.getCells().includes(cell) && eligible(cell))
+      await vscode.languages.setTextDocumentLanguage(cell.document, "python");
+  }
+}
+
 export function registerProjectNotebooks(
   context: vscode.ExtensionContext,
   output: vscode.OutputChannel,
@@ -229,7 +283,24 @@ export function registerProjectNotebooks(
       .catch((error) => output.appendLine(`Notebook setup: ${String(error)}`))
       .finally(() => running.delete(notebook));
   };
-  // Do not react to edits, save actions or undo: they own the document history.
+  const initialize = (
+    notebook: vscode.NotebookDocument,
+    cells: readonly vscode.NotebookCell[],
+  ) => {
+    void initializeEmptyNotebookCells(notebook, cells).catch((error) =>
+      output.appendLine(`Notebook cell language: ${String(error)}`),
+    );
+  };
+  // Text edits, save actions and existing language choices do not trigger defaults.
+  if (vscode.workspace.onDidChangeNotebookDocument)
+    context.subscriptions.push(
+      vscode.workspace.onDidChangeNotebookDocument((event) => {
+        const added = event.contentChanges.flatMap((change) => [
+          ...change.addedCells,
+        ]);
+        if (added.length) initialize(event.notebook, added);
+      }),
+    );
   context.subscriptions.push(
     {
       dispose() {
@@ -238,9 +309,10 @@ export function registerProjectNotebooks(
         timers.clear();
       },
     },
-    vscode.workspace.onDidOpenNotebookDocument((notebook) =>
-      schedule(notebook),
-    ),
+    vscode.workspace.onDidOpenNotebookDocument((notebook) => {
+      initialize(notebook, notebook.getCells());
+      schedule(notebook);
+    }),
     vscode.window.onDidChangeActiveNotebookEditor((editor) => {
       if (editor) schedule(editor.notebook);
     }),
@@ -255,5 +327,8 @@ export function registerProjectNotebooks(
       ),
     ),
   );
-  vscode.workspace.notebookDocuments.forEach((notebook) => schedule(notebook));
+  vscode.workspace.notebookDocuments.forEach((notebook) => {
+    initialize(notebook, notebook.getCells());
+    schedule(notebook);
+  });
 }

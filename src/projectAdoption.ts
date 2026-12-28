@@ -274,9 +274,17 @@ function isProjectManifest(
     !["quick", "standard", "strict", "custom"].includes(value.profile) ||
     !Array.isArray(value.modules) ||
     !validVersion(value.pythonRequested) ||
-    !validVersion(value.pythonResolved) ||
-    value.pythonResolved.split(".").length !== 3 ||
-    !versionMatchesRequest(value.pythonResolved, value.pythonRequested)
+    (value.localEnvironment !== undefined &&
+      typeof value.localEnvironment !== "boolean") ||
+    (value.localEnvironment === false
+      ? value.pythonResolved !== "" ||
+        !value.modules.includes("databricks") ||
+        value.pythonExecutable !== undefined ||
+        value.pythonProvider !== undefined ||
+        value.projectManager !== undefined
+      : !validVersion(value.pythonResolved) ||
+        value.pythonResolved.split(".").length !== 3 ||
+        !versionMatchesRequest(value.pythonResolved, value.pythonRequested))
   )
     return false;
   const known = new Set<string>(

@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createProjectCommand = createProjectCommand;
+const projectCreatedNotice_1 = require("./projectCreatedNotice");
 const vscode = __importStar(require("vscode"));
 const commandUi_1 = require("./commandUi");
 const moduleGraph_1 = require("./moduleGraph");
@@ -70,14 +71,15 @@ async function createProjectCommand(context, output) {
             writeFiles: (resolvedPythonVersion, quarto, resolvedOptions) => (0, projectFiles_1.createProjectFiles)(resolvedOptions, resolvedPythonVersion, quarto),
         }, progress, output, token));
         const summary = creationSummary(options, result);
+        output.appendLine(summary);
         if (options.actions.openInVscode) {
-            await openProject(result.target, output);
+            await openProject(result.target, output, context, summary);
             void vscode.window.showInformationMessage(summary);
             return;
         }
         const selection = await vscode.window.showInformationMessage(summary, "Open project");
         if (selection === "Open project") {
-            await openProject(result.target, output);
+            await openProject(result.target, output, context, summary);
         }
     }
     catch (error) {
@@ -99,6 +101,8 @@ function logCreationRequest(output, options) {
         `open=${options.actions.openInVscode}`);
 }
 function creationSummary(options, result) {
+    if (options.localEnvironment === false)
+        return `Created ${options.projectName}: Databricks workspace project, no local Python environment${result.git ? ", Git initialized" : ""}.`;
     const installSummary = result.packagesInstalled
         ? "packages installed"
         : "environment created; package installation skipped";
@@ -116,8 +120,14 @@ function creationSummary(options, result) {
         `${result.runtime.resolvedVersion}: ${installSummary}` +
         `${gitSummary}${quartoSummary}.`);
 }
-async function openProject(target, output) {
+async function openProject(target, output, context, summary) {
     const workspaceUri = (0, platform_1.toVscodeWorkspaceUri)(target);
+    try {
+        await (0, projectCreatedNotice_1.queueProjectCreatedNotice)(context, workspaceUri, summary);
+    }
+    catch (error) {
+        output.appendLine(`Could not queue the new-window success notification: ${String(error)}`);
+    }
     output.appendLine(`Opening project in VS Code: ${workspaceUri.toString()}`);
     await vscode.commands.executeCommand("vscode.openFolder", workspaceUri, {
         forceNewWindow: true,

@@ -143,12 +143,20 @@ async function pickProjectSetupBody(inspect, preview = false, initial, nameOptio
                     .map((m) => "dev:" + m.id),
             }
             : {}),
-        installation: ["packages", "open", "extensions"],
+        installation: [
+            ...(nameOptions?.remoteOnly ? [] : ["packages"]),
+            "open",
+            "extensions",
+        ],
         editor: [
             "template-example",
-            "tasks",
-            ...editorTaskCatalog_1.editorTaskCatalog.map((task) => `task:${task.id}`),
-            "debug",
+            ...(!nameOptions?.remoteOnly
+                ? [
+                    "tasks",
+                    ...editorTaskCatalog_1.editorTaskCatalog.map((task) => `task:${task.id}`),
+                    "debug",
+                ]
+                : []),
         ],
     };
     const openGroups = new Set();
@@ -169,20 +177,33 @@ async function pickProjectSetupBody(inspect, preview = false, initial, nameOptio
     const separator = (id, label) => Object.assign(row(id, label), { kind: vscode.QuickPickItemKind.Separator });
     const paint = (replaceItems = true) => {
         painting = true;
+        if (nameOptions?.remoteOnly) {
+            for (const id of [
+                "packages",
+                "tasks",
+                "debug",
+                ...editorTaskCatalog_1.editorTaskCatalog.map((task) => `task:${task.id}`),
+            ])
+                selected.delete(id);
+        }
         if (!selected.has("git"))
             selected.delete("dev:github-actions");
         const count = Number(selected.has("format")) + Number(selected.has("fix"));
         visible = [
             separator("project-section", "Project actions"),
             row("git", "Git", "Initialize a local Git repository."),
-            row("packages", "Install packages now", "Install the project dependencies using the chosen manager."),
+            ...(!nameOptions?.remoteOnly
+                ? [
+                    row("packages", "Install packages now", "Install the project dependencies using the chosen manager."),
+                ]
+                : []),
             row("open", "Open project in a new VS Code window", "Open the generated project after setup completes."),
             row("extensions", "Install missing extensions", "Install missing recommendations for chosen features; unchecked writes recommendations only."),
             row("template-example", "Generate a short template example", "Create one small Python file for the selected libraries. Unchecked by default; never runs code or downloads data."),
             separator("development-section", "Development in VS Code"),
             Object.assign(row("tasks", "VS Code tasks"), {
                 description: "Choose project tasks",
-                detail: "Checkbox selects/clears all tasks. Arrow opens individual choices; only tasks compatible with later module choices are generated.",
+                detail: `${taskMembers.filter((id) => selected.has(id)).length}/${taskMembers.length} Select or clear tasks. Expand for individual choices; only compatible tasks are generated.`,
                 buttons: [
                     {
                         iconPath: new vscode.ThemeIcon(tasksExpanded ? "chevron-down" : "chevron-right"),
@@ -221,6 +242,7 @@ async function pickProjectSetupBody(inspect, preview = false, initial, nameOptio
             }[id];
             visible.push(separator(id + "-section", label));
             visible.push(Object.assign(row(id, label, "Select group options or expand individual choices."), {
+                detail: `${members.filter((member) => !["save", "tasks"].includes(member) && selected.has(member)).length}/${members.filter((member) => !["save", "tasks"].includes(member)).length} Select group options or expand individual choices.`,
                 buttons: [
                     {
                         iconPath: new vscode.ThemeIcon(openGroups.has(id) ? "chevron-down" : "chevron-right"),

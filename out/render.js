@@ -14,6 +14,15 @@ exports.moduleConfigSectionNames = moduleConfigSectionNames;
 const managerPolicy_1 = require("./managerPolicy");
 const moduleGraph_1 = require("./moduleGraph");
 function renderReadme(options, resolvedPythonVersion) {
+    if (options.localEnvironment === false)
+        return `# ${options.projectName}
+
+Databricks workspace project. Select workspace compute in the Databricks extension.
+
+No local Python environment was created. Dependencies are declared in pyproject.toml; they have not been installed in Databricks. Configure job/environment dependencies before running your code.
+
+Python compatibility in pyproject.toml is a package requirement, not a selected Databricks Runtime.
+`;
     const requestNote = options.pythonVersion === resolvedPythonVersion
         ? resolvedPythonVersion
         : `${resolvedPythonVersion} (requested ${options.pythonVersion})`;
@@ -123,9 +132,14 @@ function renderPythonVersion(resolvedPythonVersion) {
 function renderManifest(options, resolvedPythonVersion) {
     const manifest = {
         schemaVersion: 1,
+        localEnvironment: options.localEnvironment,
         editor: options.editor,
-        projectManager: options.projectManager ?? "poetry",
-        pythonProvider: options.pythonProvider ?? "uv",
+        projectManager: options.localEnvironment === false
+            ? undefined
+            : (options.projectManager ?? "poetry"),
+        pythonProvider: options.localEnvironment === false
+            ? undefined
+            : (options.pythonProvider ?? "uv"),
         pythonExecutable: options.pythonExecutable,
         projectName: options.projectName,
         packageName: options.packageName,

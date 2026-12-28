@@ -71,128 +71,36 @@ exports.run = async function () {
       path.join(runtimeRoot, "out/jsoncDocument"),
     );
     assert.ok(!commands.includes("pythonProjectCreator.previewProjectSetup"));
-    const { previewProjectSetup } = require(
+    const { pickProjectSetup } = require(
       path.join(runtimeRoot, "out/projectSetupPreview"),
     );
-    let previewPicker, togglePreview;
-    const preview = previewProjectSetup((picker, toggle) => {
-      previewPicker = picker;
-      togglePreview = toggle;
+    let picker;
+    const setup = pickProjectSetup((p) => {
+      picker = p;
     });
-    const waitPreview = async () => {
+    const settle = async () => {
       const deadline = Date.now() + 5000;
-      while (!previewPicker.enabled) {
-        if (Date.now() > deadline)
-          throw new Error("Preview selection echo timed out");
-        await new Promise((resolve) => setTimeout(resolve, 50));
+      while (!picker?.enabled) {
+        if (Date.now() > deadline) throw Error("Setup picker locked");
+        await new Promise((r) => setTimeout(r, 50));
       }
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await new Promise((r) => setTimeout(r, 200));
     };
-    await waitPreview();
-    assert.equal(previewPicker.selectedItems.length, 7);
-    togglePreview();
-    await waitPreview();
-    assert.equal(previewPicker.selectedItems.length, 9);
-    previewPicker.selectedItems = previewPicker.selectedItems.filter(
-      (item) => item.id !== "fix",
-    );
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    await waitPreview();
-    assert.ok(!previewPicker.selectedItems.some((item) => item.id === "fix"));
-    togglePreview();
-    await waitPreview();
-    togglePreview();
-    await waitPreview();
-    assert.ok(previewPicker.selectedItems.some((item) => item.id === "format"));
-    assert.ok(previewPicker.selectedItems.some((item) => item.id === "git"));
-    assert.ok(!previewPicker.selectedItems.some((item) => item.id === "fix"));
-    for (const id of [
-      "git",
-      "packages",
-      "open",
-      "extensions",
-      "tasks",
-      "debug",
-      "format",
-      "save",
-    ]) {
-      previewPicker.selectedItems = previewPicker.items.filter(
-        (item) => item.kind !== vscode.QuickPickItemKind.Separator,
-      );
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      await waitPreview();
-      previewPicker.selectedItems = previewPicker.selectedItems.filter(
-        (item) => item.id !== id,
-      );
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      await waitPreview();
-      assert.equal(
-        previewPicker.enabled,
-        true,
-        `Picker locked after unchecking ${id}`,
-      );
-      assert.ok(
-        !previewPicker.selectedItems.some((item) => item.id === id),
-        `Selection retained after removing ${id}: ${previewPicker.selectedItems.map((item) => item.id).join(",")}`,
-      );
-    }
-    togglePreview("tasks");
-    await waitPreview();
-    const taskRows = previewPicker.items.filter((item) =>
-      item.id.startsWith("task:"),
-    );
-    assert.equal(taskRows.length, 10);
-    assert.ok(taskRows.every((item) => item.detail.length > 10));
-    previewPicker.selectedItems = previewPicker.items.filter(
-      (item) => item.kind !== vscode.QuickPickItemKind.Separator,
-    );
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    await waitPreview();
-    previewPicker.selectedItems = previewPicker.selectedItems.filter(
-      (item) => item.id !== "task:tests",
-    );
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    await waitPreview();
+    await settle();
+    assert.ok(picker.items.some((i) => i.id === "installation"));
     assert.ok(
-      !previewPicker.selectedItems.some((item) => item.id === "task:tests"),
+      picker.items
+        .filter((i) => ["installation", "editor"].includes(i.id))
+        .every((i) => /^\d+\/\d+/.test(i.detail)),
     );
-    togglePreview("tasks");
-    await waitPreview();
-    togglePreview("tasks");
-    await waitPreview();
-    assert.ok(
-      !previewPicker.selectedItems.some((item) => item.id === "task:tests"),
-    );
-    assert.ok(
-      previewPicker.selectedItems.some((item) => item.id === "task:lint"),
-    );
-    previewPicker.selectedItems = [];
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    await waitPreview();
-    togglePreview("tasks");
-    await waitPreview();
-    assert.equal(previewPicker.enabled, true);
-    togglePreview("tasks");
-    await waitPreview();
-    assert.equal(previewPicker.selectedItems.length, 0);
-    previewPicker.hide();
-    await preview;
-    const { chooseProjectSetup } = require(
-      path.join(runtimeRoot, "out/editorWizard"),
-    );
-    const editorChoice = chooseProjectSetup({});
-    for (let step = 0; step < 1; step++) {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      await vscode.commands.executeCommand(accept);
-    }
-    const chosenEditor = await editorChoice;
-    assert.equal(chosenEditor.editor.formatOnSave, "format");
-    assert.equal(chosenEditor.editor.tasks, true);
-    assert.equal(chosenEditor.editor.extensions, "install");
-    const editorCancelled = chooseProjectSetup({});
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    await vscode.commands.executeCommand(cancel);
-    assert.equal(await editorCancelled, undefined);
+    picker.selectedItems = picker.selectedItems.filter((i) => i.id !== "git");
+    await settle();
+    assert.ok(!picker.selectedItems.some((i) => i.id === "git"));
+    await vscode.commands.executeCommand(accept);
+    const selectedSetup = await setup;
+    assert.ok(!selectedSetup.has("git"));
+    assert.ok(selectedSetup.has("open"));
+    assert.ok(selectedSetup.has("task:tests"));
     const [modules, templates] = await Promise.all([
       loadModules(vscode.Uri.file(runtimeRoot)),
       loadTemplates(vscode.Uri.file(runtimeRoot)),

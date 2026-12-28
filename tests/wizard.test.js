@@ -140,10 +140,7 @@ test("ten-step wizard keeps editable generated name last and saves manager/provi
     saved.find((value) => value.pythonProvider).pythonProvider,
     "existing",
   );
-  assert.ok(
-    titles.findIndex((t) => t.includes("Step 7: Python manager")) <
-      titles.findIndex((t) => t.includes("Step 9: Project manager")),
-  );
+  assert.ok(titles.some((t) => t.includes("Step 9: Project manager")));
 });
 
 test("installation mode command saves global choice and cancellation preserves settings", async () => {
